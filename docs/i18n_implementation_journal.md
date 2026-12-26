@@ -140,3 +140,22 @@
 - **Validation boundary:** CI can validate catalog generation, host logic, feature-profile resolution and compile the i18n core to an ARMv7 object. It cannot link the complete add-on without the matching camera firmware runtime libraries, and cannot validate LCD/EVF rendering or camera runtime behavior.
 - **Phase 2 status:** Phase 2 remains implemented but not accepted; its existing build and physical-camera gates remain open. Phase 3 production code must not begin until Phase 2 is accepted.
 - **Production changes:** None in this planning commit. This is a roadmap, test harness and CI preparation only. No camera deployment was attempted.
+
+
+### Pre-camera CI Result — Verified GitHub Actions Run 2
+
+- **Workflow:** `i18n pre-camera validation`
+- **Run:** [#2](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52008803541)
+- **Commit:** `1d4a724e64e245170dc1d44ca5056acab330500e` on `docs/i18n-phase3-roadmap-v34`
+- **Result:** **SUCCESS** (completed 2026-12-26)
+- **Python regression suite:** 13 tests passed.
+- **Translation generation:** `python tools/gen_i18n.py --check` passed.
+- **Feature manifest:** `python tools/build_addon.py --list-features` passed; the profile test resolved `full`, `photo`, `video` and `lite` and checked source references.
+- **Host C tests:** `ALL HOST I18N C TESTS PASSED`.
+- **ARMv7 compile-only:** `src/core/a7r3_i18n.c` compiled for `arm-linux-gnueabi` / ARMv7-A with `-Wall -Wextra -Werror`.
+- **ARM object checks:** zero named undefined symbols; `.bss = 4 B`. Measured sections: `.text = 780 B`, `.ARM.exidx = 40 B`, `.rodata.str1.1 = 27,152 B`, `.rodata = 40 B`, `.ARM.attributes = 58 B`.
+- **Artifact:** [i18n-armv7-object-diagnostics](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52008803541/artifacts/17935796360).
+- **Limitations:** This did not link the full add-on for any of the four profiles, did not run a full Phase 2 module compilation against camera firmware libraries, and did not test the camera. Phase 2 acceptance gates remain open.
+- **Runner warning:** GitHub reported that the pinned major versions of `actions/checkout`, `actions/setup-python` and `actions/upload-artifact` are being forced onto Node.js 24 because Node.js 20 is deprecated. The run still completed successfully; review action version updates separately.
+
+This run validates the pre-camera checks that are currently self-contained in the repository. It must not be described as a full firmware link or physical-camera validation.
