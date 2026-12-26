@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Generate and validate runtime i18n C tables from tools/i18n/*.json.
 
-Phase 1 uses a minimal verified seed catalog (endonyms, normalized "5 GHz Wi-Fi",
-verified 14108e6 LUT/SFX static fallbacks, and %u scan templates). The 134
-unmatched v3.4 a7r3_native_tab7.c CJK literals (including the +28 non-STR_SYN_*
-literals) are intentionally deferred to Phase 2 without unreviewed translations.
+Phase 1 established the immutable runtime tables and language API. Phase 2
+expands the catalogs to cover v3.4 Tab 7, video preset, LUT and shutter-SFX UI
+strings. Only explicitly named scan-template IDs accept %u format placeholders.
 """
 
 from __future__ import annotations
@@ -39,6 +38,11 @@ SUFFIX_BUDGETS: List[Tuple[str, int]] = [
 ]
 
 MSG_ID_RE = re.compile(r"^MSG_[A-Z0-9_]+$")
+FORMAT_KEY_SUFFIXES = ("_SCAN_ROW_ONE", "_SCAN_ROW_OTHER", "_SCAN_POPUP_ONE", "_SCAN_POPUP_OTHER")
+
+
+def _is_format_key(msg_id: str) -> bool:
+    return msg_id.endswith(FORMAT_KEY_SUFFIXES)
 
 
 def _no_dup_pairs_hook(pairs: List[Tuple[str, object]]) -> Dict[str, object]:
@@ -57,8 +61,10 @@ def _budget_for_id(msg_id: str) -> int:
     return DEFAULT_BUDGET_BYTES
 
 
-def _extract_placeholders(text: str, ctx: str) -> List[str]:
-    """Return list of %u tokens; reject unsupported % format specifiers."""
+def _extract_placeholders(text: str, ctx: str, strict: bool = True) -> List[str]:
+    """Validate placeholders in format templates; ordinary UI strings may contain literal percent signs."""
+    if not strict:
+        return []
     tokens: List[str] = []
     i = 0
     n = len(text)
@@ -159,9 +165,12 @@ def validate_and_render(catalog_dir: Path) -> str:
             raise ValueError(f"{loc_name}: extra keys vs {base_name}: {extra}")
 
     for msg_id in base_keys:
-        ref_ph = _extract_placeholders(catalogs[base_name][msg_id], f"{base_name}:{msg_id}")
+        strict = _is_format_key(msg_id)
+        ref_ph = _extract_placeholders(catalogs[base_name][msg_id], f"{base_name}:{msg_id}", strict=strict)
+        if strict and ref_ph != ["%u"]:
+            raise ValueError(f"{msg_id}: format templates must contain exactly one %u placeholder")
         for loc_name, _ in LOCALES[1:]:
-            cur_ph = _extract_placeholders(catalogs[loc_name][msg_id], f"{loc_name}:{msg_id}")
+            cur_ph = _extract_placeholders(catalogs[loc_name][msg_id], f"{loc_name}:{msg_id}", strict=strict)
             if cur_ph != ref_ph:
                 raise ValueError(
                     f"{msg_id}: placeholder mismatch ({base_name}={ref_ph} vs {loc_name}={cur_ph})"

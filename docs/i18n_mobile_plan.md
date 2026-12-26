@@ -1,6 +1,6 @@
 # Sony α7R III Extension Menu — Runtime i18n Migration Plan (`v3.4`)
 
-**Document Status:** Locked Planning Baseline (Verified Directly on `v3.4` Disk — Docs Only, No Code Modified)  
+**Document Status:** Locked `v3.4` audit baseline with implementation tracking (Phase 2 source/catalog migration implemented; build and camera acceptance gates pending)  
 **Target Firmware:** Sony α7R III / ILCE-7RM3 (`v3.10` / `CX62001_CN2`, ARMv7-A)  
 **Planning Branch:** `docs/i18n-mobile-plan-v34` (branched directly from detached `v3.4` / `64902c8`)  
 **Upstream Baseline:** `v3.4` (`64902c8747856ae42a625230e4c238352fc3fff5`, `upstream/feat/native-tab7-a1` at `0` commits ahead)  
@@ -69,7 +69,7 @@ Verified directly in `src/modules/a7r3_native_tab7.c`:
 | `src/modules/a7r3_focus_bracket_font.h` | **`10`** glyph `uint8_t` arrays (**`7,809 B`** compiled `.rodata` array bytes; `.h` file `33,871 B`) | Phase 3 (panel renderer) |
 | `src/modules/a7r3_radial_menu_font.h` | **`17`** glyph `uint8_t` arrays (**`12,179 B`** compiled `.rodata` array bytes; `.h` file `52,828 B`) | Phase 3 (panel renderer) |
 | `src/modules/a7r3_wb_font.h` | **`59`** `uint8_t` arrays (**`40`** unique `WB_G_*` CJK/UI glyphs with no aliases + **`19`** ASCII glyphs, **`31,516 B`** compiled `.rodata` array bytes; `.h` file `137,825 B`) | Phase 3 (panel renderer) |
-| `src/modules/a7r3_config.c` | `CFG_MAX_ENTRIES = 128u` (line 37); `ui_lang` not yet registered | Phase 1 (persistence) |
+| `src/modules/a7r3_config.c` | `CFG_MAX_ENTRIES = 128u` (line 37); `ui_lang` registered as `CFG_INT` in Phase 1 (`89/128` entries) | Phase 1 (persistence) |
 
 > **Font Totals Across 5 Headers:** **`87`** CJK/UI `uint8_t` arrays (**`67`** new in `v3.4`: `10 + 17 + 40`) + **`19`** ASCII arrays = **`106`** total `uint8_t` arrays (**`67,780 B`** compiled `.rodata` array bytes; `.h` source files total `294,802 B`).
 
@@ -78,7 +78,7 @@ Verified directly in `src/modules/a7r3_native_tab7.c`:
   - `[0]`: `g_p4_cfg_auto_props` (Auto-save, line 736)
   - `[1]`: `g_p4_cfg_save_props` (Save now, line 737)
   - `[2]`: `g_p2_rst_props` (Reset all, line 723)
-  - **Planned `[3]`:** Language selector (`"语言 / Language"`, endonyms `"中文"` / `"English"`), bumping `g_grp_cfg_nodes[3]` / `g_grp_cfg_ptrs[3]` → **`[4]`** and using new `STR_SYN_*` IDs inside `0x7f010702u..0x7f0107ffu`.
+  - **Implemented `[3]` on `feat/i18n-runtime-v34`:** Language selector (`"语言 / Language"`, endonyms `"中文"` / `"English"`), with `g_grp_cfg_nodes[4]` / `g_grp_cfg_ptrs[4]` and new `STR_SYN_*` IDs `0x7f010702u..0x7f010705u`.
 - **`PROC_ID_EXT_RESET_ALL` (`0x7f09`, line 85; handler lines 3608–3641):** Resets feature modules and calls `a7r3_config_mark_dirty()`, leaving `cfg.autosave` untouched.
 
 ---
@@ -91,7 +91,7 @@ Verified directly in `src/modules/a7r3_native_tab7.c`:
    - `const char *a7r3_tr(enum a7r3_msg_id id);`
    - `unsigned a7r3_tr_fmt_u(char *dst, unsigned cap, enum a7r3_msg_id id, unsigned val);`
    - `const char *a7r3_tr_plural(enum a7r3_msg_id id_one, enum a7r3_msg_id id_other, unsigned n);`
-   - `void a7r3_i18n_set_lang(int lang);` / `int a7r3_i18n_get_lang(void);`
+   - `void a7r3_i18n_set_lang(unsigned lang);` / `unsigned a7r3_i18n_get_lang(void);` (matches the implemented Phase 1 API)
    - **Fallback Chain:** active lang → `en_US` → `zh_CN` → `"?"` (never returns `NULL` to `TextSprite::SetString`).
 4. **Out of Scope (Explicitly Excluded):**
    - Keep **all** `a7r3_fb_toast_show()` calls unchanged (including `a7r3_wb_ext.c`'s 2 toasts).
@@ -133,7 +133,7 @@ Every phase requires a binary regression check against the `v3.4` baseline (`llv
 | --- | --- | --- |
 | **Phase 0: Baseline & Spec Lock** | Audit exact build diff behind `+22,132 B` (`prebuilt/` vs `sd_card/A7R3EXT/PLUGIN.SO`); inspect `A7R3PRE.SO` loader cap on `upstream/feat/persistent-entry-flash`; record baseline `.so` SHA-256 / `llvm-size` / `UND` symbols; generate gitignored `build/en_14108e6_pairs.json` and `build/v34_new_cjk.json` via `git show 14108e6:<file>`. | Verified manifest + recorded baseline SHA-256 / symbol list; loader cap confirmed from source. |
 | **Phase 1: Core Engine & Codegen** | Add `src/core/a7r3_i18n.{h,c}`, `tools/i18n/zh_CN.json`, `tools/i18n/en_US.json`, `tools/gen_i18n.py` (duplicate/missing ID, placeholder `%u`, UTF-8, and width-budget checks), committed generated C/H tables, `ui_lang` in `src/modules/a7r3_config.c` (preserved across `PROC_ID_EXT_RESET_ALL`), and register `a7r3_i18n.c` in both `CORE_SRCS` (`tools/build_addon.py`) and `core_sources` (`tools/features_manifest.json`). | Clean `-Werror` builds under `full`, `photo`, `video`, `lite` profiles; zero new `UND`, `__atomic_*`, or `__aeabi_idiv` libcalls; `0` B new static `.bss`; host unit tests pass for fallback, bounds, NUL-termination, and `a7r3_tr_fmt_u`/`a7r3_tr_plural`. |
-| **Phase 2: `TextSprite` Modules** | Migrate `a7r3_native_tab7.c` (224 static + 41 conditional + option arrays + raw-state scan templates), `a7r3_video_mod.c` (`19` presets, keeping `13` ASCII labels neutral), `a7r3_lut.c` (`8` static fallbacks only), `a7r3_shutter_sfx.c` (`2` static fallbacks only). Port verified EN strings from `14108e6` (normalizing `"5 GHz Wi-Fi"`) and translate the `106` new `v3.4` `STR_SYN_*` IDs. Bump `g_grp_cfg_nodes[3]` / `g_grp_cfg_ptrs[3]` → **`[4]`** and wire Language selector (`"语言 / Language"`, `"中文"` / `"English"`) as `g_grp_cfg_nodes[3]` in `g_grp_cfg_page` using IDs in `0x7f010702u..0x7f0107ffu`. | `0` unwrapped CJK literals in migrated `TextSprite` paths; clean builds on all 4 profiles; dynamic LUT/SFX names unaffected; no stale scan text after toggle; `ui_lang` persists in `A7R3EXT\CONFIG.CFG` and survives Reset All; active-page refresh behavior verified on-camera (no reboot / no re-injection). |
+| **Phase 2: `TextSprite` Modules (source migration implemented; acceptance gates pending)** | Migrate `a7r3_native_tab7.c` (224 static + 41 conditional + option arrays + raw-state scan templates), `a7r3_video_mod.c` (`19` presets, keeping `13` ASCII labels neutral), `a7r3_lut.c` (`8` static fallbacks only), `a7r3_shutter_sfx.c` (`2` static fallbacks only). Port verified EN strings from `14108e6` (normalizing `"5 GHz Wi-Fi"`) and translate all `134` unmatched CJK strings (`106` new `STR_SYN_*` IDs plus `28` non-`STR_SYN_*` literals). Bump `g_grp_cfg_nodes[3]` / `g_grp_cfg_ptrs[3]` → **`[4]`** and wire Language selector (`"语言 / Language"`, `"中文"` / `"English"`) as `g_grp_cfg_nodes[3]` in `g_grp_cfg_page` using IDs `0x7f010702u..0x7f010705u`. | `0` unwrapped CJK literals in migrated `TextSprite` paths; clean builds on all 4 profiles; dynamic LUT/SFX names unaffected; no stale scan text after toggle; `ui_lang` persists in `A7R3EXT\CONFIG.CFG` and survives Reset All; active-page refresh behavior verified on-camera (no reboot / no re-injection). |
 | **Phase 3: 5 Custom OSD Panels Only** | Independently prototype & host-test `a7r3_draw_text_latin4_s` + packed 4-bit Latin-1 atlas + `a7r3_measure_text_latin4` (with clipping & UTF-8 decoding). Migrate `display_cal` (`9`), `lut_view` (`11`), `focus_bracket_view` (`10`), `radial_menu` (`17`), and `wb_ext` (`40` + `19` ASCII) glyphs — keeping existing 4-bit ZH bitmaps for `LANG_ZH`. **Explicitly exclude toasts and DEXP browser.** | Host rendering/clipping tests pass; all 5 panels verified on-camera in ZH and EN with zero clipping inside panel/radial bounds; `.so` size measured against verified loader cap. |
 | **Phase 4: Deferred** | Document contributor workflow for future `<lang>.json`; evaluate Sony `v3.10` `TextSprite` glyph coverage (accented Latin, Cyrillic, Japanese, and `"中文"` endonym on non-CN firmware). Defer SD-card `.BIN` packs unless total `.so` size nears the verified loader cap. | New language addable strictly via JSON catalog + codegen + rebuild with zero feature-module edits. |
 
@@ -146,3 +146,14 @@ Every phase requires a binary regression check against the `v3.4` baseline (`llv
 3. **Active-Page Refresh on Language Toggle:** Verify on-camera whether an already-open `PAS_MenuListTab` page updates immediately or requires leaving/re-entering (or a safe UI-thread redraw call).
 4. **Sony `v3.10` `TextSprite` Glyph Coverage:** Confirm whether Sony's system font renders accented Latin (`é`, `ü`, `ñ`), Cyrillic, Japanese — and `"中文"` on non-CN firmware — without missing-glyph boxes (`□`).
 5. **ARMv7 Cross-Link Pending:** Current sandbox has `clang 18.1.3`/`gcc`/`readelf`/`size` but lacks `ld.lld` and camera firmware `/lib` (`A7R3_FW_LIB_DIR`), so ARMv7 cross-linking against `libc-2.11.2.so` must run in a cross-build environment.
+
+
+## 6. Current Implementation Status (2026-12-26)
+
+The Phase 2 source/catalog migration is implemented on `feat/i18n-runtime-v34`. The original audit measurements above remain a historical snapshot of the v3.4 baseline; this status records the implementation against that baseline.
+
+- The catalogs contain 423 message IDs, preserving the original Phase 1 seed entries and covering all 134 Tab 7 strings that were unmatched against the `14108e6` English reference.
+- `a7r3_native_tab7.c` now resolves translated menu strings through the Phase 1 runtime API, including 29 CJK-bearing static option arrays and complete-string scan templates. The Language selector is mounted at `g_grp_cfg_nodes[3]`; `ui_lang` remains backed by the existing config entry and is not reset by the unchanged Reset All handler.
+- `a7r3_video_mod.c` localizes all 19 preset rows; `a7r3_lut.c` and `a7r3_shutter_sfx.c` localize their static built-in labels. Dynamic SD-card LUT/look names and WAV filenames remain dynamic.
+- Source-level checks find no remaining CJK string literals in the four migrated module files, and the Reset All handler body remains unchanged.
+- **Not yet accepted:** generator execution and negative tests, all four profile builds, host i18n tests, ARMv7 link/ELF checks, and physical-camera verification of active-page redraw, language persistence after power-cycle, LCD/EVF glyph coverage and clipping. Phase 2 should not be considered fully hardware-validated until these gates pass.

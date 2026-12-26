@@ -110,3 +110,20 @@
   - Physical camera validation:
 - **Open Risks / Next Gate:**
 ```
+
+
+---
+
+## Entry 3 — Phase 2 (Full Catalog & Runtime Text Migration)
+
+- **Date:** 2026-12-26
+- **Branch / base:** `feat/i18n-runtime-v34` at `fba4d986c3d03d3f244c4017b87f7473df7e6053`
+- **Changed files:** `src/modules/a7r3_native_tab7.c`, `src/modules/a7r3_video_mod.c`, `src/modules/a7r3_lut.c`, `src/modules/a7r3_shutter_sfx.c`, both locale catalogs, generated `src/core/a7r3_i18n_table.h`, `tools/gen_i18n.py`, and this journal.
+- **Baseline reproduction:** `A7R3_UI_TEXT` reference contains 332 occurrences and 289 unique Chinese→English pairs with no conflicts. Current CJK string inventory: Tab 7 381 unique (430 occurrences), video 28, LUT 5 unique (8 occurrences), shutter SFX 2. Tab 7 has 134 unique strings missing from the previous English reference; all were supplied by an explicit translation dictionary.
+- **Catalog:** 423 message IDs; Phase 1's first 20 keys and their order/values are preserved. UTF-8 byte budgets pass; maximum English entry is 78 bytes. Static UI labels may contain literal `%`; only the four scan-template suffix families are placeholder-validated, and every one must contain exactly one matching `%u`.
+- **Native Tab 7 migration:** 29 CJK-bearing static option arrays now use immutable literal/message-ID records resolved at lookup time; 306 other CJK literals route through `a7r3_tr()`. Dynamic SFX/LUT scan rows and popups use complete translated `%u` templates. Wi-Fi title uses the existing `MSG_WIFI5G_TITLE`.
+- **Language selector:** Added under Settings & Reset using synthetic IDs `0x7f010702`–`0x7f010705` and process ID `0x7f58`; selection updates the runtime language and calls `a7r3_config_mark_dirty_force()`. Existing `ui_lang` configuration entry in `a7r3_config.c` supplies boot-time persistence/reload. The existing Reset All block was compared byte-for-byte and is unchanged.
+- **Video/LUT/SFX:** All 19 video preset rows use translation IDs for CJK titles/guides while ASCII titles remain literal fallbacks. LUT module replaces 8 CJK occurrences; shutter-SFX module replaces 2.
+- **Source checks performed:** Reproduced diagnostic counts; confirmed every source `MSG_*` token is in the catalogs; checked no CJK string literals remain in the four migrated source files; checked 29 static arrays and 19 video rows were transformed; checked translation byte budgets and format placeholders; checked Reset All body unchanged. A brace-depth scan found no CJK literals at file scope before migration. Review of path/log-related call sites found translated CJK strings are menu labels/help text, not filesystem path operands or log payloads.
+- **Validation status:** The catalog generator, its negative-test script, host C compile/unit tests, ARMv7 compile/link and physical-camera checks were **not executed in this workspace** because the connected GitHub workspace provides repository read/write APIs but no shell checkout or build runner. These are not reported as passing. Existing Phase 1 journal's historical host/ARM compile notes have not been re-run.
+- **Open gates:** On a local clone, run `python3 tools/gen_i18n.py`, `python3 tools/gen_i18n.py --check`, the generator negative tests, and the documented host/ARMv7 build checks. Then physically verify selector redraw/cache behavior, persistence after power-cycle, Reset All preservation, LCD/EVF glyph rendering and label fit. No camera deployment was attempted.

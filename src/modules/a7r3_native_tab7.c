@@ -28,7 +28,22 @@
 #include "a7r3_ptp_raw.h"
 #include "a7r3_config.h"
 #include "a7r3_sys.h"
+#include "a7r3_i18n.h"
 
+
+struct a7r3_i18n_text_ref {
+    const char *literal;
+    uint16_t msg_id;
+};
+
+static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
+{
+    if (!ref)
+        return "?";
+    if (ref->msg_id < (uint16_t)A7R3_MSG_COUNT)
+        return a7r3_tr((enum a7r3_msg_id)ref->msg_id);
+    return ref->literal ? ref->literal : "?";
+}
 /* Verified A7R3 v3.10 viewUnified2.so & libObj.so offsets */
 #define VU2_MENU_ROOT_OFF         0x00a51c60UL
 #define VU2_MLT_UPDATE_SLOT       0x008bcb7cUL /* PAS_MenuListTab vtable +0x1ac */
@@ -160,6 +175,7 @@
 #define PROC_ID_EXT_DEXP_CLEAR       0x7f55
 #define PROC_ID_EXT_DEXP_BROWSE      0x7f56
 #define PROC_ID_EXT_DEXP_HIDEKEY     0x7f57
+#define PROC_ID_EXT_UI_LANG           0x7f58
 #define PROC_ID_EXT_WB_SUBMENU       0x7f60
 #define PROC_ID_EXT_WB_MODE          0x7f61
 #define PROC_ID_EXT_WB_LOCK          0x7f62
@@ -195,6 +211,9 @@
 
 /* Custom synthetic string resource IDs */
 #define STR_SYN_BASE              0x7f010000u
+#define STR_SYN_LANG_TITLE         0x7f010702u
+#define STR_SYN_LANG_GUIDE         0x7f010703u
+#define STR_SYN_LANG_OPT_BASE      0x7f010704u
 #define STR_SYN_TAB_TITLE         0x7f010001u
 #define STR_SYN_EV_SHIELD_T       0x7f010002u
 #define STR_SYN_EV_SHIELD_G       0x7f010003u
@@ -735,6 +754,7 @@ DECL_TOGGLE_ITEM(g_p4_rlcd60,   STR_SYN_RLCD60_T,   STR_SYN_RLCD60_G,   PROC_ID_
 DECL_TOGGLE_ITEM(g_p4_ptp_raw,  STR_SYN_PTP_RAW_T,  STR_SYN_PTP_RAW_G,  PROC_ID_EXT_PTP_RAW)
 DECL_TOGGLE_ITEM(g_p4_cfg_auto, STR_SYN_CFG_AUTO_T, STR_SYN_CFG_AUTO_G, PROC_ID_EXT_CFG_AUTOSAVE)
 DECL_EXEC_ITEM  (g_p4_cfg_save, STR_SYN_CFG_SAVE_T, STR_SYN_CFG_SAVE_G, PROC_ID_EXT_CFG_SAVE)
+DECL_TOGGLE_ITEM(g_p4_ui_lang, STR_SYN_LANG_TITLE, STR_SYN_LANG_GUIDE, PROC_ID_EXT_UI_LANG)
 DECL_TOGGLE_ITEM(g_p4_lexp,     STR_SYN_LEXP_T,     STR_SYN_LEXP_G,     PROC_ID_EXT_LONG_EXP)
 DECL_TOGGLE_ITEM(g_p4_pbwave,   STR_SYN_PBWAVE_T,   STR_SYN_PBWAVE_G,   PROC_ID_EXT_PB_WAVE)
 DECL_TOGGLE_ITEM(g_p4_lvwave,   STR_SYN_LVWAVE_T,   STR_SYN_LVWAVE_G,   PROC_ID_EXT_LV_WAVE)
@@ -1165,10 +1185,16 @@ static void *g_grp_shoot_ptrs[5] = {
 static struct cmn_setting_node g_grp_shoot_page;
 static void *g_grp_shoot_page_ptrs[1] = { &g_grp_shoot_page };
 
-/* Group 3: 设定保存与重置 (3 items) */
-static struct cmn_setting_node g_grp_cfg_nodes[3];
-static void *g_grp_cfg_ptrs[3] = {
-    &g_grp_cfg_nodes[0], &g_grp_cfg_nodes[1], &g_grp_cfg_nodes[2]
+/* Language selector option table (Chinese / English). */
+static struct cmn_setting_prop_rec g_lang_opt_recs[2][8];
+static struct cmn_setting_props g_lang_opt_props[2];
+static struct cmn_setting_node g_lang_opt_nodes[2];
+static void *g_lang_opt_ptrs[2];
+
+/* Group 3: 设定保存与重置 (4 items) */
+static struct cmn_setting_node g_grp_cfg_nodes[4];
+static void *g_grp_cfg_ptrs[4] = {
+    &g_grp_cfg_nodes[0], &g_grp_cfg_nodes[1], &g_grp_cfg_nodes[2], &g_grp_cfg_nodes[3]
 };
 static struct cmn_setting_node g_grp_cfg_page;
 static void *g_grp_cfg_page_ptrs[1] = { &g_grp_cfg_page };
@@ -1560,6 +1586,9 @@ static void build_native_tree_nodes(unsigned node_vptr)
     init_seq_opt_table(node_vptr, g_wifi5g_opt_recs, g_wifi5g_opt_props,
                        g_wifi5g_opt_nodes, g_wifi5g_opt_ptrs,
                        A7R3_WIFI5G_MODE_COUNT, STR_SYN_WIFI5G_OPT_BASE, STR_SYN_WIFI5G_G);
+    init_seq_opt_table(node_vptr, g_lang_opt_recs, g_lang_opt_props,
+                       g_lang_opt_nodes, g_lang_opt_ptrs,
+                       2u, STR_SYN_LANG_OPT_BASE, STR_SYN_LANG_GUIDE);
     init_seq_opt_table(node_vptr, g_fb_shots_opt_recs, g_fb_shots_opt_props,
                        g_fb_shots_opt_nodes, g_fb_shots_ptrs,
                        A7R3_FB_SHOTS_COUNT, STR_SYN_FB_SHOTS_BASE, STR_SYN_FB_SHOTS_G);
@@ -1690,11 +1719,12 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_grp_shoot_nodes[4], node_vptr, g_liro_opt_ptrs,     2,                      &g_p4_liro_props);
     zero_node(&g_grp_shoot_page,     node_vptr, g_grp_shoot_ptrs,    5,                      &g_subpage_props);
 
-    /* Group 3: 设定保存与重置 (1 page, 3 items) */
+    /* Group 3: 设定保存与重置 (1 page, 4 items) */
     zero_node(&g_grp_cfg_nodes[0], node_vptr, g_cfg_auto_opt_ptrs, 2, &g_p4_cfg_auto_props);
     zero_node(&g_grp_cfg_nodes[1], node_vptr, NULL,                0, &g_p4_cfg_save_props);
     zero_node(&g_grp_cfg_nodes[2], node_vptr, NULL,                0, &g_p2_rst_props);
-    zero_node(&g_grp_cfg_page,     node_vptr, g_grp_cfg_ptrs,      3, &g_subpage_props);
+    zero_node(&g_grp_cfg_nodes[3], node_vptr, g_lang_opt_ptrs,     2, &g_p4_ui_lang_props);
+    zero_node(&g_grp_cfg_page,     node_vptr, g_grp_cfg_ptrs,      4, &g_subpage_props);
 
     /* Radial menu submenu */
     zero_node(&g_sub_rad_nodes[0], node_vptr, g_radial_key_ptrs,   A7R3_RADIAL_SHORTCUT_COUNT, &g_p4_radial_key_props);
@@ -1919,43 +1949,38 @@ static unsigned append_uint(char *dst, unsigned pos, unsigned cap, unsigned val)
 static void format_scan_strings(int cnt)
 {
     unsigned ucnt = (cnt < 0) ? 0u : (unsigned)cnt;
-    unsigned pos;
-
-    pos = append_uint(g_scan_row_msg, 0u, (unsigned)sizeof(g_scan_row_msg), ucnt);
-    append_cstr(g_scan_row_msg, pos, (unsigned)sizeof(g_scan_row_msg), " 个音效");
-
+    enum a7r3_msg_id row_id = (ucnt == 1u) ? MSG_SFX_SCAN_ROW_ONE : MSG_SFX_SCAN_ROW_OTHER;
+    a7r3_tr_fmt_u(g_scan_row_msg, (unsigned)sizeof(g_scan_row_msg), row_id, ucnt);
     if (cnt > 0) {
-        pos = append_cstr(g_scan_popup_msg, 0u, (unsigned)sizeof(g_scan_popup_msg), "刷新成功！找到 ");
-        pos = append_uint(g_scan_popup_msg, pos, (unsigned)sizeof(g_scan_popup_msg), ucnt);
-        append_cstr(g_scan_popup_msg, pos, (unsigned)sizeof(g_scan_popup_msg), " 个音效");
+        enum a7r3_msg_id pop_id = (ucnt == 1u) ? MSG_SFX_SCAN_POPUP_ONE : MSG_SFX_SCAN_POPUP_OTHER;
+        a7r3_tr_fmt_u(g_scan_popup_msg, (unsigned)sizeof(g_scan_popup_msg), pop_id, ucnt);
     } else {
-        append_cstr(g_scan_popup_msg, 0u, (unsigned)sizeof(g_scan_popup_msg), "刷新成功（未找到WAV）");
+        append_cstr(g_scan_popup_msg, 0u, (unsigned)sizeof(g_scan_popup_msg),
+                    a7r3_tr(MSG_T7_001));
     }
 }
 
 static void format_lut_scan_strings(int cnt)
 {
     unsigned ucnt = (cnt <= 0) ? 0u : (unsigned)cnt;
-    unsigned pos;
-
+    enum a7r3_msg_id row_id;
     if (!a7r3_lut_is_ready()) {
-        append_cstr(g_lut_scan_row_msg, 0u, (unsigned)sizeof(g_lut_scan_row_msg), "未就绪");
-        append_cstr(g_lut_scan_popup_msg, 0u, (unsigned)sizeof(g_lut_scan_popup_msg), "未加载 a7r3_fl4.ko 内核模块");
+        append_cstr(g_lut_scan_row_msg, 0u, (unsigned)sizeof(g_lut_scan_row_msg),
+                    a7r3_tr(MSG_T7_002));
+        append_cstr(g_lut_scan_popup_msg, 0u, (unsigned)sizeof(g_lut_scan_popup_msg),
+                    a7r3_tr(MSG_T7_003));
         return;
     }
-
-    pos = append_uint(g_lut_scan_row_msg, 0u, (unsigned)sizeof(g_lut_scan_row_msg), ucnt);
-    append_cstr(g_lut_scan_row_msg, pos, (unsigned)sizeof(g_lut_scan_row_msg), " 个LUT");
-
+    row_id = (ucnt == 1u) ? MSG_LUT_SCAN_ROW_ONE : MSG_LUT_SCAN_ROW_OTHER;
+    a7r3_tr_fmt_u(g_lut_scan_row_msg, (unsigned)sizeof(g_lut_scan_row_msg), row_id, ucnt);
     if (cnt > 0) {
-        pos = append_cstr(g_lut_scan_popup_msg, 0u, (unsigned)sizeof(g_lut_scan_popup_msg), "加载成功！共 ");
-        pos = append_uint(g_lut_scan_popup_msg, pos, (unsigned)sizeof(g_lut_scan_popup_msg), ucnt);
-        append_cstr(g_lut_scan_popup_msg, pos, (unsigned)sizeof(g_lut_scan_popup_msg), " 个 LUT");
+        enum a7r3_msg_id pop_id = (ucnt == 1u) ? MSG_LUT_SCAN_POPUP_ONE : MSG_LUT_SCAN_POPUP_OTHER;
+        a7r3_tr_fmt_u(g_lut_scan_popup_msg, (unsigned)sizeof(g_lut_scan_popup_msg), pop_id, ucnt);
     } else {
-        append_cstr(g_lut_scan_popup_msg, 0u, (unsigned)sizeof(g_lut_scan_popup_msg), "未找到有效 LUT 包 (/LUT/)");
+        append_cstr(g_lut_scan_popup_msg, 0u, (unsigned)sizeof(g_lut_scan_popup_msg),
+                    a7r3_tr(MSG_T7_004));
     }
 }
-
 static int any_popup_open(void)
 {
     if (g_scan_popup_opening)
@@ -1983,72 +2008,149 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     static const char *const lut_fade_labels[10] = {
         "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"
     };
-    static const char *const wifi5g_mode_labels[A7R3_WIFI5G_MODE_COUNT] = {
-        "关闭", "自动", "信道 36", "信道 44", "信道 149", "信道 161"
+    static const struct a7r3_i18n_text_ref wifi5g_mode_labels[A7R3_WIFI5G_MODE_COUNT] = {
+        { NULL, (uint16_t)MSG_COMMON_OFF },
+        { NULL, (uint16_t)MSG_T7_005 },
+        { NULL, (uint16_t)MSG_T7_006 },
+        { NULL, (uint16_t)MSG_T7_007 },
+        { NULL, (uint16_t)MSG_T7_008 },
+        { NULL, (uint16_t)MSG_T7_009 }
     };
-    static const char *const fb_shots_labels[A7R3_FB_SHOTS_COUNT] = {
-        "5张", "7张", "9张", "11张", "13张", "15张", "17张", "19张", "21张"
+    static const struct a7r3_i18n_text_ref fb_shots_labels[A7R3_FB_SHOTS_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_010 },
+        { NULL, (uint16_t)MSG_T7_011 },
+        { NULL, (uint16_t)MSG_T7_012 },
+        { NULL, (uint16_t)MSG_T7_013 },
+        { NULL, (uint16_t)MSG_T7_014 },
+        { NULL, (uint16_t)MSG_T7_015 },
+        { NULL, (uint16_t)MSG_T7_016 },
+        { NULL, (uint16_t)MSG_T7_017 },
+        { NULL, (uint16_t)MSG_T7_018 }
     };
-    static const char *const fb_step_labels[A7R3_FB_STEP_COUNT] = {
-        "1 步", "2 步", "3 步", "4 步", "5 步",
-        "6 步", "7 步", "8 步", "9 步", "10 步"
+    static const struct a7r3_i18n_text_ref fb_step_labels[A7R3_FB_STEP_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_019 },
+        { NULL, (uint16_t)MSG_T7_020 },
+        { NULL, (uint16_t)MSG_T7_021 },
+        { NULL, (uint16_t)MSG_T7_022 },
+        { NULL, (uint16_t)MSG_T7_023 },
+        { NULL, (uint16_t)MSG_T7_024 },
+        { NULL, (uint16_t)MSG_T7_025 },
+        { NULL, (uint16_t)MSG_T7_026 },
+        { NULL, (uint16_t)MSG_T7_027 },
+        { NULL, (uint16_t)MSG_T7_028 }
     };
-    static const char *const vid_os_labels[A7R3_VID_OS_OPT_COUNT] = {
-        "跟随画幅(4K/5K)", "强制全幅 4K", "强制 S35 5K"
+    static const struct a7r3_i18n_text_ref vid_os_labels[A7R3_VID_OS_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_029 },
+        { NULL, (uint16_t)MSG_T7_030 },
+        { NULL, (uint16_t)MSG_T7_031 }
     };
-    static const char *const vid_gop_labels[A7R3_VID_GOP_OPT_COUNT] = {
-        "原厂", "短 GOP (半长)", "超短 GOP (6帧)"
+    static const struct a7r3_i18n_text_ref vid_gop_labels[A7R3_VID_GOP_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_032 },
+        { NULL, (uint16_t)MSG_T7_033 },
+        { NULL, (uint16_t)MSG_T7_034 }
     };
-    static const char *const vid_codec_labels[A7R3_VID_CODEC_OPT_COUNT] = {
-        "H.264 (原厂)", "H.265 (4K 60M)"
+    static const struct a7r3_i18n_text_ref vid_codec_labels[A7R3_VID_CODEC_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_035 },
+        { "H.265 (4K 60M)", (uint16_t)A7R3_MSG_COUNT }
     };
-    static const char *const vid_tier_labels[A7R3_VID_TIER_OPT_COUNT] = {
-        "标准 (最高200M)", "极限 (最高250M)"
+    static const struct a7r3_i18n_text_ref vid_tier_labels[A7R3_VID_TIER_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_036 },
+        { NULL, (uint16_t)MSG_T7_037 }
     };
-    static const char *const vid_nr_labels[A7R3_VID_NR_OPT_COUNT] = {
-        "原厂", "关主降噪", "全关降噪"
+    static const struct a7r3_i18n_text_ref vid_nr_labels[A7R3_VID_NR_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_032 },
+        { NULL, (uint16_t)MSG_T7_038 },
+        { NULL, (uint16_t)MSG_T7_039 }
     };
-    static const char *const vid_dcv_labels[A7R3_VID_DCV_OPT_COUNT] = {
-        "关闭", "柔化 50%"
+    static const struct a7r3_i18n_text_ref vid_dcv_labels[A7R3_VID_DCV_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_COMMON_OFF },
+        { NULL, (uint16_t)MSG_T7_040 }
     };
-    static const char *const vid_chroma_labels[A7R3_VID_CHROMA_OPT_COUNT] = {
-        "原厂 4:2:0 8-bit", "4:2:2 8-bit", "4:2:2 10-bit(伪)"
+    static const struct a7r3_i18n_text_ref vid_chroma_labels[A7R3_VID_CHROMA_OPT_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_041 },
+        { "4:2:2 8-bit", (uint16_t)A7R3_MSG_COUNT },
+        { NULL, (uint16_t)MSG_T7_042 }
     };
-    static const char *const dcal_opt_labels[A7R3_DCAL_PRESET_COUNT] = {
-        "原厂默认", "轻度去绿", "暖白偏移", "冷白偏移", "轻度增艳", "手动自定义"
+    static const struct a7r3_i18n_text_ref dcal_opt_labels[A7R3_DCAL_PRESET_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_043 },
+        { NULL, (uint16_t)MSG_T7_044 },
+        { NULL, (uint16_t)MSG_T7_045 },
+        { NULL, (uint16_t)MSG_T7_046 },
+        { NULL, (uint16_t)MSG_T7_047 },
+        { NULL, (uint16_t)MSG_T7_048 }
     };
     static const char *const dcal_lvl_labels[A7R3_DCAL_SLIDER_STEPS] = {
         "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1",
         "0",
         "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10"
     };
-    static const char *const lutview_key_labels[A7R3_LUTVIEW_SHORTCUT_COUNT] = {
-        "关闭", "长按 Fn", "长按 MENU", "长按 C1", "长按 C2", "长按 C3", "长按 C4"
+    static const struct a7r3_i18n_text_ref lutview_key_labels[A7R3_LUTVIEW_SHORTCUT_COUNT] = {
+        { NULL, (uint16_t)MSG_COMMON_OFF },
+        { NULL, (uint16_t)MSG_T7_049 },
+        { NULL, (uint16_t)MSG_T7_050 },
+        { NULL, (uint16_t)MSG_T7_051 },
+        { NULL, (uint16_t)MSG_T7_052 },
+        { NULL, (uint16_t)MSG_T7_053 },
+        { NULL, (uint16_t)MSG_T7_054 }
     };
-    static const char *const lutview_side_labels[A7R3_LUTVIEW_SIDE_COUNT] = {
-        "左侧", "右侧"
+    static const struct a7r3_i18n_text_ref lutview_side_labels[A7R3_LUTVIEW_SIDE_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_055 },
+        { NULL, (uint16_t)MSG_T7_056 }
     };
-    static const char *const lexp_preset_labels[A7R3_LEXP_PRESET_COUNT] = {
-        "关", "实用 (45\"-300\")", "1/3档 (40\"-120\")", "整档 (60\"-480\")"
+    static const struct a7r3_i18n_text_ref lexp_preset_labels[A7R3_LEXP_PRESET_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { NULL, (uint16_t)MSG_T7_058 },
+        { NULL, (uint16_t)MSG_T7_059 },
+        { NULL, (uint16_t)MSG_T7_060 }
     };
-    static const char *const lut_mode_labels[A7R3_LUT_MODE_COUNT] = {
-        "经典(仅创意)", "相对(保DRO)", "叠加常规PP", "全PP+Log直出"
+    static const struct a7r3_i18n_text_ref lut_mode_labels[A7R3_LUT_MODE_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_061 },
+        { NULL, (uint16_t)MSG_T7_062 },
+        { NULL, (uint16_t)MSG_T7_063 },
+        { NULL, (uint16_t)MSG_T7_064 }
     };
-    static const char *const ev_hold_labels[A7R3_EV_HOLD_COUNT] = {
-        "关闭", "长按 Fn", "长按 MENU", "长按 C1", "长按 C2", "长按 C3", "长按 C4", "长按 AEL", "长按 录像键"
+    static const struct a7r3_i18n_text_ref ev_hold_labels[A7R3_EV_HOLD_COUNT] = {
+        { NULL, (uint16_t)MSG_COMMON_OFF },
+        { NULL, (uint16_t)MSG_T7_049 },
+        { NULL, (uint16_t)MSG_T7_050 },
+        { NULL, (uint16_t)MSG_T7_051 },
+        { NULL, (uint16_t)MSG_T7_052 },
+        { NULL, (uint16_t)MSG_T7_053 },
+        { NULL, (uint16_t)MSG_T7_054 },
+        { NULL, (uint16_t)MSG_T7_065 },
+        { NULL, (uint16_t)MSG_T7_066 }
     };
-    static const char *const dexp_en_labels[2] = { "关", "开" };
-    static const char *const wb_mode_labels[A7R3_WB_UI_MODE_CNT] = {
-        "关闭 (原厂)", "仅监测", "拓展色温", "原始增益", "偏置补偿"
+    static const struct a7r3_i18n_text_ref dexp_en_labels[2] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { NULL, (uint16_t)MSG_T7_067 }
     };
-    static const char *const wb_lock_labels[A7R3_WBL_COUNT] = {
-        "关闭", "半按S1锁定", "连拍S2锁定", "录像中锁定", "始终锁定"
+    static const struct a7r3_i18n_text_ref wb_mode_labels[A7R3_WB_UI_MODE_CNT] = {
+        { NULL, (uint16_t)MSG_T7_068 },
+        { NULL, (uint16_t)MSG_T7_069 },
+        { NULL, (uint16_t)MSG_T7_070 },
+        { NULL, (uint16_t)MSG_T7_071 },
+        { NULL, (uint16_t)MSG_T7_072 }
     };
-    static const char *const wb_damp_labels[A7R3_WB_DAMP_COUNT] = {
-        "原厂", "快速", "缓慢", "很慢", "冻结"
+    static const struct a7r3_i18n_text_ref wb_lock_labels[A7R3_WBL_COUNT] = {
+        { NULL, (uint16_t)MSG_COMMON_OFF },
+        { NULL, (uint16_t)MSG_T7_073 },
+        { NULL, (uint16_t)MSG_T7_074 },
+        { NULL, (uint16_t)MSG_T7_075 },
+        { NULL, (uint16_t)MSG_T7_076 }
     };
-    static const char *const wb_box_labels[A7R3_WB_UI_BOX_CNT] = {
-        "居中", "偏左", "偏右", "偏上", "偏下"
+    static const struct a7r3_i18n_text_ref wb_damp_labels[A7R3_WB_DAMP_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_032 },
+        { NULL, (uint16_t)MSG_T7_077 },
+        { NULL, (uint16_t)MSG_T7_078 },
+        { NULL, (uint16_t)MSG_T7_079 },
+        { NULL, (uint16_t)MSG_T7_080 }
+    };
+    static const struct a7r3_i18n_text_ref wb_box_labels[A7R3_WB_UI_BOX_CNT] = {
+        { NULL, (uint16_t)MSG_T7_081 },
+        { NULL, (uint16_t)MSG_T7_082 },
+        { NULL, (uint16_t)MSG_T7_083 },
+        { NULL, (uint16_t)MSG_T7_084 },
+        { NULL, (uint16_t)MSG_T7_085 }
     };
     static const char *const wb_k_labels[A7R3_WB_UI_K_CNT] = {
         "1500K", "2000K", "2500K", "3200K", "4000K",
@@ -2060,17 +2162,31 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     static const char *const wb_strb_labels[A7R3_WB_UI_STRB_CNT] = {
         "-30%", "-20%", "-10%", "0%", "+10%", "+20%", "+30%"
     };
-    static const char *const dexp_blend_labels[A7R3_DEXP_BLEND_COUNT] = {
-        "平均 (Average)", "叠加 (Add)", "滤色 (Screen)", "变亮 (Lighten)", "变暗 (Darken)"
+    static const struct a7r3_i18n_text_ref dexp_blend_labels[A7R3_DEXP_BLEND_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_086 },
+        { NULL, (uint16_t)MSG_T7_087 },
+        { NULL, (uint16_t)MSG_T7_088 },
+        { NULL, (uint16_t)MSG_T7_089 },
+        { NULL, (uint16_t)MSG_T7_090 }
     };
-    static const char *const dexp_ghost_labels[A7R3_DEXP_GHOST_COUNT] = {
-        "关", "25%", "40%", "55%"
+    static const struct a7r3_i18n_text_ref dexp_ghost_labels[A7R3_DEXP_GHOST_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { "25%", (uint16_t)A7R3_MSG_COUNT },
+        { "40%", (uint16_t)A7R3_MSG_COUNT },
+        { "55%", (uint16_t)A7R3_MSG_COUNT }
     };
-    static const char *const dexp_qual_labels[A7R3_DEXP_QUAL_COUNT] = {
-        "标准 (85)", "精细 (92)", "超精细 (96)"
+    static const struct a7r3_i18n_text_ref dexp_qual_labels[A7R3_DEXP_QUAL_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_091 },
+        { NULL, (uint16_t)MSG_T7_092 },
+        { NULL, (uint16_t)MSG_T7_093 }
     };
-    static const char *const dexp_hk_labels[A7R3_DEXP_HKEY_COUNT] = {
-        "关", "C1", "C2", "C3", "C4(删)", "AEL"
+    static const struct a7r3_i18n_text_ref dexp_hk_labels[A7R3_DEXP_HKEY_COUNT] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { "C1", (uint16_t)A7R3_MSG_COUNT },
+        { "C2", (uint16_t)A7R3_MSG_COUNT },
+        { "C3", (uint16_t)A7R3_MSG_COUNT },
+        { NULL, (uint16_t)MSG_T7_094 },
+        { "AEL", (uint16_t)A7R3_MSG_COUNT }
     };
 
     if (res_id >= STR_SYN_SFX_ITEM_BASE &&
@@ -2082,7 +2198,7 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         res_id < STR_SYN_LUT_ITEM_BASE + A7R3_LUT_MAX_TOTAL) {
         int idx = (int)(res_id - STR_SYN_LUT_ITEM_BASE);
         if (idx >= a7r3_lut_count())
-            return "未找到LUT(点此重扫)";
+            return a7r3_tr(MSG_T7_095);
         return a7r3_lut_get_name(idx);
     }
     if (res_id >= STR_SYN_LUT_PACK_BASE &&
@@ -2098,78 +2214,78 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         return lut_fade_labels[res_id - STR_SYN_LUT_FADE_BASE];
     if (res_id >= STR_SYN_WIFI5G_OPT_BASE &&
         res_id < STR_SYN_WIFI5G_OPT_BASE + (unsigned)A7R3_WIFI5G_MODE_COUNT)
-        return wifi5g_mode_labels[res_id - STR_SYN_WIFI5G_OPT_BASE];
+        return a7r3_i18n_text_ref_get(&wifi5g_mode_labels[res_id - STR_SYN_WIFI5G_OPT_BASE]);
     if (res_id >= STR_SYN_FB_SHOTS_BASE &&
         res_id < STR_SYN_FB_SHOTS_BASE + (unsigned)A7R3_FB_SHOTS_COUNT)
-        return fb_shots_labels[res_id - STR_SYN_FB_SHOTS_BASE];
+        return a7r3_i18n_text_ref_get(&fb_shots_labels[res_id - STR_SYN_FB_SHOTS_BASE]);
     if (res_id >= STR_SYN_FB_STEP_BASE &&
         res_id < STR_SYN_FB_STEP_BASE + (unsigned)A7R3_FB_STEP_COUNT)
-        return fb_step_labels[res_id - STR_SYN_FB_STEP_BASE];
+        return a7r3_i18n_text_ref_get(&fb_step_labels[res_id - STR_SYN_FB_STEP_BASE]);
     if (res_id >= STR_SYN_VID_OS_BASE &&
         res_id < STR_SYN_VID_OS_BASE + (unsigned)A7R3_VID_OS_OPT_COUNT)
-        return vid_os_labels[res_id - STR_SYN_VID_OS_BASE];
+        return a7r3_i18n_text_ref_get(&vid_os_labels[res_id - STR_SYN_VID_OS_BASE]);
     if (res_id >= STR_SYN_VID_GOP_BASE &&
         res_id < STR_SYN_VID_GOP_BASE + (unsigned)A7R3_VID_GOP_OPT_COUNT)
-        return vid_gop_labels[res_id - STR_SYN_VID_GOP_BASE];
+        return a7r3_i18n_text_ref_get(&vid_gop_labels[res_id - STR_SYN_VID_GOP_BASE]);
     if (res_id >= STR_SYN_VID_TIER_BASE &&
         res_id < STR_SYN_VID_TIER_BASE + (unsigned)A7R3_VID_TIER_OPT_COUNT)
-        return vid_tier_labels[res_id - STR_SYN_VID_TIER_BASE];
+        return a7r3_i18n_text_ref_get(&vid_tier_labels[res_id - STR_SYN_VID_TIER_BASE]);
     if (res_id >= STR_SYN_VID_CODEC_BASE &&
         res_id < STR_SYN_VID_CODEC_BASE + (unsigned)A7R3_VID_CODEC_OPT_COUNT)
-        return vid_codec_labels[res_id - STR_SYN_VID_CODEC_BASE];
+        return a7r3_i18n_text_ref_get(&vid_codec_labels[res_id - STR_SYN_VID_CODEC_BASE]);
     if (res_id >= STR_SYN_DCAL_OPT_BASE &&
         res_id < STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_COUNT)
-        return dcal_opt_labels[res_id - STR_SYN_DCAL_OPT_BASE];
+        return a7r3_i18n_text_ref_get(&dcal_opt_labels[res_id - STR_SYN_DCAL_OPT_BASE]);
     if (res_id >= STR_SYN_DCAL_LVL_BASE &&
         res_id < STR_SYN_DCAL_LVL_BASE + (unsigned)A7R3_DCAL_SLIDER_STEPS)
         return dcal_lvl_labels[res_id - STR_SYN_DCAL_LVL_BASE];
     if (res_id >= STR_SYN_LUTVIEW_KEY_BASE &&
         res_id < STR_SYN_LUTVIEW_KEY_BASE + (unsigned)A7R3_LUTVIEW_SHORTCUT_COUNT)
-        return lutview_key_labels[res_id - STR_SYN_LUTVIEW_KEY_BASE];
+        return a7r3_i18n_text_ref_get(&lutview_key_labels[res_id - STR_SYN_LUTVIEW_KEY_BASE]);
     if (res_id >= STR_SYN_LUTVIEW_SIDE_BASE &&
         res_id < STR_SYN_LUTVIEW_SIDE_BASE + (unsigned)A7R3_LUTVIEW_SIDE_COUNT)
-        return lutview_side_labels[res_id - STR_SYN_LUTVIEW_SIDE_BASE];
+        return a7r3_i18n_text_ref_get(&lutview_side_labels[res_id - STR_SYN_LUTVIEW_SIDE_BASE]);
     if (res_id >= STR_SYN_LEXP_OPT_BASE &&
         res_id < STR_SYN_LEXP_OPT_BASE + (unsigned)A7R3_LEXP_PRESET_COUNT)
-        return lexp_preset_labels[res_id - STR_SYN_LEXP_OPT_BASE];
+        return a7r3_i18n_text_ref_get(&lexp_preset_labels[res_id - STR_SYN_LEXP_OPT_BASE]);
     if (res_id >= STR_SYN_LUT_MODE_BASE &&
         res_id < STR_SYN_LUT_MODE_BASE + (unsigned)A7R3_LUT_MODE_COUNT)
-        return lut_mode_labels[res_id - STR_SYN_LUT_MODE_BASE];
+        return a7r3_i18n_text_ref_get(&lut_mode_labels[res_id - STR_SYN_LUT_MODE_BASE]);
     if (res_id >= STR_SYN_VID_NR_BASE &&
         res_id < STR_SYN_VID_NR_BASE + (unsigned)A7R3_VID_NR_OPT_COUNT)
-        return vid_nr_labels[res_id - STR_SYN_VID_NR_BASE];
+        return a7r3_i18n_text_ref_get(&vid_nr_labels[res_id - STR_SYN_VID_NR_BASE]);
     if (res_id >= STR_SYN_VID_DCV_BASE &&
         res_id < STR_SYN_VID_DCV_BASE + (unsigned)A7R3_VID_DCV_OPT_COUNT)
-        return vid_dcv_labels[res_id - STR_SYN_VID_DCV_BASE];
+        return a7r3_i18n_text_ref_get(&vid_dcv_labels[res_id - STR_SYN_VID_DCV_BASE]);
     if (res_id >= STR_SYN_VID_CHROMA_BASE &&
         res_id < STR_SYN_VID_CHROMA_BASE + (unsigned)A7R3_VID_CHROMA_OPT_COUNT)
-        return vid_chroma_labels[res_id - STR_SYN_VID_CHROMA_BASE];
+        return a7r3_i18n_text_ref_get(&vid_chroma_labels[res_id - STR_SYN_VID_CHROMA_BASE]);
     if (res_id >= STR_SYN_DEXP_EN_BASE && res_id < STR_SYN_DEXP_EN_BASE + 2u)
-        return dexp_en_labels[res_id - STR_SYN_DEXP_EN_BASE];
+        return a7r3_i18n_text_ref_get(&dexp_en_labels[res_id - STR_SYN_DEXP_EN_BASE]);
     if (res_id >= STR_SYN_DEXP_BLEND_BASE &&
         res_id < STR_SYN_DEXP_BLEND_BASE + (unsigned)A7R3_DEXP_BLEND_COUNT)
-        return dexp_blend_labels[res_id - STR_SYN_DEXP_BLEND_BASE];
+        return a7r3_i18n_text_ref_get(&dexp_blend_labels[res_id - STR_SYN_DEXP_BLEND_BASE]);
     if (res_id >= STR_SYN_DEXP_GHOST_BASE &&
         res_id < STR_SYN_DEXP_GHOST_BASE + (unsigned)A7R3_DEXP_GHOST_COUNT)
-        return dexp_ghost_labels[res_id - STR_SYN_DEXP_GHOST_BASE];
+        return a7r3_i18n_text_ref_get(&dexp_ghost_labels[res_id - STR_SYN_DEXP_GHOST_BASE]);
     if (res_id >= STR_SYN_DEXP_QUAL_BASE &&
         res_id < STR_SYN_DEXP_QUAL_BASE + (unsigned)A7R3_DEXP_QUAL_COUNT)
-        return dexp_qual_labels[res_id - STR_SYN_DEXP_QUAL_BASE];
+        return a7r3_i18n_text_ref_get(&dexp_qual_labels[res_id - STR_SYN_DEXP_QUAL_BASE]);
     if (res_id >= STR_SYN_DEXP_HK_BASE &&
         res_id < STR_SYN_DEXP_HK_BASE + (unsigned)A7R3_DEXP_HKEY_COUNT)
-        return dexp_hk_labels[res_id - STR_SYN_DEXP_HK_BASE];
+        return a7r3_i18n_text_ref_get(&dexp_hk_labels[res_id - STR_SYN_DEXP_HK_BASE]);
     if (res_id >= STR_SYN_WB_MODE_BASE &&
         res_id < STR_SYN_WB_MODE_BASE + (unsigned)A7R3_WB_UI_MODE_CNT)
-        return wb_mode_labels[res_id - STR_SYN_WB_MODE_BASE];
+        return a7r3_i18n_text_ref_get(&wb_mode_labels[res_id - STR_SYN_WB_MODE_BASE]);
     if (res_id >= STR_SYN_WB_LOCK_BASE &&
         res_id < STR_SYN_WB_LOCK_BASE + (unsigned)A7R3_WBL_COUNT)
-        return wb_lock_labels[res_id - STR_SYN_WB_LOCK_BASE];
+        return a7r3_i18n_text_ref_get(&wb_lock_labels[res_id - STR_SYN_WB_LOCK_BASE]);
     if (res_id >= STR_SYN_WB_DAMP_BASE &&
         res_id < STR_SYN_WB_DAMP_BASE + (unsigned)A7R3_WB_DAMP_COUNT)
-        return wb_damp_labels[res_id - STR_SYN_WB_DAMP_BASE];
+        return a7r3_i18n_text_ref_get(&wb_damp_labels[res_id - STR_SYN_WB_DAMP_BASE]);
     if (res_id >= STR_SYN_WB_BOX_BASE &&
         res_id < STR_SYN_WB_BOX_BASE + (unsigned)A7R3_WB_UI_BOX_CNT)
-        return wb_box_labels[res_id - STR_SYN_WB_BOX_BASE];
+        return a7r3_i18n_text_ref_get(&wb_box_labels[res_id - STR_SYN_WB_BOX_BASE]);
     if (res_id >= STR_SYN_WB_K_BASE &&
         res_id < STR_SYN_WB_K_BASE + (unsigned)A7R3_WB_UI_K_CNT)
         return wb_k_labels[res_id - STR_SYN_WB_K_BASE];
@@ -2183,26 +2299,44 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         res_id < STR_SYN_WB_SB_BASE + (unsigned)A7R3_WB_UI_STRB_CNT)
         return wb_strb_labels[res_id - STR_SYN_WB_SB_BASE];
     if (res_id >= STR_SYN_WB_WP_BASE && res_id < STR_SYN_WB_WP_BASE + 3u) {
-        static const char *const k_wp_l[3] = { "关", "20%", "40%" };
-        return k_wp_l[res_id - STR_SYN_WB_WP_BASE];
+        static const struct a7r3_i18n_text_ref k_wp_l[3] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { "20%", (uint16_t)A7R3_MSG_COUNT },
+        { "40%", (uint16_t)A7R3_MSG_COUNT }
+    };
+        return a7r3_i18n_text_ref_get(&k_wp_l[res_id - STR_SYN_WB_WP_BASE]);
     }
     if (res_id >= STR_SYN_WB_CLM_BASE && res_id < STR_SYN_WB_CLM_BASE + 3u) {
-        static const char *const k_clm_l[3] = { "关", "中 (±50%)", "强 (±35%)" };
-        return k_clm_l[res_id - STR_SYN_WB_CLM_BASE];
+        static const struct a7r3_i18n_text_ref k_clm_l[3] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { NULL, (uint16_t)MSG_T7_096 },
+        { NULL, (uint16_t)MSG_T7_097 }
+    };
+        return a7r3_i18n_text_ref_get(&k_clm_l[res_id - STR_SYN_WB_CLM_BASE]);
     }
     if (res_id >= STR_SYN_WB_ZP_BASE && res_id < STR_SYN_WB_ZP_BASE + 5u) {
         static const char *const k_zp_l[5] = { "-20%", "-10%", "0%", "+10%", "+20%" };
         return k_zp_l[res_id - STR_SYN_WB_ZP_BASE];
     }
     if (res_id >= STR_SYN_RAD_KEY_BASE && res_id < STR_SYN_RAD_KEY_BASE + 8u) {
-        static const char *const k_rkey_l[8] = {
-            "关", "Fn", "MENU", "C1", "C2", "C3", "C4", "摇杆中键"
-        };
-        return k_rkey_l[res_id - STR_SYN_RAD_KEY_BASE];
+        static const struct a7r3_i18n_text_ref k_rkey_l[8] = {
+        { NULL, (uint16_t)MSG_T7_057 },
+        { "Fn", (uint16_t)A7R3_MSG_COUNT },
+        { "MENU", (uint16_t)A7R3_MSG_COUNT },
+        { "C1", (uint16_t)A7R3_MSG_COUNT },
+        { "C2", (uint16_t)A7R3_MSG_COUNT },
+        { "C3", (uint16_t)A7R3_MSG_COUNT },
+        { "C4", (uint16_t)A7R3_MSG_COUNT },
+        { NULL, (uint16_t)MSG_T7_098 }
+    };
+        return a7r3_i18n_text_ref_get(&k_rkey_l[res_id - STR_SYN_RAD_KEY_BASE]);
     }
     if (res_id >= STR_SYN_RAD_TRIG_BASE && res_id < STR_SYN_RAD_TRIG_BASE + 2u) {
-        static const char *const k_trig_l[2] = { "松开快捷键", "松开摇杆" };
-        return k_trig_l[res_id - STR_SYN_RAD_TRIG_BASE];
+        static const struct a7r3_i18n_text_ref k_trig_l[2] = {
+        { NULL, (uint16_t)MSG_T7_099 },
+        { NULL, (uint16_t)MSG_T7_100 }
+    };
+        return a7r3_i18n_text_ref_get(&k_trig_l[res_id - STR_SYN_RAD_TRIG_BASE]);
     }
     if (res_id >= STR_SYN_WB_GM_BASE && res_id < STR_SYN_WB_GM_BASE + 5u) {
         static const char *const k_gm_l[5] = { "-8", "-4", "0", "+4", "+8" };
@@ -2212,48 +2346,52 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         return a7r3_video_mod_lookup_utf8(res_id);
     if (res_id >= STR_SYN_EV_HOLD_BASE &&
         res_id < STR_SYN_EV_HOLD_BASE + (unsigned)A7R3_EV_HOLD_COUNT)
-        return ev_hold_labels[res_id - STR_SYN_EV_HOLD_BASE];
+        return a7r3_i18n_text_ref_get(&ev_hold_labels[res_id - STR_SYN_EV_HOLD_BASE]);
+    if (res_id >= STR_SYN_LANG_OPT_BASE && res_id < STR_SYN_LANG_OPT_BASE + 2u)
+        return a7r3_tr((res_id == STR_SYN_LANG_OPT_BASE) ? MSG_LANG_OPT_ZH : MSG_LANG_OPT_EN);
 
     switch (res_id) {
-    case STR_SYN_TAB_TITLE:   return "拓展菜单";
-    case STR_SYN_EV_SUB_T:    return "曝光补偿波轮";
-    case STR_SYN_EV_SUB_G:    return "进入二级菜单设置屏蔽物理曝光波轮与长按按键+波轮调EV";
-    case STR_SYN_EV_SHIELD_T: return "屏蔽物理曝光波轮";
-    case STR_SYN_EV_SHIELD_G: return "将物理曝光补偿拨盘输入始终固定为 0";
-    case STR_SYN_EV_HOLD_T:   return "长按按键调曝光补偿";
+    case STR_SYN_LANG_TITLE: return a7r3_tr(MSG_LANG_TITLE);
+    case STR_SYN_LANG_GUIDE: return a7r3_tr(MSG_LANG_GUIDE);
+    case STR_SYN_TAB_TITLE:   return a7r3_tr(MSG_T7_101);
+    case STR_SYN_EV_SUB_T:    return a7r3_tr(MSG_T7_102);
+    case STR_SYN_EV_SUB_G:    return a7r3_tr(MSG_T7_103);
+    case STR_SYN_EV_SHIELD_T: return a7r3_tr(MSG_T7_104);
+    case STR_SYN_EV_SHIELD_G: return a7r3_tr(MSG_T7_105);
+    case STR_SYN_EV_HOLD_T:   return a7r3_tr(MSG_T7_106);
     case STR_SYN_EV_HOLD_G:
         if (!a7r3_ev_dial_is_ready())
-            return "未匹配固件曝光补偿接口，当前不可用";
+            return a7r3_tr(MSG_T7_107);
         if (!a7r3_input_get_ev_dial_shield())
-            return "请先开启「屏蔽物理曝光波轮」后启用此功能";
-        return "长按此键并转动前后波轮或正面转盘调节曝光补偿，松开即恢复";
-    case STR_SYN_DUAL_HUD_T:  return "DISP同显增强";
+            return a7r3_tr(MSG_T7_108);
+        return a7r3_tr(MSG_T7_109);
+    case STR_SYN_DUAL_HUD_T:  return a7r3_tr(MSG_T7_110);
     case STR_SYN_DUAL_HUD_G:
         if (!a7r3_dual_hud_has_payload())
-            return "未加载运行期双显载荷，当前为透传模式";
+            return a7r3_tr(MSG_T7_111);
         return a7r3_dual_hud_has_v2()
-            ? "水平仪页保留全信息+直方图，直方图页同显水平仪"
-            : "在电子水平仪模式下同步显示实时直方图";
-    case STR_SYN_PB_FOCUS_T:  return "相册显示焦点位置";
-    case STR_SYN_PB_FOCUS_G:  return "回放照片时在画面上叠加标注对焦点位置";
-    case STR_SYN_PB_SMALL:    return "小";
-    case STR_SYN_PB_LARGE:    return "大";
-    case STR_SYN_TOUCH_T:     return "菜单触摸控制";
-    case STR_SYN_TOUCH_G:     return "开启后支持菜单触摸、左右滑动翻页与回放双指缩放";
-    case STR_SYN_SFX_EN_T:    return "快门自定义音效";
-    case STR_SYN_SFX_EN_G:    return "设置自定义快门音在机械快门或电子快门下的触发模式";
-    case STR_SYN_SFX_MODE_OFF:   return "关闭";
-    case STR_SYN_SFX_MODE_MECH:  return "机械快门启用";
-    case STR_SYN_SFX_MODE_ESHUT: return "电子快门启用";
-    case STR_SYN_SFX_MODE_BOTH:  return "均启用";
-    case STR_SYN_SFX_VOL_T:   return "快门音效音量";
-    case STR_SYN_SFX_VOL_G:   return "调节机身扬声器播放自定义快门音的音量";
-    case STR_SYN_SFX_PREV_T:  return "试听当前快门音效";
-    case STR_SYN_SFX_PREV_G:  return "立即通过机身扬声器试听当前选择的快门音效";
-    case STR_SYN_SFX_SEL_T:   return "选择快门音效";
-    case STR_SYN_SFX_SEL_G:   return "选择内置或内存卡 /SHUTTER_SFX/ 目录中的 WAV 音效";
-    case STR_SYN_SFX_SCAN_T:  return "刷新SD卡音效列表";
-    case STR_SYN_SFX_SCAN_G:  return "重新扫描卡1/卡2 /SHUTTER_SFX/ 下的 PCM WAV 文件";
+            ? a7r3_tr(MSG_T7_112)
+            : a7r3_tr(MSG_T7_113);
+    case STR_SYN_PB_FOCUS_T:  return a7r3_tr(MSG_T7_114);
+    case STR_SYN_PB_FOCUS_G:  return a7r3_tr(MSG_T7_115);
+    case STR_SYN_PB_SMALL:    return a7r3_tr(MSG_T7_116);
+    case STR_SYN_PB_LARGE:    return a7r3_tr(MSG_T7_117);
+    case STR_SYN_TOUCH_T:     return a7r3_tr(MSG_T7_118);
+    case STR_SYN_TOUCH_G:     return a7r3_tr(MSG_T7_119);
+    case STR_SYN_SFX_EN_T:    return a7r3_tr(MSG_T7_120);
+    case STR_SYN_SFX_EN_G:    return a7r3_tr(MSG_T7_121);
+    case STR_SYN_SFX_MODE_OFF:   return a7r3_tr(MSG_COMMON_OFF);
+    case STR_SYN_SFX_MODE_MECH:  return a7r3_tr(MSG_T7_122);
+    case STR_SYN_SFX_MODE_ESHUT: return a7r3_tr(MSG_T7_123);
+    case STR_SYN_SFX_MODE_BOTH:  return a7r3_tr(MSG_T7_124);
+    case STR_SYN_SFX_VOL_T:   return a7r3_tr(MSG_T7_125);
+    case STR_SYN_SFX_VOL_G:   return a7r3_tr(MSG_T7_126);
+    case STR_SYN_SFX_PREV_T:  return a7r3_tr(MSG_T7_127);
+    case STR_SYN_SFX_PREV_G:  return a7r3_tr(MSG_T7_128);
+    case STR_SYN_SFX_SEL_T:   return a7r3_tr(MSG_T7_129);
+    case STR_SYN_SFX_SEL_G:   return a7r3_tr(MSG_T7_130);
+    case STR_SYN_SFX_SCAN_T:  return a7r3_tr(MSG_T7_131);
+    case STR_SYN_SFX_SCAN_G:  return a7r3_tr(MSG_T7_132);
     case STR_SYN_SFX_SCAN_DONE: {
         int in_popup = any_popup_open();
         if (in_popup) {
@@ -2264,349 +2402,349 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         format_scan_strings(a7r3_shutter_sfx_sd_count());
         return g_scan_row_msg;
     }
-    case STR_SYN_SFX_SCAN_OK: return "确定";
+    case STR_SYN_SFX_SCAN_OK: return a7r3_tr(MSG_T7_133);
     case STR_SYN_LUT_SCAN_DONE: {
         int cnt = a7r3_lut_count() - 1;
         int in_popup = any_popup_open();
         format_lut_scan_strings(cnt);
         return in_popup ? g_lut_scan_popup_msg : g_lut_scan_row_msg;
     }
-    case STR_SYN_LUT_SCAN_OK: return "确定";
-    case STR_SYN_LUT_SEL_T:   return "自定义 LUT 风格";
+    case STR_SYN_LUT_SCAN_OK: return a7r3_tr(MSG_T7_133);
+    case STR_SYN_LUT_SEL_T:   return a7r3_tr(MSG_T7_134);
     case STR_SYN_LUT_SEL_G:
         return a7r3_lut_is_ready()
-            ? "在取景与直出JPEG实时应用 SD 卡 /LUT/ 或 /ZVC/ 滤镜包 (.zplook/.bin)"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_STR_T:   return "LUT 强度";
+            ? a7r3_tr(MSG_T7_135)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_STR_T:   return a7r3_tr(MSG_T7_137);
     case STR_SYN_LUT_STR_G:
-        return a7r3_lut_is_ready() ? "调整当前 LUT 与原厂色彩的混合强度 (10%-200%)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_CON_T:   return "LUT 对比度";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_138) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_CON_T:   return a7r3_tr(MSG_T7_139);
     case STR_SYN_LUT_CON_G:
-        return a7r3_lut_is_ready() ? "调整 LUT 色调对比度微调 (-6 至 +6)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_SAT_T:   return "LUT 饱和度";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_140) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_SAT_T:   return a7r3_tr(MSG_T7_141);
     case STR_SYN_LUT_SAT_G:
-        return a7r3_lut_is_ready() ? "调整 LUT 色彩饱和度微调 (-6 至 +6)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_FADE_T:  return "LUT 褪色";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_142) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_FADE_T:  return a7r3_tr(MSG_T7_143);
     case STR_SYN_LUT_FADE_G:
-        return a7r3_lut_is_ready() ? "提升暗部黑位营造胶片褪色感 (0 至 9)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_SCAN_T:  return "刷新SD卡LUT包";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_144) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_SCAN_T:  return a7r3_tr(MSG_T7_145);
     case STR_SYN_LUT_SCAN_G:
-        return a7r3_lut_is_ready() ? "扫描卡1/卡2 /LUT/ 与 /ZVC/ 下的 .zplook 与 .bin 滤镜包" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_HL_T:    return "LUT 高光";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_146) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_HL_T:    return a7r3_tr(MSG_T7_147);
     case STR_SYN_LUT_HL_G:
-        return a7r3_lut_is_ready() ? "微调 LUT 曲线高光压缩或提亮 (-6 至 +6)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_SH_T:    return "LUT 阴影";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_148) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_SH_T:    return a7r3_tr(MSG_T7_149);
     case STR_SYN_LUT_SH_G:
-        return a7r3_lut_is_ready() ? "微调 LUT 曲线暗部提亮或压暗 (-6 至 +6)" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_PACK_T:  return "切换 LUT 包";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_150) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_PACK_T:  return a7r3_tr(MSG_T7_151);
     case STR_SYN_LUT_PACK_G:
-        return a7r3_lut_is_ready() ? "在 SD 卡 /LUT/、/ZVC/ 或内置多个滤镜包之间即时切换" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_LUT_SUB_T:   return "自定义 LUT 设置";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_152) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_LUT_SUB_T:   return a7r3_tr(MSG_T7_153);
     case STR_SYN_LUT_SUB_G:
-        return a7r3_lut_is_ready() ? "进入二级菜单选择 LUT 风格与风格包、微调色调参数并配置实时浮窗" : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_SFX_SUB_T:   return "快门音效设置";
-    case STR_SYN_SFX_SUB_G:   return "进入二级菜单设置自定义快门音开关、音效选择、音量、试听与扫描";
-    case STR_SYN_BULB14_T:    return "B门 14-bit RAW";
+        return a7r3_lut_is_ready() ? a7r3_tr(MSG_T7_154) : a7r3_tr(MSG_T7_136);
+    case STR_SYN_SFX_SUB_T:   return a7r3_tr(MSG_T7_155);
+    case STR_SYN_SFX_SUB_G:   return a7r3_tr(MSG_T7_156);
+    case STR_SYN_BULB14_T:    return a7r3_tr(MSG_T7_157);
     case STR_SYN_BULB14_G:
         return a7r3_bulb14_is_ready()
-            ? "纯内存解锁 B 门 14-bit RAW（长曝降噪开自动回落 12-bit）"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_ASPECT43_T:  return "原生 4:3 画幅";
+            ? a7r3_tr(MSG_T7_158)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_ASPECT43_T:  return a7r3_tr(MSG_T7_159);
     case STR_SYN_ASPECT43_G:
         return a7r3_aspect43_is_ready()
-            ? "纯内存解锁原生 4:3 画幅及 JPEG 尺寸（不含 1:1，断电恢复）"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_WIFI5G_T:    return "5Ghz WiFi";
+            ? a7r3_tr(MSG_T7_160)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_WIFI5G_T:    return a7r3_tr(MSG_WIFI5G_TITLE);
     case STR_SYN_WIFI5G_G:
         return a7r3_wifi5g_is_ready()
-            ? "免重启切 5GHz 热点并解锁 SDIO 聚合加速与高清无线图传（修改后重开传输生效）"
-            : "未找到无线服务库，当前不可用";
-    case STR_SYN_MASK_T:            return "实时取景画幅遮罩";
-    case STR_SYN_MASK_G:            return "在实时取景画面叠加 4:3、1:1 或 2.35:1 构图遮罩";
+            ? a7r3_tr(MSG_T7_161)
+            : a7r3_tr(MSG_T7_162);
+    case STR_SYN_MASK_T:            return a7r3_tr(MSG_T7_163);
+    case STR_SYN_MASK_G:            return a7r3_tr(MSG_T7_164);
     case STR_SYN_MASK_43:           return "4:3";
     case STR_SYN_MASK_11:           return "1:1";
     case STR_SYN_MASK_235:          return "2.35:1";
-    case STR_SYN_MASK_STYLE_T:      return "遮罩显示样式";
-    case STR_SYN_MASK_STYLE_G:      return "设置画幅遮罩的显示风格：半透明黑边、纯黑遮罩或仅显示框线";
-    case STR_SYN_MASK_STYLE_SEMI:   return "半透明";
-    case STR_SYN_MASK_STYLE_SOLID:  return "纯黑";
-    case STR_SYN_MASK_STYLE_LINE:   return "仅框线";
-    case STR_SYN_RESET_T:     return "恢复全部默认设置";
-    case STR_SYN_RESET_G:     return "将拓展菜单所有增强开关与音效选项恢复为默认关闭";
-    case STR_SYN_VOL_LOW:     return "低";
-    case STR_SYN_VOL_MID:     return "中";
-    case STR_SYN_VOL_HIGH:    return "高";
-    case STR_SYN_FB_SUB_T:    return "包围对焦设置";
-    case STR_SYN_FB_SUB_G:    return "进入二级菜单设置包围对焦张数、步幅、方向、间隔并启动拍摄";
+    case STR_SYN_MASK_STYLE_T:      return a7r3_tr(MSG_T7_165);
+    case STR_SYN_MASK_STYLE_G:      return a7r3_tr(MSG_T7_166);
+    case STR_SYN_MASK_STYLE_SEMI:   return a7r3_tr(MSG_T7_167);
+    case STR_SYN_MASK_STYLE_SOLID:  return a7r3_tr(MSG_T7_168);
+    case STR_SYN_MASK_STYLE_LINE:   return a7r3_tr(MSG_T7_169);
+    case STR_SYN_RESET_T:     return a7r3_tr(MSG_T7_170);
+    case STR_SYN_RESET_G:     return a7r3_tr(MSG_T7_171);
+    case STR_SYN_VOL_LOW:     return a7r3_tr(MSG_T7_172);
+    case STR_SYN_VOL_MID:     return a7r3_tr(MSG_T7_173);
+    case STR_SYN_VOL_HIGH:    return a7r3_tr(MSG_T7_174);
+    case STR_SYN_FB_SUB_T:    return a7r3_tr(MSG_T7_175);
+    case STR_SYN_FB_SUB_G:    return a7r3_tr(MSG_T7_176);
     case STR_SYN_FB_START_T:
-        return a7r3_focus_bracket_is_running() ? "停止包围对焦" : "开始包围对焦";
+        return a7r3_focus_bracket_is_running() ? a7r3_tr(MSG_T7_177) : a7r3_tr(MSG_T7_178);
     case STR_SYN_FB_START_G:
-        return "返回取景页并提示等待按快门，对好焦点按快门后自动开始包围对焦";
-    case STR_SYN_FB_SHOTS_T:  return "拍摄张数";
-    case STR_SYN_FB_SHOTS_G:  return "设置包围对焦序列的最大拍摄张数 (到限位自动停机)";
-    case STR_SYN_FB_STEP_T:   return "对焦步幅";
-    case STR_SYN_FB_STEP_G:   return "设置每两张照片之间步进马达移动的步数 (1 至 10 步)";
-    case STR_SYN_FB_DIR_T:    return "步进方向";
-    case STR_SYN_FB_DIR_G:    return "设置对焦点移动方向：由近到远、由远到近，或围绕当前焦点前后等量包围（围绕模式仅奇数张）";
-    case STR_SYN_FB_DIR_FAR:  return "近 -> 远";
-    case STR_SYN_FB_DIR_NEAR: return "远 -> 近";
-    case STR_SYN_FB_DIR_AROUND: return "围绕焦点";
-    case STR_SYN_FB_RET_T:    return "拍完回原点";
-    case STR_SYN_FB_RET_G:    return "拍摄结束后自动退回起始焦点并恢复原对焦模式";
-    case STR_SYN_FB_GRP_T:    return "照片以组显示";
-    case STR_SYN_FB_GRP_G:    return "将同一次包围对焦拍摄的照片合并为原生连拍组（需开启相机连拍组显示）";
-    case STR_SYN_FB_HUD_T:    return "拍摄时状态常驻";
-    case STR_SYN_FB_HUD_G:    return "开始拍摄后自动显示张数计数并保持到拍摄结束（关闭则仅用短暂提示）";
-    case STR_SYN_FB_KEY_T:    return "浮窗快捷键";
-    case STR_SYN_FB_KEY_G:    return "设置在取景器长按哪个按键打开/关闭包围对焦浮窗（长按切换）";
-    case STR_SYN_FB_OPEN_T:   return "打开包围对焦浮窗";
-    case STR_SYN_FB_OPEN_G:   return "退出设置菜单并打开包围对焦侧栏（也可用长按快捷键唤出）";
-    case STR_SYN_VID_SUB_T:   return "视频增强设置";
+        return a7r3_tr(MSG_T7_179);
+    case STR_SYN_FB_SHOTS_T:  return a7r3_tr(MSG_T7_180);
+    case STR_SYN_FB_SHOTS_G:  return a7r3_tr(MSG_T7_181);
+    case STR_SYN_FB_STEP_T:   return a7r3_tr(MSG_T7_182);
+    case STR_SYN_FB_STEP_G:   return a7r3_tr(MSG_T7_183);
+    case STR_SYN_FB_DIR_T:    return a7r3_tr(MSG_T7_184);
+    case STR_SYN_FB_DIR_G:    return a7r3_tr(MSG_T7_185);
+    case STR_SYN_FB_DIR_FAR:  return a7r3_tr(MSG_T7_186);
+    case STR_SYN_FB_DIR_NEAR: return a7r3_tr(MSG_T7_187);
+    case STR_SYN_FB_DIR_AROUND: return a7r3_tr(MSG_T7_188);
+    case STR_SYN_FB_RET_T:    return a7r3_tr(MSG_T7_189);
+    case STR_SYN_FB_RET_G:    return a7r3_tr(MSG_T7_190);
+    case STR_SYN_FB_GRP_T:    return a7r3_tr(MSG_T7_191);
+    case STR_SYN_FB_GRP_G:    return a7r3_tr(MSG_T7_192);
+    case STR_SYN_FB_HUD_T:    return a7r3_tr(MSG_T7_193);
+    case STR_SYN_FB_HUD_G:    return a7r3_tr(MSG_T7_194);
+    case STR_SYN_FB_KEY_T:    return a7r3_tr(MSG_T7_195);
+    case STR_SYN_FB_KEY_G:    return a7r3_tr(MSG_T7_196);
+    case STR_SYN_FB_OPEN_T:   return a7r3_tr(MSG_T7_197);
+    case STR_SYN_FB_OPEN_G:   return a7r3_tr(MSG_T7_198);
+    case STR_SYN_VID_SUB_T:   return a7r3_tr(MSG_T7_199);
     case STR_SYN_VID_SUB_G:
         return (a7r3_video_mod_is_ready() || a7r3_video_mod_nr_is_ready() ||
                 a7r3_video_mod_dcv_is_ready() || a7r3_frame_mask_rec_frame_is_ready())
-            ? "设置高码率、1080p 超采、关闭录影降噪、DCV 柔和去马赛克与录制红框提示"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_REC_FRAME_T: return "录制红框提示";
+            ? a7r3_tr(MSG_T7_200)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_REC_FRAME_T: return a7r3_tr(MSG_T7_201);
     case STR_SYN_REC_FRAME_G:
         return a7r3_frame_mask_rec_frame_is_ready()
-            ? "视频录制时在屏幕外圈叠加半透明红色提示框（支持与画幅遮罩同时开启）"
-            : "未匹配录像状态接口，当前不可用";
-    case STR_SYN_VID_CHROMA_T: return "色度与位深";
+            ? a7r3_tr(MSG_T7_202)
+            : a7r3_tr(MSG_T7_203);
+    case STR_SYN_VID_CHROMA_T: return a7r3_tr(MSG_T7_204);
     case STR_SYN_VID_CHROMA_G:
         return a7r3_video_mod_is_ready()
-            ? "4K / 1080p 均生效：H.264 4:2:2 8-bit 或伪 10-bit 编码（切换后需切一次模式或分辨率生效；需开启视频增强）"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_VID_NR_T:    return "录影降噪控制";
+            ? a7r3_tr(MSG_T7_205)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_VID_NR_T:    return a7r3_tr(MSG_T7_206);
     case STR_SYN_VID_NR_G:
         return a7r3_video_mod_nr_is_ready()
-            ? "关闭视频机内时域/空间涂抹降噪（仅影响录影，进入摄像模式即生效）"
-            : "未加载新版 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_VID_DCV_T:   return "DCV 柔和去马赛克";
+            ? a7r3_tr(MSG_T7_207)
+            : a7r3_tr(MSG_T7_208);
+    case STR_SYN_VID_DCV_T:   return a7r3_tr(MSG_T7_209);
     case STR_SYN_VID_DCV_G:
         return a7r3_video_mod_dcv_is_ready()
-            ? "纯内存挂接减半的 /usr/sabin 锐化表以减轻边缘数码硬边（重进摄像模式生效）"
-            : "DCV 表挂载模块未就绪";
-    case STR_SYN_RLCD60_T:    return "机背屏 60fps 取景";
+            ? a7r3_tr(MSG_T7_210)
+            : a7r3_tr(MSG_T7_211);
+    case STR_SYN_RLCD60_T:    return a7r3_tr(MSG_T7_212);
     case STR_SYN_RLCD60_G:
         return a7r3_rear_lcd60_is_ready()
-            ? "「显示质量=高」时解锁机背 LCD 60fps 实时取景（EVF 仍保持高质量，纯内存）"
-            : "未找到 viewUnified2/libObj 备份读取符号，当前不可用";
-    case STR_SYN_PTP_RAW_T:   return "USB RAW直出";
+            ? a7r3_tr(MSG_T7_213)
+            : a7r3_tr(MSG_T7_214);
+    case STR_SYN_PTP_RAW_T:   return a7r3_tr(MSG_T7_215);
     case STR_SYN_PTP_RAW_G:
         return a7r3_ptp_raw_is_ready()
-            ? "PC遥控USB3.0 bMaxBurst=15与DMA330连拍直出（默认关）"
-            : "未找到 libInfraUsbCmn/libptp，当前不可用";
-    case STR_SYN_VID_EN_T:    return "记录设置扩展选项";
+            ? a7r3_tr(MSG_T7_216)
+            : a7r3_tr(MSG_T7_217);
+    case STR_SYN_VID_EN_T:    return a7r3_tr(MSG_T7_218);
     case STR_SYN_VID_EN_G:
         return a7r3_video_mod_is_ready()
-            ? "开启后在「记录设置」追加 150M/200M/100M/超采选项，不覆盖原厂选项"
-            : "未加载 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_VID_OS_T:    return "1080p 超采策略";
-    case STR_SYN_VID_OS_G:    return "设置选择「超采」选项时使用的传感器读取模式（最高 30p，S35 为 5.2K 超采）";
-    case STR_SYN_VID_GOP_T:   return "GOP 关键帧间隔";
-    case STR_SYN_VID_GOP_G:   return "缩短 XAVC S 视频 GOP 帧间间隔以增强细节与抗闪烁能力（对原厂选项同样可选）";
-    case STR_SYN_VID_TIER_T:  return "高码率上限";
-    case STR_SYN_VID_CODEC_T: return "视频编码";
-    case STR_SYN_VID_CODEC_G: return "4K XAVC S 录制改为 H.265 (60 Mbps, hvc1 MP4)；机内回放暂不支持，请在电脑播放。需先开启视频增强总开关。";
-    case STR_SYN_VID_TIER_G:  return "设置 4K 扩展高码率档位上限（250M 极限档建议使用高速 UHS-II 卡）";
-    case STR_SYN_DCAL_SUB_T:  return "机背屏幕校色";
+            ? a7r3_tr(MSG_T7_219)
+            : a7r3_tr(MSG_T7_136);
+    case STR_SYN_VID_OS_T:    return a7r3_tr(MSG_T7_220);
+    case STR_SYN_VID_OS_G:    return a7r3_tr(MSG_T7_221);
+    case STR_SYN_VID_GOP_T:   return a7r3_tr(MSG_T7_222);
+    case STR_SYN_VID_GOP_G:   return a7r3_tr(MSG_T7_223);
+    case STR_SYN_VID_TIER_T:  return a7r3_tr(MSG_T7_224);
+    case STR_SYN_VID_CODEC_T: return a7r3_tr(MSG_T7_225);
+    case STR_SYN_VID_CODEC_G: return a7r3_tr(MSG_T7_226);
+    case STR_SYN_VID_TIER_G:  return a7r3_tr(MSG_T7_227);
+    case STR_SYN_DCAL_SUB_T:  return a7r3_tr(MSG_T7_228);
     case STR_SYN_DCAL_SUB_G:
         return a7r3_display_cal_is_ready()
-            ? "进入二级菜单调整预设、色温/色调/RGB 手动校色、实时浮窗与 SD 卡保存"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_DCAL_T:      return "校色预设方案";
+            ? a7r3_tr(MSG_T7_229)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_T:      return a7r3_tr(MSG_T7_231);
     case STR_SYN_DCAL_G:
         return a7r3_display_cal_is_ready()
-            ? "在原厂默认、4 档常用预设或「手动自定义」之间即时切换（EVF 自动跳过）"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_DCAL_LIVE_T: return "打开实时校色浮窗";
+            ? a7r3_tr(MSG_T7_232)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_LIVE_T: return a7r3_tr(MSG_T7_233);
     case STR_SYN_DCAL_LIVE_G:
         return a7r3_display_cal_is_ready()
-            ? "返回画面并打开 1/4 屏侧边校色浮窗（Fn 一键对比原厂，OK 确认，MENU 取消）"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_DCAL_TEMP_T:  return "色温 (冷-暖)";
-    case STR_SYN_DCAL_TEMP_G:  return "调节机背屏白点冷暖偏移 (-10 偏冷蓝 至 +10 偏暖黄)";
-    case STR_SYN_DCAL_TINT_T:  return "色调 (绿-品红)";
-    case STR_SYN_DCAL_TINT_G:  return "校正机背屏偏绿/偏品红 (-10 偏绿 至 +10 偏品红)";
-    case STR_SYN_DCAL_SAT_T:   return "屏幕饱和度";
-    case STR_SYN_DCAL_SAT_G:   return "调节机背屏色彩鲜艳度 (-10 降低 至 +10 增强，不影响灰阶)";
-    case STR_SYN_DCAL_HUE_T:   return "屏幕色相";
-    case STR_SYN_DCAL_HUE_G:   return "整体旋转色彩角度微调肤色 (-10 至 +10)";
-    case STR_SYN_DCAL_RGAIN_T: return "红通道增益 (R)";
-    case STR_SYN_DCAL_RGAIN_G: return "独立微调红色通道增益 (-10 至 +10)";
-    case STR_SYN_DCAL_GGAIN_T: return "绿通道增益 (G)";
-    case STR_SYN_DCAL_GGAIN_G: return "独立微调绿色通道增益 (-10 至 +10)";
-    case STR_SYN_DCAL_BGAIN_T: return "蓝通道增益 (B)";
-    case STR_SYN_DCAL_BGAIN_G: return "独立微调蓝色通道增益 (-10 至 +10)";
-    case STR_SYN_DCAL_SAVE_T:  return "保存到 SD 卡";
-    case STR_SYN_DCAL_SAVE_G:  return "将拓展菜单与屏幕校色参数写入 SD 卡 A7R3EXT\\CONFIG.CFG，下次启动自动加载";
-    case STR_SYN_DCAL_RESET_T: return "重置屏幕校色";
-    case STR_SYN_DCAL_RESET_G: return "将屏幕校色预设与全部手动微调清零并恢复原厂屏幕色彩";
-    case STR_SYN_DCAL_KEY_T:   return "实时浮窗快捷键";
+            ? a7r3_tr(MSG_T7_234)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_TEMP_T:  return a7r3_tr(MSG_T7_235);
+    case STR_SYN_DCAL_TEMP_G:  return a7r3_tr(MSG_T7_236);
+    case STR_SYN_DCAL_TINT_T:  return a7r3_tr(MSG_T7_237);
+    case STR_SYN_DCAL_TINT_G:  return a7r3_tr(MSG_T7_238);
+    case STR_SYN_DCAL_SAT_T:   return a7r3_tr(MSG_T7_239);
+    case STR_SYN_DCAL_SAT_G:   return a7r3_tr(MSG_T7_240);
+    case STR_SYN_DCAL_HUE_T:   return a7r3_tr(MSG_T7_241);
+    case STR_SYN_DCAL_HUE_G:   return a7r3_tr(MSG_T7_242);
+    case STR_SYN_DCAL_RGAIN_T: return a7r3_tr(MSG_T7_243);
+    case STR_SYN_DCAL_RGAIN_G: return a7r3_tr(MSG_T7_244);
+    case STR_SYN_DCAL_GGAIN_T: return a7r3_tr(MSG_T7_245);
+    case STR_SYN_DCAL_GGAIN_G: return a7r3_tr(MSG_T7_246);
+    case STR_SYN_DCAL_BGAIN_T: return a7r3_tr(MSG_T7_247);
+    case STR_SYN_DCAL_BGAIN_G: return a7r3_tr(MSG_T7_248);
+    case STR_SYN_DCAL_SAVE_T:  return a7r3_tr(MSG_T7_249);
+    case STR_SYN_DCAL_SAVE_G:  return a7r3_tr(MSG_T7_250);
+    case STR_SYN_DCAL_RESET_T: return a7r3_tr(MSG_T7_251);
+    case STR_SYN_DCAL_RESET_G: return a7r3_tr(MSG_T7_252);
+    case STR_SYN_DCAL_KEY_T:   return a7r3_tr(MSG_T7_253);
     case STR_SYN_DCAL_KEY_G:
         return a7r3_display_cal_is_ready()
-            ? "设置取景时按住 Fn/MENU/C1~C4 键 0.45 秒唤出屏幕校色浮窗（短按原功能不变）"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_DCAL_SIDE_T:  return "浮窗显示位置";
+            ? a7r3_tr(MSG_T7_254)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_SIDE_T:  return a7r3_tr(MSG_T7_255);
     case STR_SYN_DCAL_SIDE_G:
         return a7r3_display_cal_is_ready()
-            ? "选择实时屏幕校色侧边浮窗停靠在屏幕左侧或右侧"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_DCAL_S1_T:    return "半按快门退出浮窗";
+            ? a7r3_tr(MSG_T7_256)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_S1_T:    return a7r3_tr(MSG_T7_257);
     case STR_SYN_DCAL_S1_G:
         return a7r3_display_cal_is_ready()
-            ? "开启时半按快门(S1)对焦并确认退出浮窗；关闭时保持浮窗常驻边调边拍"
-            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
-    case STR_SYN_PERF_T:      return "UI 60fps 加速";
+            ? a7r3_tr(MSG_T7_258)
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_PERF_T:      return a7r3_tr(MSG_T7_259);
     case STR_SYN_PERF_G:
         return a7r3_perf_fix_is_ready()
-            ? "解除菜单 30fps 锁定并缩短过场动画与按键连发延迟，提升操作跟手度"
-            : "未找到 libObj UI 帧步长符号，当前不可用";
-    case STR_SYN_LUTVIEW_OPEN_T: return "打开实时 LUT 浮窗";
+            ? a7r3_tr(MSG_T7_260)
+            : a7r3_tr(MSG_T7_261);
+    case STR_SYN_LUTVIEW_OPEN_T: return a7r3_tr(MSG_T7_262);
     case STR_SYN_LUTVIEW_OPEN_G:
         return (a7r3_lut_is_ready() && a7r3_lut_view_is_ready())
-            ? "返回取景并打开 1/4 屏 LUT 侧边浮窗（竖排显示 6 项微调，OK 确认，MENU 取消）"
-            : "需加载 a7r3_fl4.ko 且帧缓冲浮窗就绪后可用";
-    case STR_SYN_LUTVIEW_KEY_T: return "实时浮窗快捷键";
+            ? a7r3_tr(MSG_T7_263)
+            : a7r3_tr(MSG_T7_264);
+    case STR_SYN_LUTVIEW_KEY_T: return a7r3_tr(MSG_T7_253);
     case STR_SYN_LUTVIEW_KEY_G:
         return (a7r3_lut_is_ready() && a7r3_lut_view_is_ready())
-            ? "设置取景时按住 Fn/MENU/C1~C4 键 0.45 秒唤出 LUT 浮窗（短按原功能不受影响）"
-            : "需加载 a7r3_fl4.ko 且帧缓冲浮窗就绪后可用";
-    case STR_SYN_LUTVIEW_SIDE_T: return "浮窗显示位置";
+            ? a7r3_tr(MSG_T7_265)
+            : a7r3_tr(MSG_T7_264);
+    case STR_SYN_LUTVIEW_SIDE_T: return a7r3_tr(MSG_T7_255);
     case STR_SYN_LUTVIEW_SIDE_G:
         return (a7r3_lut_is_ready() && a7r3_lut_view_is_ready())
-            ? "选择实时 LUT 侧边浮窗停靠在屏幕左侧或右侧"
-            : "需加载 a7r3_fl4.ko 且帧缓冲浮窗就绪后可用";
-    case STR_SYN_LUTVIEW_S1_T: return "半按快门退出浮窗";
+            ? a7r3_tr(MSG_T7_266)
+            : a7r3_tr(MSG_T7_264);
+    case STR_SYN_LUTVIEW_S1_T: return a7r3_tr(MSG_T7_257);
     case STR_SYN_LUTVIEW_S1_G:
         return (a7r3_lut_is_ready() && a7r3_lut_view_is_ready())
-            ? "开启时半按快门(S1)对焦并确认退出浮窗；关闭时保持浮窗常驻边调边拍"
-            : "需加载 a7r3_fl4.ko 且帧缓冲浮窗就绪后可用";
-    case STR_SYN_STAPLE_T:     return "STAPLE 追踪增强";
+            ? a7r3_tr(MSG_T7_258)
+            : a7r3_tr(MSG_T7_264);
+    case STR_SYN_STAPLE_T:     return a7r3_tr(MSG_T7_267);
     case STR_SYN_STAPLE_G:
         return a7r3_staple_track_is_ready()
-            ? "用相关滤波+颜色直方图替换原厂 BT 追踪（提升复杂背景/遮挡防跟丢，纯内存可随时还原）"
-            : "未加载支持 STAPLE 的 a7r3_fl4.ko 内核模块，当前不可用";
-    case STR_SYN_CFG_AUTO_T:   return "自动保存设置到卡";
-    case STR_SYN_CFG_AUTO_G:   return "修改拓展菜单任意参数约 1.5 秒后自动写入 SD 卡 A7R3EXT\\CONFIG.CFG";
-    case STR_SYN_CFG_SAVE_T:   return "立即保存全部设置";
-    case STR_SYN_CFG_SAVE_G:   return "立刻将拓展菜单全部当前设置保存到 SD 卡 A7R3EXT\\CONFIG.CFG";
-    case STR_SYN_PBE_SUB_T:    return "相册显示增强";
-    case STR_SYN_PBE_SUB_G:    return "进入二级菜单设置相册对焦点显示与二维亮度波形图";
-    case STR_SYN_PBWAVE_T:          return "相册显示波形图";
-    case STR_SYN_PBWAVE_G:          return "相册 DISP 循环新增独立示波器页(无文字遮挡)；单击切换模式，双击放大/退出";
-    case STR_SYN_PBWAVE_LUMA:       return "亮度波形";
-    case STR_SYN_PBWAVE_PARADE:     return "RGB 分量图";
-    case STR_SYN_PBWAVE_WAVEVEC:    return "波形 + 矢量图";
-    case STR_SYN_PBWAVE_FALSECOLOR: return "伪色曝光图";
-    case STR_SYN_LVWAVE_T:          return "实时取景示波器";
-    case STR_SYN_LVWAVE_G:          return "取景画面实时叠加示波器/伪色(320x213直读)；单击小窗切换模式，双击放大/退出";
-    case STR_SYN_LVWAVE_LUMA:       return "实时亮度波形";
-    case STR_SYN_LVWAVE_PARADE:     return "实时 RGB 分量图";
-    case STR_SYN_LVWAVE_WAVEVEC:    return "实时波形 + 矢量图";
-    case STR_SYN_LVWAVE_FALSECOLOR: return "实时伪色曝光图";
-    case STR_SYN_DEXP_SUB_T:        return "机内双重曝光";
-    case STR_SYN_DEXP_SUB_G:        return "仅合成 JPEG（保留 RAW）；仅在单拍且开启 JPEG 时允许启用，纯 C 软解软编零重启风险";
-    case STR_SYN_DEXP_EN_T:         return "双重曝光开关";
+            ? a7r3_tr(MSG_T7_268)
+            : a7r3_tr(MSG_T7_269);
+    case STR_SYN_CFG_AUTO_T:   return a7r3_tr(MSG_T7_270);
+    case STR_SYN_CFG_AUTO_G:   return a7r3_tr(MSG_T7_271);
+    case STR_SYN_CFG_SAVE_T:   return a7r3_tr(MSG_T7_272);
+    case STR_SYN_CFG_SAVE_G:   return a7r3_tr(MSG_T7_273);
+    case STR_SYN_PBE_SUB_T:    return a7r3_tr(MSG_T7_274);
+    case STR_SYN_PBE_SUB_G:    return a7r3_tr(MSG_T7_275);
+    case STR_SYN_PBWAVE_T:          return a7r3_tr(MSG_T7_276);
+    case STR_SYN_PBWAVE_G:          return a7r3_tr(MSG_T7_277);
+    case STR_SYN_PBWAVE_LUMA:       return a7r3_tr(MSG_T7_278);
+    case STR_SYN_PBWAVE_PARADE:     return a7r3_tr(MSG_T7_279);
+    case STR_SYN_PBWAVE_WAVEVEC:    return a7r3_tr(MSG_T7_280);
+    case STR_SYN_PBWAVE_FALSECOLOR: return a7r3_tr(MSG_T7_281);
+    case STR_SYN_LVWAVE_T:          return a7r3_tr(MSG_T7_282);
+    case STR_SYN_LVWAVE_G:          return a7r3_tr(MSG_T7_283);
+    case STR_SYN_LVWAVE_LUMA:       return a7r3_tr(MSG_T7_284);
+    case STR_SYN_LVWAVE_PARADE:     return a7r3_tr(MSG_T7_285);
+    case STR_SYN_LVWAVE_WAVEVEC:    return a7r3_tr(MSG_T7_286);
+    case STR_SYN_LVWAVE_FALSECOLOR: return a7r3_tr(MSG_T7_287);
+    case STR_SYN_DEXP_SUB_T:        return a7r3_tr(MSG_T7_288);
+    case STR_SYN_DEXP_SUB_G:        return a7r3_tr(MSG_T7_289);
+    case STR_SYN_DEXP_EN_T:         return a7r3_tr(MSG_T7_290);
     case STR_SYN_DEXP_EN_G: {
         int reason = 0;
-        if (a7r3_dexp_get_state() == A7R3_DEXP_ST_WAIT_SHOT2) return "已拍第1张，正在显示重影，请拍第2张合成";
-        if (a7r3_dexp_get_state() == A7R3_DEXP_ST_BUSY)       return "正在软解/合成 JPEG，请稍候...";
+        if (a7r3_dexp_get_state() == A7R3_DEXP_ST_WAIT_SHOT2) return a7r3_tr(MSG_T7_291);
+        if (a7r3_dexp_get_state() == A7R3_DEXP_ST_BUSY)       return a7r3_tr(MSG_T7_292);
         if (!a7r3_dexp_can_enable(&reason)) {
-            if (reason == A7R3_DEXP_GATE_DRIVE)   return "不可用：请先切换到单拍模式";
-            if (reason == A7R3_DEXP_GATE_NO_JPEG) return "不可用：当前为纯 RAW，请开启 JPEG";
-            return "不可用：模块未就绪";
+            if (reason == A7R3_DEXP_GATE_DRIVE)   return a7r3_tr(MSG_T7_293);
+            if (reason == A7R3_DEXP_GATE_NO_JPEG) return a7r3_tr(MSG_T7_294);
+            return a7r3_tr(MSG_T7_295);
         }
-        return "拍第1张后自动叠加重影，拍第2张生成 DXP_XXXX.JPG";
+        return a7r3_tr(MSG_T7_296);
     }
-    case STR_SYN_DEXP_BLEND_T:      return "混合模式";
-    case STR_SYN_DEXP_BLEND_G:      return "选择两张 JPEG 的 32 位整数 SWAR 混合方式（Add/Screen 自动保持色度中性）";
-    case STR_SYN_DEXP_GHOST_T:      return "重影透明度";
-    case STR_SYN_DEXP_GHOST_G:      return "拍摄第2张时在取景画面叠加的第1张半透明参考图透明度";
-    case STR_SYN_DEXP_QUAL_T:       return "合成 JPEG 画质";
-    case STR_SYN_DEXP_QUAL_G:       return "输出 DXP_XXXX.JPG 的压缩质量（保留第1张 EXIF，不覆盖原图与 RAW）";
-    case STR_SYN_DEXP_CLR_T:        return "清除第1张";
-    case STR_SYN_DEXP_CLR_G:        return "放弃当前缓存的第1张并释放 84 MB 内存，重新开始";
-    case STR_SYN_DEXP_BR_T:         return "查看合成图";
-    case STR_SYN_DEXP_BR_G:         return "打开微型浏览器查看双重曝光合成的 JPEG（也可点击取景浮窗直接进入）";
-    case STR_SYN_DEXP_HK_T:         return "长按隐藏叠影";
-    case STR_SYN_DEXP_HK_G:         return "按住此键暂时隐藏第1张重影便于构图，松开恢复显示";
-    case STR_SYN_GRP_DISP_T:        return "DISP增强";
-    case STR_SYN_GRP_DISP_G:        return "DISP同显增强、实时取景画幅遮罩、遮罩显示样式、UI 60fps 与实时取景示波器";
-    case STR_SYN_GRP_SHOOT_T:       return "拍摄功能增强";
-    case STR_SYN_GRP_SHOOT_G:       return "4:3画幅、14bit B门、扩展长曝、包围对焦、Staple追焦、双重曝光、AWB增强与插灯曝光模拟";
-    case STR_SYN_GRP_LCD_T:         return "机背显示增强";
-    case STR_SYN_GRP_LCD_G:         return "机背屏 60fps 高刷显示与机背屏幕校色";
-    case STR_SYN_GRP_BODY_T:        return "机身功能修改与增强";
-    case STR_SYN_GRP_BODY_G:        return "曝光补偿波轮屏蔽/映射与 5GHz Wi-Fi";
-    case STR_SYN_GRP_CFG_T:         return "设定保存与重置";
-    case STR_SYN_GRP_CFG_G:         return "自动保存设置到卡、立即保存全部设置与恢复全部默认设置";
-    case STR_SYN_LIRO_MENU_T:       return "插灯曝光模拟";
+    case STR_SYN_DEXP_BLEND_T:      return a7r3_tr(MSG_T7_297);
+    case STR_SYN_DEXP_BLEND_G:      return a7r3_tr(MSG_T7_298);
+    case STR_SYN_DEXP_GHOST_T:      return a7r3_tr(MSG_T7_299);
+    case STR_SYN_DEXP_GHOST_G:      return a7r3_tr(MSG_T7_300);
+    case STR_SYN_DEXP_QUAL_T:       return a7r3_tr(MSG_T7_301);
+    case STR_SYN_DEXP_QUAL_G:       return a7r3_tr(MSG_T7_302);
+    case STR_SYN_DEXP_CLR_T:        return a7r3_tr(MSG_T7_303);
+    case STR_SYN_DEXP_CLR_G:        return a7r3_tr(MSG_T7_304);
+    case STR_SYN_DEXP_BR_T:         return a7r3_tr(MSG_T7_305);
+    case STR_SYN_DEXP_BR_G:         return a7r3_tr(MSG_T7_306);
+    case STR_SYN_DEXP_HK_T:         return a7r3_tr(MSG_T7_307);
+    case STR_SYN_DEXP_HK_G:         return a7r3_tr(MSG_T7_308);
+    case STR_SYN_GRP_DISP_T:        return a7r3_tr(MSG_T7_309);
+    case STR_SYN_GRP_DISP_G:        return a7r3_tr(MSG_T7_310);
+    case STR_SYN_GRP_SHOOT_T:       return a7r3_tr(MSG_T7_311);
+    case STR_SYN_GRP_SHOOT_G:       return a7r3_tr(MSG_T7_312);
+    case STR_SYN_GRP_LCD_T:         return a7r3_tr(MSG_T7_313);
+    case STR_SYN_GRP_LCD_G:         return a7r3_tr(MSG_T7_314);
+    case STR_SYN_GRP_BODY_T:        return a7r3_tr(MSG_T7_315);
+    case STR_SYN_GRP_BODY_G:        return a7r3_tr(MSG_T7_316);
+    case STR_SYN_GRP_CFG_T:         return a7r3_tr(MSG_T7_317);
+    case STR_SYN_GRP_CFG_G:         return a7r3_tr(MSG_T7_318);
+    case STR_SYN_LIRO_MENU_T:       return a7r3_tr(MSG_T7_319);
     case STR_SYN_LIRO_MENU_G:
-        return "开:插TTL灯时取景亮度随快门/光圈/ISO变化，闪光/TTL/HSS正常；关:恢复原厂插灯固定曝光";
-    case STR_SYN_WB_SUB_T:          return "AWB增强";
-    case STR_SYN_WB_SUB_G:          return "进入二级菜单：浮窗快捷键、接管原厂WB、AWB锁定/阻尼、拓展色温、采白浮窗与白点辅助";
-    case STR_SYN_WB_OPEN_T:         return "打开AWB浮窗";
-    case STR_SYN_WB_OPEN_G:         return "退出菜单并在实时取景打开高清中文 AWB 增强侧边浮窗";
-    case STR_SYN_WB_KEY_T:          return "浮窗快捷键";
-    case STR_SYN_WB_KEY_G:          return "设置在取景界面长按哪个按键呼出/关闭 AWB 增强浮窗（长按 0.45s）";
-    case STR_SYN_WB_TAKE_T:         return "接管原厂WB";
-    case STR_SYN_WB_TAKE_G:         return "开启后唤出原厂白平衡菜单时自动联动弹出 AWB 增强浮窗";
-    case STR_SYN_WB_WP_T:           return "白点辅助";
-    case STR_SYN_WB_WP_G:           return "从实时取景低饱和高光中性区做温和辅助白平衡修正（自动避开肤色/过曝）";
-    case STR_SYN_WB_CLM_T:          return "防跑飞限幅";
-    case STR_SYN_WB_CLM_G:          return "大面积纯色场景将原厂 AWB 拉离基准过远时平滑限幅回拉";
-    case STR_SYN_WB_ZW_T:           return "暖光段偏置";
-    case STR_SYN_WB_ZW_G:           return "<3500K 暖光下偏置：正值更干净白，负值保留更多暖调";
-    case STR_SYN_WB_ZM_T:           return "混合光G/M";
-    case STR_SYN_WB_ZM_G:           return "3500-5500K 混合光/LED 下压绿/品红偏色";
-    case STR_SYN_WB_ZC_T:           return "冷光段偏置";
-    case STR_SYN_WB_ZC_G:           return ">6500K 阴天/阴影下偏置：正值回暖，负值保留冷调";
-    case STR_SYN_WB_MODE_T:         return "工作模式";
-    case STR_SYN_WB_MODE_G:         return "关闭=原厂白平衡；仅监测/拓展色温/原始增益/偏置补偿（需新版 a7r3_fl4.ko）";
-    case STR_SYN_WB_LOCK_T:         return "AWB锁定";
-    case STR_SYN_WB_LOCK_G:         return "半按S1、连拍按住S2、录像中或常锁时冻结当前白平衡增益，防漂移";
-    case STR_SYN_WB_DAMP_T:         return "追色阻尼";
-    case STR_SYN_WB_DAMP_G:         return "调整视频与连拍时自动白平衡的平滑响应速度，防止画面色温突然跳变";
-    case STR_SYN_WB_SAMPLE_T:       return "采白浮窗";
-    case STR_SYN_WB_SAMPLE_G:       return "开启实时取景透明采白框；拖动移位，长按框内即可采白并应用";
-    case STR_SYN_WB_BOX_T:          return "采白框位置";
-    case STR_SYN_WB_BOX_G:          return "选择实时取景灰卡采白框的位置（居中/偏左/偏右/偏上/偏下）";
-    case STR_SYN_WB_REF_T:          return "捕获基准增益";
-    case STR_SYN_WB_REF_G:          return "将当前原厂自动白平衡增益保存为 5500K 色温换算基准";
-    case STR_SYN_WB_K_T:            return "拓展色温";
-    case STR_SYN_WB_K_G:            return "覆盖 1500K-15000K 色温范围（突破原厂 2500K-9900K 限制）";
-    case STR_SYN_WB_TINT_T:         return "绿品微调";
-    case STR_SYN_WB_TINT_G:         return "在拓展色温模式下微调绿(G)-品红(M)偏色";
-    case STR_SYN_WB_SR_T:           return "闪光R偏置";
-    case STR_SYN_WB_SR_G:           return "调整闪光灯混合光白平衡的红色比率偏置（%）";
-    case STR_SYN_WB_SB_T:           return "闪光B偏置";
-    case STR_SYN_WB_SB_G:           return "调整闪光灯混合光白平衡的蓝色比率偏置（%）";
-    case STR_SYN_WB_SAVE_T:         return "保存SD预设";
-    case STR_SYN_WB_SAVE_G:         return "将当前 AWB 增强参数保存至 SD 卡 A7R3EXT\\WB\\WB_0001.WBP";
-    case STR_SYN_WB_LOAD_T:         return "读取SD预设";
-    case STR_SYN_WB_LOAD_G:         return "从 SD 卡 A7R3EXT\\WB\\WB_0001.WBP 读取并应用白平衡预设";
-    case STR_SYN_RADIAL_SHORTCUT_T: return "圆环快捷键";
-    case STR_SYN_RADIAL_SHORTCUT_G: return "设置在取景器长按哪个按键呼出圆环菜单（Fn/MENU/C1~C4/摇杆中键，长按 0.45s）";
-    case STR_SYN_RAD_SUB_T:         return "圆环菜单";
-    case STR_SYN_RAD_SUB_G:         return "圆环快捷键、触发方式与 8 槽位可视化自定义";
-    case STR_SYN_RAD_TRIG_T:        return "触发方式";
-    case STR_SYN_RAD_TRIG_G:        return "选择保持方向松开快捷键触发，或摇杆回中松开即触发";
-    case STR_SYN_RAD_CFG_T:         return "圆环槽位自定义";
-    case STR_SYN_RAD_CFG_G:         return "打开可视化全屏界面，自定义圆环菜单 8 个槽位绑定的拓展功能";
-    case STR_SYN_LEXP_T:       return "扩展长曝档位";
+        return a7r3_tr(MSG_T7_320);
+    case STR_SYN_WB_SUB_T:          return a7r3_tr(MSG_T7_321);
+    case STR_SYN_WB_SUB_G:          return a7r3_tr(MSG_T7_322);
+    case STR_SYN_WB_OPEN_T:         return a7r3_tr(MSG_T7_323);
+    case STR_SYN_WB_OPEN_G:         return a7r3_tr(MSG_T7_324);
+    case STR_SYN_WB_KEY_T:          return a7r3_tr(MSG_T7_195);
+    case STR_SYN_WB_KEY_G:          return a7r3_tr(MSG_T7_325);
+    case STR_SYN_WB_TAKE_T:         return a7r3_tr(MSG_T7_326);
+    case STR_SYN_WB_TAKE_G:         return a7r3_tr(MSG_T7_327);
+    case STR_SYN_WB_WP_T:           return a7r3_tr(MSG_T7_328);
+    case STR_SYN_WB_WP_G:           return a7r3_tr(MSG_T7_329);
+    case STR_SYN_WB_CLM_T:          return a7r3_tr(MSG_T7_330);
+    case STR_SYN_WB_CLM_G:          return a7r3_tr(MSG_T7_331);
+    case STR_SYN_WB_ZW_T:           return a7r3_tr(MSG_T7_332);
+    case STR_SYN_WB_ZW_G:           return a7r3_tr(MSG_T7_333);
+    case STR_SYN_WB_ZM_T:           return a7r3_tr(MSG_T7_334);
+    case STR_SYN_WB_ZM_G:           return a7r3_tr(MSG_T7_335);
+    case STR_SYN_WB_ZC_T:           return a7r3_tr(MSG_T7_336);
+    case STR_SYN_WB_ZC_G:           return a7r3_tr(MSG_T7_337);
+    case STR_SYN_WB_MODE_T:         return a7r3_tr(MSG_T7_338);
+    case STR_SYN_WB_MODE_G:         return a7r3_tr(MSG_T7_339);
+    case STR_SYN_WB_LOCK_T:         return a7r3_tr(MSG_T7_340);
+    case STR_SYN_WB_LOCK_G:         return a7r3_tr(MSG_T7_341);
+    case STR_SYN_WB_DAMP_T:         return a7r3_tr(MSG_T7_342);
+    case STR_SYN_WB_DAMP_G:         return a7r3_tr(MSG_T7_343);
+    case STR_SYN_WB_SAMPLE_T:       return a7r3_tr(MSG_T7_344);
+    case STR_SYN_WB_SAMPLE_G:       return a7r3_tr(MSG_T7_345);
+    case STR_SYN_WB_BOX_T:          return a7r3_tr(MSG_T7_346);
+    case STR_SYN_WB_BOX_G:          return a7r3_tr(MSG_T7_347);
+    case STR_SYN_WB_REF_T:          return a7r3_tr(MSG_T7_348);
+    case STR_SYN_WB_REF_G:          return a7r3_tr(MSG_T7_349);
+    case STR_SYN_WB_K_T:            return a7r3_tr(MSG_T7_070);
+    case STR_SYN_WB_K_G:            return a7r3_tr(MSG_T7_350);
+    case STR_SYN_WB_TINT_T:         return a7r3_tr(MSG_T7_351);
+    case STR_SYN_WB_TINT_G:         return a7r3_tr(MSG_T7_352);
+    case STR_SYN_WB_SR_T:           return a7r3_tr(MSG_T7_353);
+    case STR_SYN_WB_SR_G:           return a7r3_tr(MSG_T7_354);
+    case STR_SYN_WB_SB_T:           return a7r3_tr(MSG_T7_355);
+    case STR_SYN_WB_SB_G:           return a7r3_tr(MSG_T7_356);
+    case STR_SYN_WB_SAVE_T:         return a7r3_tr(MSG_T7_357);
+    case STR_SYN_WB_SAVE_G:         return a7r3_tr(MSG_T7_358);
+    case STR_SYN_WB_LOAD_T:         return a7r3_tr(MSG_T7_359);
+    case STR_SYN_WB_LOAD_G:         return a7r3_tr(MSG_T7_360);
+    case STR_SYN_RADIAL_SHORTCUT_T: return a7r3_tr(MSG_T7_361);
+    case STR_SYN_RADIAL_SHORTCUT_G: return a7r3_tr(MSG_T7_362);
+    case STR_SYN_RAD_SUB_T:         return a7r3_tr(MSG_T7_363);
+    case STR_SYN_RAD_SUB_G:         return a7r3_tr(MSG_T7_364);
+    case STR_SYN_RAD_TRIG_T:        return a7r3_tr(MSG_T7_365);
+    case STR_SYN_RAD_TRIG_G:        return a7r3_tr(MSG_T7_366);
+    case STR_SYN_RAD_CFG_T:         return a7r3_tr(MSG_T7_367);
+    case STR_SYN_RAD_CFG_G:         return a7r3_tr(MSG_T7_368);
+    case STR_SYN_LEXP_T:       return a7r3_tr(MSG_T7_369);
     case STR_SYN_LEXP_G:
         return a7r3_long_exp_is_ready()
-            ? "M档在30\"与BULB间插入定时长曝档位，单按快门自动定时结束B门（再按可取消）"
-            : "未找到 viewUnified2 快门控制符号，当前不可用";
-    case STR_SYN_LUT_MODE_T:   return "影调模式/PP叠加";
+            ? a7r3_tr(MSG_T7_370)
+            : a7r3_tr(MSG_T7_371);
+    case STR_SYN_LUT_MODE_T:   return a7r3_tr(MSG_T7_372);
     case STR_SYN_LUT_MODE_G:
         return (a7r3_lut_get_caps() & 4)
-            ? "经典:仅创意; 相对:保DRO; 叠加PP:支持Cine/709; 全PP+Log:自动匹配S-Log/HLG包"
+            ? a7r3_tr(MSG_T7_373)
             : ((a7r3_lut_get_caps() & 1)
-                ? "经典:仅创意风格; 相对:保DRO/底色; 叠加PP:支持Cine等PP(需更新FL4解锁Log)"
-                : "需加载新版 a7r3_fl4.ko 后支持相对影调与 PP/Log 叠加");
+                ? a7r3_tr(MSG_T7_374)
+                : a7r3_tr(MSG_T7_375));
     default:                  return NULL;
     }
 }
@@ -3025,6 +3163,9 @@ static int mgr_get_value_hook(void *mgr, int proc_id, int *out_val)
         case PROC_ID_EXT_CFG_AUTOSAVE:
             *out_val = a7r3_config_get_auto_save() ? 0 : 1;
             return 1;
+        case PROC_ID_EXT_UI_LANG:
+            *out_val = (int)a7r3_i18n_get_lang();
+            return 1;
         case PROC_ID_EXT_LONG_EXP:
             *out_val = a7r3_long_exp_get_preset();
             return 1;
@@ -3368,6 +3509,12 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
             break;
         case PROC_ID_EXT_CFG_AUTOSAVE:
             a7r3_config_set_auto_save(val == 0 ? 1 : 0);
+            a7r3_config_mark_dirty_force();
+            return 1;
+        case PROC_ID_EXT_UI_LANG:
+            if (val < 0 || val >= (int)A7R3_LANG_COUNT)
+                return 1;
+            a7r3_i18n_set_lang((unsigned)val);
             a7r3_config_mark_dirty_force();
             return 1;
         case PROC_ID_EXT_LONG_EXP:
