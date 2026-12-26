@@ -9,7 +9,7 @@ The GitHub Actions workflow at .github/workflows/i18n-precamera-validation.yml r
 3. The feature manifest resolves full, photo, video and lite and references existing source files. The i18n source remains registered in both build paths.
 4. Host C tests exercise the current i18n API, language bounds, fallback chain, plural selection, formatting, NUL termination and truncation.
 5. The i18n core compiles to an ARMv7-A object with the repository's freestanding warning policy. The object is checked for undefined symbols and the expected 4-byte i18n language-state BSS.
-6. The ARM object and size/symbol diagnostics are uploaded as a short-lived Actions artifact.
+6. The migrated i18n core and modules compile as individual ARMv7 translation units under each profile that includes them; feature macros and source inclusion are derived from the actual manifest.\n7. Per-object compiler logs, section headers, complete symbol tables, all relocation sections and section-size reports are uploaded as a short-lived Actions artifact.
 
 ## What it deliberately does not claim
 
@@ -25,14 +25,21 @@ A successful workflow run is therefore a **pre-camera host/static/ARM-object pas
 
 ## Latest verified run
 
-- **Run:** [GitHub Actions #2 — SUCCESS](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52008803541)
-- **Commit:** `1d4a724e64e245170dc1d44ca5056acab330500e`
-- **Results:** 13 Python tests passed; translation generator check passed; feature profile validation passed; host i18n C tests passed; ARMv7 i18n object compiled with zero named undefined symbols and 4-byte `.bss`.
-- **Diagnostics:** [Download the ARMv7 object/symbol/size artifact](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52008803541/artifacts/17935796360).
+- **Run:** [GitHub Actions #6 — SUCCESS](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52013169760)
+- **Commit:** `b47d3bcc0455fcecefa12125fef99e63f3243e17` on `docs/i18n-phase3-roadmap-v34`
+- **Python regression suite:** 18 tests passed.
+- **Translation generation:** `python tools/gen_i18n.py --check` passed.
+- **Feature manifest:** `python tools/build_addon.py --list-features` passed.
+- **Host C tests:** `ALL HOST I18N C TESTS PASSED`.
+- **Core ARMv7 object:** compiled with `-Wall -Wextra -Werror`; zero named undefined symbols and `.bss = 4 B`. Section report: `.text = 780 B`, `.ARM.exidx = 40 B`, `.bss = 4 B`, `.rodata.str1.1 = 27,152 B`, `.data.rel.ro = 3,384 B`, `.rodata = 40 B`, `.ARM.attributes = 58 B`.
+- **Migrated-module matrix:** all **17/17** translation-unit/profile cases compiled successfully.
+- **Named UND counts by translation unit:** i18n core 0; native Tab 7 242; video module 15; LUT 12; shutter SFX 18. These are per-object cross-object/project/runtime references, not a final-link verdict. No symbol matched the compiler-helper watchlist.
+- **Artifact:** [Download all ARMv7 object diagnostics — 106 files](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52013169760/artifacts/17937337234).
+- **Workflow warning:** GitHub emitted the existing Node.js 20 deprecation warning for the pinned action major versions. It did not affect the successful run; action-version maintenance remains separate.
 
-This is a pre-camera result only. It does not prove that the complete add-on links against the camera's v3.10 runtime libraries or that the code has run on the physical camera.
+The first diagnostic attempt exposed an unused static `append_uint()` helper in `a7r3_native_tab7.c`. Source inspection found only its definition and no call sites; it was removed in commit `b47d3bcc`. The final run above validates that cleanup. No active scan-string formatting path was changed.
 
-
+This is a **pre-camera host/static/ARM-object pass**. It does not link the complete add-on for any profile, resolve camera firmware runtime symbols, prove final shared-library ELF invariants, or validate LCD/EVF rendering or physical-camera behavior. Phase 2 acceptance gates remain open.
 
 ## Migrated-module ARMv7 translation-unit diagnostics
 

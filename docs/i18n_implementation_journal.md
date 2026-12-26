@@ -162,14 +162,20 @@ This run validates the pre-camera checks that are currently self-contained in th
 
 
 
-### ARMv7 migrated-module compile diagnostics — implementation added (results pending)
+### ARMv7 migrated-module compile diagnostics — completed
 
 - **Date:** 2026-12-26
-- **Branch:** `docs/i18n-phase3-roadmap-v34`
-- **Files added/changed:** `tools/ci_compile_modules.py`, `tests/test_ci_compile_modules.py`, `.github/workflows/i18n-precamera-validation.yml`, `docs/PRE_CAMERA_VALIDATION.md`.
-- **Purpose:** Add compile-only ARMv7 diagnostics for the Phase 2 i18n core and four migrated modules without requiring camera firmware shared libraries or changing production code.
-- **Source of truth:** The helper imports `tools/build_addon.py`, calls its `load_manifest()` and `resolve_features()`, and derives feature macros and translation-unit inclusion from the actual manifest. It does not duplicate feature definitions in workflow YAML.
-- **Expected manifest matrix:** 17 compile cases across full/photo/video/lite: i18n core, native Tab 7 and shutter SFX in all profiles; LUT in full/photo/video; video module in full/video.
-- **Diagnostics:** Per-object compiler command/log, section headers, complete symbol table, all relocation sections and section-size report. Undefined symbols are reported and watchlisted, not treated as translation-unit link failures.
-- **Validation boundary:** This does not link the complete add-on, resolve camera firmware symbols, establish final ELF invariants or validate the physical camera.
-- **Execution result:** Pending GitHub Actions run on this commit. Record the exact run ID, commit, test count and compile matrix outcome here only after retrieving the completed run and logs.
+- **Branch / final validation commit:** `docs/i18n-phase3-roadmap-v34` @ `b47d3bcc0455fcecefa12125fef99e63f3243e17`.
+- **Implementation commits:** `aeca19583e9746648a145685704c1bda3ffaf43a` (diagnostic harness), `cfff5d65885a17d88afd967d8908a5f047d35b2e` (collect every compile result), `b47d3bcc0455fcecefa12125fef99e63f3243e17` (remove unused helper).
+- **Files added/changed:** `tools/ci_compile_modules.py`, `tests/test_ci_compile_modules.py`, `.github/workflows/i18n-precamera-validation.yml`, `docs/PRE_CAMERA_VALIDATION.md`, `src/modules/a7r3_native_tab7.c` (unused static helper removal), and this journal.
+- **Source of truth:** The helper imports `tools/build_addon.py`, calls its `load_manifest()` and `resolve_features()`, and derives enabled/disabled feature macros plus translation-unit inclusion from the actual manifest. It does not duplicate profile definitions in YAML.
+- **Compile matrix:** 17/17 ARMv7-A translation-unit cases passed. i18n core, native Tab 7 and shutter SFX in all four profiles; LUT in full/photo/video; video module in full/video.
+- **Diagnostics:** Per-object compiler command/output, `llvm-readelf -SW`, `-sW`, `-rW`, and `llvm-size -A` reports. All relocation sections are retained. Undefined symbols are reported rather than treated as individual-object link failures. The compiler-helper watchlist was empty for all 17 cases.
+- **Initial issue found:** The first matrix run failed on `append_uint()` in `a7r3_native_tab7.c:1924`, flagged as `-Wunused-function` under `-Werror`. A source-wide identifier search found only the static definition and no call sites. The dead helper was removed; active scan formatting continues through `a7r3_tr_fmt_u()`. The follow-up complete-matrix run passed.
+- **Verified GitHub Actions run:** [Run #6 — SUCCESS](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52013169760), commit `b47d3bcc0455fcecefa12125fef99e63f3243e17`.
+- **Other checks in the same run:** 18 Python tests passed; generated translation table check passed; feature profile validation passed; host i18n C tests passed; core ARMv7 object passed with zero named UND symbols and 4-byte `.bss`.
+- **Object UND counts:** i18n core 0; native Tab 7 242; video module 15; LUT 12; shutter SFX 18. These counts are expected to include cross-object and external runtime references. They are not final ELF unresolved-symbol results.
+- **Artifact:** [i18n-armv7-object-diagnostics](https://github.com/HumamKhelili/a7r3-ram-extension-menu/actions/runs/52013169760/artifacts/17937337234) (106 files; includes objects, compile logs, section/symbol/relocation dumps and size reports).
+- **Validation boundary:** Compile-only. No full .so link, camera firmware symbol resolution, final ELF checks, camera runtime test or physical-camera validation. Phase 2 acceptance gates remain open.
+- **Runner warning:** Node.js 20 deprecation warning remains non-blocking and intentionally separate from this task.
+
