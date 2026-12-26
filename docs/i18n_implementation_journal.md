@@ -159,3 +159,17 @@
 - **Runner warning:** GitHub reported that the pinned major versions of `actions/checkout`, `actions/setup-python` and `actions/upload-artifact` are being forced onto Node.js 24 because Node.js 20 is deprecated. The run still completed successfully; review action version updates separately.
 
 This run validates the pre-camera checks that are currently self-contained in the repository. It must not be described as a full firmware link or physical-camera validation.
+
+
+
+### ARMv7 migrated-module compile diagnostics — implementation added (results pending)
+
+- **Date:** 2026-12-26
+- **Branch:** `docs/i18n-phase3-roadmap-v34`
+- **Files added/changed:** `tools/ci_compile_modules.py`, `tests/test_ci_compile_modules.py`, `.github/workflows/i18n-precamera-validation.yml`, `docs/PRE_CAMERA_VALIDATION.md`.
+- **Purpose:** Add compile-only ARMv7 diagnostics for the Phase 2 i18n core and four migrated modules without requiring camera firmware shared libraries or changing production code.
+- **Source of truth:** The helper imports `tools/build_addon.py`, calls its `load_manifest()` and `resolve_features()`, and derives feature macros and translation-unit inclusion from the actual manifest. It does not duplicate feature definitions in workflow YAML.
+- **Expected manifest matrix:** 17 compile cases across full/photo/video/lite: i18n core, native Tab 7 and shutter SFX in all profiles; LUT in full/photo/video; video module in full/video.
+- **Diagnostics:** Per-object compiler command/log, section headers, complete symbol table, all relocation sections and section-size report. Undefined symbols are reported and watchlisted, not treated as translation-unit link failures.
+- **Validation boundary:** This does not link the complete add-on, resolve camera firmware symbols, establish final ELF invariants or validate the physical camera.
+- **Execution result:** Pending GitHub Actions run on this commit. Record the exact run ID, commit, test count and compile matrix outcome here only after retrieving the completed run and logs.

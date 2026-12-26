@@ -21,9 +21,9 @@ concurrency:
 
 jobs:
   host-and-arm-object:
-    name: Host tests and ARMv7 i18n object checks
+    name: Host tests and ARMv7 i18n/module object checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Check out source
@@ -75,6 +75,9 @@ jobs:
           bss_bytes="$(llvm-size -A build/a7r3_i18n.arm.o | awk 'index($1, ".bss") == 1 { sum += $2 } END { print sum + 0 }')"
           test "$bss_bytes" = "4"
 
+      - name: Compile migrated modules under each feature profile (compile-only)
+        run: python tools/ci_compile_modules.py
+
       - name: Verify tests did not modify tracked source files
         run: git diff --exit-code
 
@@ -87,5 +90,6 @@ jobs:
             build/a7r3_i18n.arm.o
             build/a7r3_i18n.symbols.txt
             build/a7r3_i18n.size.txt
+            build/ci_obj_diag/
           if-no-files-found: ignore
           retention-days: 7
