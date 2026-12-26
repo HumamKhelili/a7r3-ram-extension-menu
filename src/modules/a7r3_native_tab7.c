@@ -1921,31 +1921,6 @@ static unsigned append_cstr(char *dst, unsigned pos, unsigned cap, const char *s
     return pos;
 }
 
-static unsigned append_uint(char *dst, unsigned pos, unsigned cap, unsigned val)
-{
-    static const unsigned p10[10] = {
-        1000000000u, 100000000u, 10000000u, 1000000u, 100000u,
-        10000u, 1000u, 100u, 10u, 1u
-    };
-    int started = 0;
-    unsigned i;
-    for (i = 0u; i < 10u; i++) {
-        unsigned base = p10[i];
-        unsigned d = 0u;
-        while (val >= base) {
-            val -= base;
-            d++;
-        }
-        if (d > 0u || started || i == 9u) {
-            started = 1;
-            if (pos + 1u < cap)
-                dst[pos++] = (char)('0' + d);
-        }
-    }
-    dst[pos] = '\0';
-    return pos;
-}
-
 static void format_scan_strings(int cnt)
 {
     unsigned ucnt = (cnt < 0) ? 0u : (unsigned)cnt;
