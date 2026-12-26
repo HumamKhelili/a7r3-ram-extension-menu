@@ -1,0 +1,82 @@
+# Sony α7R III Extension Menu — Runtime i18n Implementation Journal
+
+**Target Firmware:** Sony α7R III / `ILCE-7RM3` (`v3.10` / `CX62001_CN2`, ARMv7-A)  
+**Upstream Baseline Commit:** `v3.4` (`64902c8747856ae42a625230e4c238352fc3fff5`, `upstream/feat/native-tab7-a1`)  
+**Branch Model:** `docs/i18n-mobile-plan-v34` (docs baseline) → `feat/i18n-runtime-v34` (implementation)  
+**Plan Document:** [i18n_mobile_plan.md](i18n_mobile_plan.md)
+
+### Verification-Tier Legend
+
+| Tier | Label | Meaning |
+| --- | --- | --- |
+| 1 | **Host unit test** | Compiled & executed on Linux host (`clang`/`gcc`) — covers logic, bounds, formatting, codegen validation |
+| 2 | **ARMv7 cross-link** | Linked with `clang --target=arm-linux-gnueabi` + `ld.lld` against camera `libc-2.11.2.so` / `libdl-2.11.2.so` / `libpthread-2.11.2.so` with `DT_NEEDED` / no-`DT_RELCOUNT` / `UND` checks |
+| 3 | **Physical camera validation** | Tested on live `ILCE-7RM3 v3.10` hardware (LCD/EVF rendering, persistence, live toggle refresh, stability) |
+
+---
+
+## Entry 0 — Baseline (`ca96453`)
+
+- **Date:** 2026-12-26
+- **Phase:** Baseline Plan Lock
+- **Branch / SHA:** `docs/i18n-mobile-plan-v34` @ `ca96453` (off `v3.4` / `64902c8`)
+- **Files Changed:** `docs/i18n_mobile_plan.md` (docs only)
+- **Key Decisions:**
+  - Locked `zh_CN` (`0`, default) and `en_US` (`1`) for this pass; extensible catalog schema.
+  - `ui_lang` (`CFG_TYPE_INT`) persisted in `A7R3EXT\CONFIG.CFG` and preserved across `PROC_ID_EXT_RESET_ALL`.
+  - Standardized API: `a7r3_tr`, `a7r3_tr_fmt_u`, `a7r3_tr_plural`, `a7r3_i18n_set_lang`, `a7r3_i18n_get_lang`.
+  - Out of scope: `a7r3_fb_toast_show()` calls and `a7r3_double_exp.c` JPEG browser UI.
+  - Dual registration of `src/core/a7r3_i18n.c` in `CORE_SRCS` (`tools/build_addon.py`) and `core_sources` (`tools/features_manifest.json`).
+  - Retired old `0x7f0105fbu` / `0x7f0105ffu` cap; `v3.4` hook covers `[0x7f010000 .. 0x7f0107ff]` (max used `0x7f010701u`).
+- **Size / ELF Checks:** N/A (docs only)
+- **Verification Status:**
+  - Host unit test: N/A
+  - ARMv7 cross-link: N/A
+  - Physical camera validation: N/A
+- **Open Risks / Next Gate:** Run Phase 0 read-only audit and lock baseline metrics.
+
+---
+
+## Entry 1 — Phase 0 (Baseline & Spec Lock)
+
+- **Date:** 2026-12-26
+- **Phase:** Phase 0 — Baseline & Spec Lock
+- **Branch / SHA:** `docs/i18n-mobile-plan-v34` (folded into docs commit after `ca96453`)
+- **Files Changed:** `docs/i18n_mobile_plan.md`, `docs/i18n_implementation_journal.md` (tracked); gitignored `build/en_14108e6_pairs.json`, `build/v34_new_cjk.json` (untracked/ignored)
+- **Key Findings & Measured Counts:**
+  - **`STR_SYN_*` (`a7r3_native_tab7.c`):** `309` `#define`s (`203` in `14108e6`, **`106` new in `v3.4`**), `0` duplicates, max `0x7f010701u` (`STR_SYN_PTP_RAW_G`), `44` range-base markers, `265` unique `switch` cases (`224` static + `41` conditional).
+  - **CJK Literals (`a7r3_native_tab7.c`):** `381` unique non-comment CJK literals (**`134` unmatched** vs `14108e6`).
+  - **Video Presets (`a7r3_video_mod.c`):** `19` `g_vid_presets[]` rows (`13` ASCII short labels, `6` CJK oversampling labels, `22` CJK guides: `16` single-guide + `3` dual-guide rows `"30p 200M"`, `"24p 200M"`, `"25p 200M"`; `0` unmatched vs `14108e6`).
+  - **Static Fallbacks:** `8` in `a7r3_lut.c` (`0` unmatched), `2` in `a7r3_shutter_sfx.c` (`0` unmatched).
+  - **`14108e6` Reference Pairs:** `build/en_14108e6_pairs.json` — `332` `A7R3_UI_TEXT` occurrences (`289` unique `ZH→EN` pairs, `0` conflicts); raw `STR_SYN_WIFI5G_T` at line 1690 is `"5 Ghz Wi-Fi"` (outside `A7R3_UI_TEXT`, must normalize to `"5 GHz Wi-Fi"`).
+  - **`PROC_ID_EXT_*` Unused Gaps (`10`):** `0x7f20`, `0x7f58`–`0x7f5f`, `0x7f7f`.
+  - **Loader Cap (`upstream/feat/persistent-entry-flash:src/loader/a7r3_flash_loader.c` lines 26 & 285):** `PLUGIN_CAP = (2UL * 1024UL * 1024UL)` (`2,097,152 B`) with `if (total >= PLUGIN_CAP) return -7;` → strict max **`2,097,151 B` (`2 MiB - 1`)**, matching `PLUGIN_MAX_BYTES` in `tools/export_sd_pack.py`.
+  - **`+22,132 B` Binary Delta:** `prebuilt/demo_native_tab7_ram.so` (`871,264 B`, `d51d6fa`, pre-`ptp_raw`) vs `sd_card/A7R3EXT/PLUGIN.SO` (`893,396 B`, `e2a32b3`/`2352783`, with `ptp_raw`); same `clang 18.1.8` / `LLD 18.1.8`, identical `DT_NEEDED` (`libc.so.6`, `libdl.so.2`, `libpthread.so.0`), no `DT_RELCOUNT`, identical `UND` symbols.
+  - **Toolchain Status:** `clang 18.1.3`, `gcc`, `readelf`, `size` present; **`ld.lld`, `llvm-size`, `llvm-readelf`, and camera firmware `/lib` (`A7R3_FW_LIB_DIR` / `libc-2.11.2.so`) missing**.
+  - **Generated Artifacts:** `build/en_14108e6_pairs.json` (`40 KB`), `build/v34_new_cjk.json` (`97 KB`) — both gitignored.
+- **Size / ELF Checks:** Baseline binaries recorded in `docs/i18n_mobile_plan.md` §1.2.
+- **Verification Status:**
+  - Host unit test: N/A (read-only audit)
+  - ARMv7 cross-link: Blocked (missing `ld.lld` and `A7R3_FW_LIB_DIR`)
+  - Physical camera validation: Not run
+- **Open Risks / Next Gate:** Branch `feat/i18n-runtime-v34` off `docs/i18n-mobile-plan-v34` and implement Phase 1 (Core Engine & Codegen).
+
+---
+
+## Entry Template (Copy for Future Phases)
+
+```markdown
+## Entry N — Phase X (<Title>)
+
+- **Date:** YYYY-MM-DD
+- **Phase:**
+- **Branch / SHA:**
+- **Files Changed:**
+- **Key Decisions:**
+- **Size / ELF Checks:**
+- **Verification Status:**
+  - Host unit test:
+  - ARMv7 cross-link:
+  - Physical camera validation:
+- **Open Risks / Next Gate:**
+```

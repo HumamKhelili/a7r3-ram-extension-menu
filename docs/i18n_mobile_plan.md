@@ -32,8 +32,8 @@
 | `prebuilt/a7r3_fl4.ko` | `46,304` | `b87a5b9e8e43215d8c96152485658bbb23203420241d30844a4f05682ef9f143` | Kernel module (no UI) |
 | `prebuilt/a7r3_dma.ko` | `10,512` | `509616becf13c3ae17f609e8c7899ee8a5f1294f5874c44f1288e6bce4e61840` | PTP RAW DMA kmod (no UI) |
 
-- **Delta Cause (`+22,132 B`):** Earlier ELF32 section comparison identified `.text` (`+17,128 B`) as the primary difference between `prebuilt/demo_native_tab7_ram.so` and `sd_card/A7R3EXT/PLUGIN.SO` (not a missing payload header).
-- **Runtime `.bss`:** `~10.76 MiB` in RAM — keep new static `.bss` added by i18n at **`0` bytes**.
+- **Delta Cause (`+22,132 B`, Closed in Phase 0):** Both artifacts were built with the same toolchain (`clang version 18.1.8` / `Linker: LLD 18.1.8`), identical `DT_NEEDED` (`libc.so.6`, `libdl.so.2`, `libpthread.so.0`), `FLAGS: SYMBOLIC BIND_NOW`, no `DT_RELCOUNT`, and identical `UND` symbols. `prebuilt/demo_native_tab7_ram.so` (`871,264 B`) was last updated in commit `d51d6fa` (pre-`ptp_raw`), whereas `sd_card/A7R3EXT/PLUGIN.SO` (`893,396 B`) was rebuilt in `e2a32b3` / `2352783` with `ptp_raw` (primary `.text` delta `+17,128 B`).
+- **Runtime `.bss`:** `~10.76 MiB` in RAM — keep new static `.bss` added by i18n minimal (only the 4-byte atomic `g_ui_lang`).
 - **Stale `README.md` Note:** `README.md` lines 42, 43, and 279 still reference `v3.3` and `PLUGIN.SO` = `671,796 B`. Treat the measured values above as the baseline; leave `README.md` untouched in this task.
 
 ### 1.3 Verified `v3.4` Hook Bounds, IDs & Retired Constraints
@@ -49,12 +49,12 @@ Verified directly in `src/modules/a7r3_native_tab7.c`:
 - **Retired Constraint:** The older `0x7f0105fbu` / `0x7f0105ffu` upper-bound cap from earlier drafts / Kevin's `main` snapshot (`9db0218`) is **retired** — superseded by `v3.4` (`0x7f0107ffu` hook range, current max `0x7f010701u`, leaving `0x7f010702u..0x7f0107ffu` available without expanding the hook).
 - **`a7r3_ui_locale.h`:** **Absent** on `v3.4` (exists only on `14108e6` / fork `main`).
 
-### 1.4 Persistent-Entry Loader Limit (`tools/export_sd_pack.py`)
+### 1.4 Persistent-Entry Loader Limit (`tools/export_sd_pack.py` & `upstream/feat/persistent-entry-flash`)
 
-- Line 31: `PLUGIN_MAX_BYTES = 2 * 1024 * 1024 - 1` (`# matches upgraded A7R3PRE.SO (2 MiB mmap cap)`).
-- Line 32: `LEGACY_LOADER_PLUGIN_LIMIT = 512 * 1024`.
-- Lines 218–220: Notes that any `PLUGIN.SO >= 512 KiB` requires the upgraded `/etc/A7R3PRE.SO` (`2 MiB` mmap cap, `sha256 bdc0cf60...`); the legacy 512 KiB loader (`ec8eda0e...`) rejects it.
-- Because `src/loader/a7r3_flash_loader.c` lives on `upstream/feat/persistent-entry-flash`, Phase 0 must inspect it directly before assuming `2 MiB - 1` is an exact runtime cap.
+- `tools/export_sd_pack.py:31`: `PLUGIN_MAX_BYTES = 2 * 1024 * 1024 - 1` (`# matches upgraded A7R3PRE.SO (2 MiB mmap cap)`).
+- `tools/export_sd_pack.py:32`: `LEGACY_LOADER_PLUGIN_LIMIT = 512 * 1024`.
+- `tools/export_sd_pack.py:218–220`: Any `PLUGIN.SO >= 512 KiB` requires the upgraded `/etc/A7R3PRE.SO` (`2 MiB` mmap cap, `sha256 bdc0cf60...`); the legacy 512 KiB loader (`ec8eda0e...`) rejects it.
+- **Verified in Phase 0 (`upstream/feat/persistent-entry-flash:src/loader/a7r3_flash_loader.c` lines 26 & 285):** `PLUGIN_CAP = (2UL * 1024UL * 1024UL)` (`2,097,152 B` transient anonymous `mmap`) with `if (total >= PLUGIN_CAP) return -7;` → exact strict maximum accepted file size is **`2,097,151 B` (`2 MiB - 1`)**, matching `PLUGIN_MAX_BYTES`.
 
 ### 1.5 Verified Source Audit Figures (`v3.4` On Disk)
 
@@ -141,7 +141,8 @@ Every phase requires a binary regression check against the `v3.4` baseline (`llv
 
 ## 5. Open Risks & Unresolved Questions
 
-1. **Unverified `A7R3PRE.SO` Runtime Cap:** Confirm actual `mmap`/copy cap in `src/loader/a7r3_flash_loader.c` on `upstream/feat/persistent-entry-flash` before projecting multi-language headroom near `2 MiB`.
-2. **Exact Origin of `+22,132 B` Binary Delta:** Confirm exact build difference between `prebuilt/demo_native_tab7_ram.so` (`871,264 B`) and `sd_card/A7R3EXT/PLUGIN.SO` (`893,396 B`) in Phase 0.
+1. **~~Unverified `A7R3PRE.SO` Runtime Cap~~ (Closed in Phase 0):** Confirmed `PLUGIN_CAP = 2,097,152 B` with `total >= PLUGIN_CAP` → strict max **`2,097,151 B` (`2 MiB - 1`)**.
+2. **~~Exact Origin of `+22,132 B` Binary Delta~~ (Closed in Phase 0):** `prebuilt/demo_native_tab7_ram.so` (`d51d6fa`, pre-`ptp_raw`) vs `sd_card/A7R3EXT/PLUGIN.SO` (`e2a32b3`/`2352783`, with `ptp_raw`), same `clang 18.1.8` / `LLD 18.1.8` toolchain.
 3. **Active-Page Refresh on Language Toggle:** Verify on-camera whether an already-open `PAS_MenuListTab` page updates immediately or requires leaving/re-entering (or a safe UI-thread redraw call).
 4. **Sony `v3.10` `TextSprite` Glyph Coverage:** Confirm whether Sony's system font renders accented Latin (`é`, `ü`, `ñ`), Cyrillic, Japanese — and `"中文"` on non-CN firmware — without missing-glyph boxes (`□`).
+5. **ARMv7 Cross-Link Pending:** Current sandbox has `clang 18.1.3`/`gcc`/`readelf`/`size` but lacks `ld.lld` and camera firmware `/lib` (`A7R3_FW_LIB_DIR`), so ARMv7 cross-linking against `libc-2.11.2.so` must run in a cross-build environment.
