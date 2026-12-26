@@ -72,7 +72,7 @@ jobs:
           llvm-readelf -sW build/a7r3_i18n.arm.o \
             | awk '$7 == "UND" && $8 != "" { print; bad=1 } END { if (bad) exit 1 }'
           llvm-size -A build/a7r3_i18n.arm.o | tee build/a7r3_i18n.size.txt
-          bss_bytes="$(llvm-size -A build/a7r3_i18n.arm.o | awk '$1 ~ /^\\.bss/ { sum += $2 } END { print sum + 0 }')"
+          bss_bytes="$(llvm-size -A build/a7r3_i18n.arm.o | awk 'index($1, ".bss") == 1 { sum += $2 } END { print sum + 0 }')"
           test "$bss_bytes" = "4"
 
       - name: Verify tests did not modify tracked source files
