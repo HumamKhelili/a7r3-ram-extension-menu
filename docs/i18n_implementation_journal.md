@@ -127,3 +127,16 @@
 - **Source checks performed:** Reproduced diagnostic counts; confirmed every source `MSG_*` token is in the catalogs; checked no CJK string literals remain in the four migrated source files; checked 29 static arrays and 19 video rows were transformed; checked translation byte budgets and format placeholders; checked Reset All body unchanged. A brace-depth scan found no CJK literals at file scope before migration. Review of path/log-related call sites found translated CJK strings are menu labels/help text, not filesystem path operands or log payloads.
 - **Validation status:** The catalog generator, its negative-test script, host C compile/unit tests, ARMv7 compile/link and physical-camera checks were **not executed in this workspace** because the connected GitHub workspace provides repository read/write APIs but no shell checkout or build runner. These are not reported as passing. Existing Phase 1 journal's historical host/ARM compile notes have not been re-run.
 - **Open gates:** On a local clone, run `python3 tools/gen_i18n.py`, `python3 tools/gen_i18n.py --check`, the generator negative tests, and the documented host/ARMv7 build checks. Then physically verify selector redraw/cache behavior, persistence after power-cycle, Reset All preservation, LCD/EVF glyph rendering and label fit. No camera deployment was attempted.
+
+
+---
+
+## Planning Note — Phase 3 Roadmap & Pre-Camera CI (2026-12-26)
+
+- **Branch:** `docs/i18n-phase3-roadmap-v34`, based on Phase 2 checkpoint `c5b2e5267ab9394456590e1b708c5375fc96be91`.
+- **Roadmap:** Added `docs/i18n_phase3_roadmap.md`, a source-audited implementation plan for the shared packed-alpha Latin atlas and five custom OSD module families.
+- **Review corrections:** Existing CJK glyph arrays contain unpacked byte-per-pixel alpha values; the WB module has three visible surfaces (settings panel, live HUD, sampling overlay); the first atlas character set is deliberately limited to audited printable ASCII plus U+00B1; the radial slot editor already includes English action tags; existing CJK generators depend on Windows font paths. No binary-size saving is assumed.
+- **CI preparation:** Added a GitHub Actions pre-camera workflow, host i18n tests, catalog-generator negative tests, and feature-manifest/profile source checks. The workflow is intended to run automatically on pushes to i18n feature/documentation branches.
+- **Validation boundary:** CI can validate catalog generation, host logic, feature-profile resolution and compile the i18n core to an ARMv7 object. It cannot link the complete add-on without the matching camera firmware runtime libraries, and cannot validate LCD/EVF rendering or camera runtime behavior.
+- **Phase 2 status:** Phase 2 remains implemented but not accepted; its existing build and physical-camera gates remain open. Phase 3 production code must not begin until Phase 2 is accepted.
+- **Production changes:** None in this planning commit. This is a roadmap, test harness and CI preparation only. No camera deployment was attempted.
