@@ -63,6 +63,36 @@
 
 ---
 
+## Entry 2 — Phase 1 (Core Engine & Codegen)
+
+- **Date:** 2026-12-26
+- **Phase:** Phase 1 — Core i18n Engine & Codegen
+- **Branch / SHA:** `feat/i18n-runtime-v34` (committed on top of `5a315ae`)
+- **Files Changed:**
+  - `src/core/a7r3_i18n.h`, `src/core/a7r3_i18n.c`
+  - `src/core/a7r3_i18n_table.h` (generated & committed)
+  - `tools/i18n/zh_CN.json`, `tools/i18n/en_US.json` (20-key minimal verified Phase 1 seed catalog)
+  - `tools/gen_i18n.py`
+  - `src/modules/a7r3_config.c` (`ui_lang` entry clamped to `0 .. A7R3_LANG_COUNT - 1`, `89/128` slots)
+  - `tools/build_addon.py` (`CORE_SRCS`), `tools/features_manifest.json` (`core_sources`)
+  - `docs/i18n_implementation_journal.md`
+- **Key Decisions & Scope Note:**
+  - Minimal verified Phase 1 seed catalog (`20` keys): endonyms (`中文` / `English`), language selector title/guide, normalized `"5 GHz Wi-Fi"`, verified `14108e6` LUT/SFX static fallbacks, and `%u` scan templates (with singular/plural EN forms). The `134` unmatched `v3.4` `a7r3_native_tab7.c` CJK literals (including `+28` non-`STR_SYN_*` literals) are intentionally deferred to Phase 2 without unreviewed translations.
+  - Only static `.bss` in `a7r3_i18n.c` is the 4-byte atomic `g_ui_lang` (`__ATOMIC_ACQUIRE`/`__ATOMIC_RELEASE`).
+  - `a7r3_tr_fmt_u()` uses subtraction-based decimal conversion (zero `snprintf`, zero `__aeabi_idiv`, always NUL-terminated when `cap > 0`).
+  - Verified read-only that `PROC_ID_EXT_RESET_ALL` (`src/modules/a7r3_native_tab7.c:3608-3641`) does not touch `ui_lang` or `a7r3_i18n`.
+  - Fixed `-Werror,-Wcomment` triggered by `tools/i18n/*.json` in generated header block comment.
+- **Size / ELF Checks:**
+  - Host `.o` (`clang 18.1.3 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O2`): `.text=640 B`, `.bss=4 B`, `.rodata.str1.1=584 B`, `.data.rel.ro=320 B`, `.rodata=40 B`, **`0` UND symbols**.
+  - ARMv7 compile-only `.o` (`--target=arm-linux-gnueabi -march=armv7-a -mfloat-abi=soft -fPIC -O2 -ffreestanding -fno-builtin ... -Werror`): `.text=768 B`, `.bss=4 B`, `.rodata.str1.1=584 B`, `.data.rel.ro=160 B`, `.rodata=40 B`, **`0` UND symbols** (no `__aeabi_idiv`, no external `__atomic_*`, no `snprintf`).
+- **Verification Status:**
+  - Host unit test: **PASS** (`ALL HOST I18N C TESTS PASSED` + all 5 `gen_i18n.py` negative checks + `--check` reproducibility).
+  - ARMv7 cross-link: **Blocked / pending** (compile-only `.o` passed with 0 `UND`; final `.so` link against camera `libc-2.11.2.so` requires `ld.lld` and `A7R3_FW_LIB_DIR`).
+  - Physical camera validation: **Not run**.
+- **Open Risks / Next Gate:** Run ARMv7 cross-link when `ld.lld` + firmware `/lib` are available, then proceed to Phase 2 (`TextSprite` migration + `134` unmatched `v3.4` strings + Language selector in `g_grp_cfg_page`).
+
+---
+
 ## Entry Template (Copy for Future Phases)
 
 ```markdown

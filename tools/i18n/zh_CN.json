@@ -1,0 +1,25 @@
+{
+  "locale": "zh_CN",
+  "messages": {
+    "MSG_LANG_TITLE": "语言 / Language",
+    "MSG_LANG_GUIDE": "切换扩展菜单与自定义面板语言（立即持久化到卡）",
+    "MSG_LANG_OPT_ZH": "中文",
+    "MSG_LANG_OPT_EN": "English",
+    "MSG_WIFI5G_TITLE": "5GHz Wi-Fi",
+    "MSG_COMMON_OFF": "关闭",
+    "MSG_LUT_BUILTIN_ZPLOOK": "内置默认 (.zplook)",
+    "MSG_LUT_BUILTIN_BIN": "内置默认 (.bin)",
+    "MSG_LUT_REFRESH_PACK": "刷新LUT包",
+    "MSG_LUT_PACK_LABEL": "LUT包",
+    "MSG_SFX_BUILTIN": "内置测试音效",
+    "MSG_SFX_EMPTY_SD": "SD卡暂无WAV (点击刷新)",
+    "MSG_SFX_SCAN_ROW_ONE": "%u 个音效",
+    "MSG_SFX_SCAN_ROW_OTHER": "%u 个音效",
+    "MSG_SFX_SCAN_POPUP_ONE": "刷新成功！找到 %u 个音效",
+    "MSG_SFX_SCAN_POPUP_OTHER": "刷新成功！找到 %u 个音效",
+    "MSG_LUT_SCAN_ROW_ONE": "%u 个LUT",
+    "MSG_LUT_SCAN_ROW_OTHER": "%u 个LUT",
+    "MSG_LUT_SCAN_POPUP_ONE": "刷新成功！找到 %u 个LUT",
+    "MSG_LUT_SCAN_POPUP_OTHER": "刷新成功！找到 %u 个LUT"
+  }
+}

@@ -30,6 +30,7 @@ CORE_SRCS = [
     CORE_DIR / "a7r3_fb.c",
     CORE_DIR / "a7r3_draw.c",
     CORE_DIR / "a7r3_input.c",
+    CORE_DIR / "a7r3_i18n.c",
 ]
 
 # Feature modules layer: each one installs/removes its own hooks symmetrically.

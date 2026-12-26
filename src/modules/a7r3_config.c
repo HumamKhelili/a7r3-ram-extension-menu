@@ -9,6 +9,7 @@
 #include "a7r3_focus_bracket_view.h"
 #include "a7r3_radial_menu.h"
 #include "a7r3_frame_mask.h"
+#include "a7r3_i18n.h"
 #include "a7r3_input.h"
 #include "a7r3_liro.h"
 #include "a7r3_long_exp.h"
@@ -479,6 +480,17 @@ static void cfg_liro_menu_set(int on)
         a7r3_liro_menu_clear_phys_latch();
 }
 
+static int cfg_ui_lang_get(void)
+{
+    return (int)a7r3_i18n_get_lang();
+}
+
+static void cfg_ui_lang_set(int v)
+{
+    int clamped = clamp_int(v, 0, (int)A7R3_LANG_COUNT - 1);
+    a7r3_i18n_set_lang((unsigned)clamped);
+}
+
 /* =========================================================================
  * Declarative Parameter Table (ordered strictly by runtime dependency!)
  * ========================================================================= */
@@ -491,6 +503,7 @@ static void cfg_liro_menu_set(int on)
 
 static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("cfg.autosave",     0, 1,  NULL,                          a7r3_config_get_auto_save,         a7r3_config_set_auto_save),
+    CFG_INT("ui_lang",          0, (int)A7R3_LANG_COUNT - 1, NULL,    cfg_ui_lang_get,                   cfg_ui_lang_set),
 
     /* Page 1: UI / overlays / input */
     CFG_INT("ev_shield",        0, 1,  NULL,                          a7r3_input_get_ev_dial_shield,     a7r3_input_set_ev_dial_shield),

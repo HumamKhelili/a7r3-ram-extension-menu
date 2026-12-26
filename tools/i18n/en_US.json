@@ -1,0 +1,25 @@
+{
+  "locale": "en_US",
+  "messages": {
+    "MSG_LANG_TITLE": "Language / 语言",
+    "MSG_LANG_GUIDE": "Switch extension menu and panel language (saved to SD card)",
+    "MSG_LANG_OPT_ZH": "中文",
+    "MSG_LANG_OPT_EN": "English",
+    "MSG_WIFI5G_TITLE": "5 GHz Wi-Fi",
+    "MSG_COMMON_OFF": "Off",
+    "MSG_LUT_BUILTIN_ZPLOOK": "Built-in (.zplook)",
+    "MSG_LUT_BUILTIN_BIN": "Built-in (.bin)",
+    "MSG_LUT_REFRESH_PACK": "Refresh LUT Packs",
+    "MSG_LUT_PACK_LABEL": "LUT Pack",
+    "MSG_SFX_BUILTIN": "Built-in Test SFX",
+    "MSG_SFX_EMPTY_SD": "No WAV on SD (Refresh)",
+    "MSG_SFX_SCAN_ROW_ONE": "%u SFX",
+    "MSG_SFX_SCAN_ROW_OTHER": "%u SFX",
+    "MSG_SFX_SCAN_POPUP_ONE": "Found %u SFX",
+    "MSG_SFX_SCAN_POPUP_OTHER": "Found %u SFX",
+    "MSG_LUT_SCAN_ROW_ONE": "%u LUT",
+    "MSG_LUT_SCAN_ROW_OTHER": "%u LUTs",
+    "MSG_LUT_SCAN_POPUP_ONE": "Found %u LUT",
+    "MSG_LUT_SCAN_POPUP_OTHER": "Found %u LUTs"
+  }
+}
