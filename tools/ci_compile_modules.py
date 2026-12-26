@@ -143,13 +143,22 @@ def run_diagnostics(output_dir: Path, compiler: str, readelf: str, llvm_size: st
                 encoding="utf-8",
             )
             if completed.returncode:
-                raise RuntimeError(
-                    f"ARMv7 compile failed for {profile}/{relative_source}; see {log_path}"
-                )
+                results.append({
+                    "profile": profile,
+                    "source": relative_source,
+                    "object": str(obj.relative_to(ROOT)),
+                    "bytes": obj.stat().st_size if obj.exists() else 0,
+                    "undefined": [],
+                    "watch": [],
+                    "sections": [],
+                    "ok": False,
+                    "error": completed.stdout.strip()[-5000:],
+                })
+                continue
 
-            sections = _run_dump([readelf, "-SW", str(obj)], object_dir / f"{stem}.sections.txt")
+            _run_dump([readelf, "-SW", str(obj)], object_dir / f"{stem}.sections.txt")
             symbols = _run_dump([readelf, "-sW", str(obj)], object_dir / f"{stem}.symbols.txt")
-            relocations = _run_dump([readelf, "-rW", str(obj)], object_dir / f"{stem}.relocations.txt")
+            _run_dump([readelf, "-rW", str(obj)], object_dir / f"{stem}.relocations.txt")
             size_text = _run_dump([llvm_size, "-A", str(obj)], object_dir / f"{stem}.size.txt")
             undefined = _undefined_symbols(symbols)
             watch = [name for name in undefined if _watchlisted(name)]
@@ -166,6 +175,8 @@ def run_diagnostics(output_dir: Path, compiler: str, readelf: str, llvm_size: st
                 "undefined": undefined,
                 "watch": watch,
                 "sections": size_rows,
+                "ok": True,
+                "error": "",
             })
 
     return results
@@ -177,15 +188,18 @@ def write_summary(results: list[dict], output_dir: Path) -> str:
         "",
         f"Compiled translation units: **{len(results)}**",
         "",
-        "| Profile | Source | Object bytes | Named UND symbols | Watchlist |",
-        "|---|---|---:|---:|---|",
+        "| Status | Profile | Source | Object bytes | Named UND symbols | Watchlist |",
+        "|---|---|---|---:|---:|---|",
     ]
     for item in results:
         lines.append(
-            f"| {item['profile']} | `{item['source']}` | {item['bytes']} "
+            f"| {'PASS' if item['ok'] else 'FAIL'} | {item['profile']} "
+            f"| `{item['source']}` | {item['bytes']} "
             f"| {len(item['undefined'])} | "
             f"{', '.join(item['watch']) if item['watch'] else '—'} |"
         )
+        if not item["ok"]:
+            lines.extend(["", f"**Compile failure: {item['profile']}/{item['source']}**", "", "```text", item["error"], "```"])
     lines.extend([
         "",
         "Undefined symbols are reported, not treated as link failures: individual "
@@ -222,6 +236,10 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     print(summary)
+    failures = [item for item in results if not item["ok"]]
+    if failures:
+        print(f"ERROR: {len(failures)} of {len(results)} ARMv7 translation-unit compiles failed.", file=sys.stderr)
+        return 1
     return 0
 
 
