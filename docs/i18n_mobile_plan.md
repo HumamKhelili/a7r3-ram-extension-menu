@@ -1,0 +1,147 @@
+# Sony α7R III Extension Menu — Runtime i18n Migration Plan (`v3.4`)
+
+**Document Status:** Locked Planning Baseline (Verified Directly on `v3.4` Disk — Docs Only, No Code Modified)  
+**Target Firmware:** Sony α7R III / ILCE-7RM3 (`v3.10` / `CX62001_CN2`, ARMv7-A)  
+**Planning Branch:** `docs/i18n-mobile-plan-v34` (branched directly from detached `v3.4` / `64902c8`)  
+**Upstream Baseline:** `v3.4` (`64902c8747856ae42a625230e4c238352fc3fff5`, `upstream/feat/native-tab7-a1` at `0` commits ahead)  
+**Preserved EN Reference:** `source-14108e6` / `feat/english-localization` (`14108e6`, untouched)
+
+---
+
+## 1. Verified `v3.4` (`64902c8`) Baseline & Retired Constraints
+
+### 1.1 Git & Cross-Branch Lineage
+
+| Item | Ref / Commit | Notes |
+| --- | --- | --- |
+| Planning Branch | `docs/i18n-mobile-plan-v34` | Branched directly from `v3.4` (`64902c8`) |
+| Upstream `v3.4` Tag | `64902c8747856ae42a625230e4c238352fc3fff5` | `upstream/feat/native-tab7-a1` is at `64902c8` (`0` commits ahead); `upstream` push URL set to `no_push` |
+| Fork `main` (Untouched) | `3af752f` | Clean, untouched |
+| Previous Planning Branch (Untouched) | `agmobi18n` (`6f4fcab`) | Based on fork `main`, kept untouched |
+| Upstream `main` Snapshot (Untouched) | `upstream-v34-base` (`9db0218`) | Kevin's `main` branch (older `0x7f60` / `0x7f0105ffu` snapshot), untouched |
+| User EN Reference (Untouched) | `source-14108e6` (`14108e6`) | Source of existing ZH→EN reference strings; do **not** merge/rebase onto `v3.4` |
+| Cross-Branch Loader Files | `src/loader/a7r3_flash_loader.c`, `tools/test_plugin/test_marker_plugin.py` | Live on `upstream/feat/persistent-entry-flash` (not present on `v3.4`) |
+| Derived Translation Dumps | `build/en_14108e6_pairs.json`, `build/v34_new_cjk.json` | Gitignored generated dumps derivable via `git show 14108e6:<file>` |
+
+### 1.2 Measured `v3.4` Binary Lineage (Direct On-Disk Measurement)
+
+| Path | Size (bytes) | SHA-256 | Notes |
+| --- | ---: | --- | --- |
+| `prebuilt/demo_native_tab7_ram.so` | `871,264` | `d7686e4da932355482edccf08b61281bbd3cfbf6182ea091f8fc0d92356c7f10` | USB injection artifact |
+| `sd_card/A7R3EXT/PLUGIN.SO` | `893,396` | `8ba4197c74916834d18aff0425644ec8675b5e0e8d257dcb92732f6b029d2bac` | SD pack artifact (**`+22,132 B`** vs `prebuilt/`) |
+| `prebuilt/a7r3_fl4.ko` | `46,304` | `b87a5b9e8e43215d8c96152485658bbb23203420241d30844a4f05682ef9f143` | Kernel module (no UI) |
+| `prebuilt/a7r3_dma.ko` | `10,512` | `509616becf13c3ae17f609e8c7899ee8a5f1294f5874c44f1288e6bce4e61840` | PTP RAW DMA kmod (no UI) |
+
+- **Delta Cause (`+22,132 B`):** Earlier ELF32 section comparison identified `.text` (`+17,128 B`) as the primary difference between `prebuilt/demo_native_tab7_ram.so` and `sd_card/A7R3EXT/PLUGIN.SO` (not a missing payload header).
+- **Runtime `.bss`:** `~10.76 MiB` in RAM — keep new static `.bss` added by i18n at **`0` bytes**.
+- **Stale `README.md` Note:** `README.md` lines 42, 43, and 279 still reference `v3.3` and `PLUGIN.SO` = `671,796 B`. Treat the measured values above as the baseline; leave `README.md` untouched in this task.
+
+### 1.3 Verified `v3.4` Hook Bounds, IDs & Retired Constraints
+
+Verified directly in `src/modules/a7r3_native_tab7.c`:
+
+- **`tab7_text_setstr_hook()` (line 2651–2653):** intercepts `res_id >= STR_SYN_BASE && res_id <= 0x7f0107ffu` (`[0x7f010000 .. 0x7f0107ff]`).
+- **`PROC_ID_EXT_MAX` (line 194):** `0x7f7f` (routing check at line 2726).
+- **`STR_SYN_GRP_CFG_G` (line 507):** `0x7f0105fbu` (`case` at line 2544).
+- **`STR_SYN_*` macros:** **`309`** `#define`s (`0` duplicates), max value **`0x7f010701u`** (`STR_SYN_PTP_RAW_G`).
+  - **`44`** range-base markers not in `switch`.
+  - **`265`** unique `switch` cases inside `lookup_synthetic_utf8()` (**`224`** static + **`41`** conditional).
+- **Retired Constraint:** The older `0x7f0105fbu` / `0x7f0105ffu` upper-bound cap from earlier drafts / Kevin's `main` snapshot (`9db0218`) is **retired** — superseded by `v3.4` (`0x7f0107ffu` hook range, current max `0x7f010701u`, leaving `0x7f010702u..0x7f0107ffu` available without expanding the hook).
+- **`a7r3_ui_locale.h`:** **Absent** on `v3.4` (exists only on `14108e6` / fork `main`).
+
+### 1.4 Persistent-Entry Loader Limit (`tools/export_sd_pack.py`)
+
+- Line 31: `PLUGIN_MAX_BYTES = 2 * 1024 * 1024 - 1` (`# matches upgraded A7R3PRE.SO (2 MiB mmap cap)`).
+- Line 32: `LEGACY_LOADER_PLUGIN_LIMIT = 512 * 1024`.
+- Lines 218–220: Notes that any `PLUGIN.SO >= 512 KiB` requires the upgraded `/etc/A7R3PRE.SO` (`2 MiB` mmap cap, `sha256 bdc0cf60...`); the legacy 512 KiB loader (`ec8eda0e...`) rejects it.
+- Because `src/loader/a7r3_flash_loader.c` lives on `upstream/feat/persistent-entry-flash`, Phase 0 must inspect it directly before assuming `2 MiB - 1` is an exact runtime cap.
+
+### 1.5 Verified Source Audit Figures (`v3.4` On Disk)
+
+| File | Verified Measurement (`64902c8`) | Localization Scope |
+| --- | --- | --- |
+| `src/modules/a7r3_native_tab7.c` | `309` `STR_SYN_*` (`44` range-base, `224` static + `41` conditional cases); `g_page_nodes[3]` (`6`, `6`, `5` items at lines 1412, 1875–1877) | Phase 2 (`TextSprite`) |
+| `src/modules/a7r3_video_mod.c` | **`19`** entries in `g_vid_presets[VID_PRESET_COUNT]` (line 78): **`13`** ASCII short labels, **`6`** CJK oversampling labels, **`22`** CJK guides (**`16`** single-guide + **`3`** dual-guide rows: `"30p 200M"`, `"24p 200M"`, `"25p 200M"`; **`28`** non-comment CJK literals total) | Phase 2 (`TextSprite`; keep `13` ASCII labels neutral) |
+| `src/modules/a7r3_lut.c` | **`8`** static non-comment CJK literals (`"关闭"` ×4, `"内置默认 (.zplook)"`, `"内置默认 (.bin)"`, `"刷新LUT包"`, `"LUT包"`) | Phase 2 (static fallbacks only; SD pack/look names stay dynamic) |
+| `src/modules/a7r3_shutter_sfx.c` | **`2`** static non-comment CJK literals (`"内置测试音效"`, `"SD卡暂无WAV (点击刷新)"`) | Phase 2 (static fallbacks only; SD WAV filenames stay dynamic) |
+| `src/modules/a7r3_display_cal_font.h` | **`9`** glyph `uint8_t` arrays (**`7,592 B`** compiled `.rodata` array bytes; `.h` file `32,708 B`) | Phase 3 (panel renderer) |
+| `src/modules/a7r3_lut_view_font.h` | **`11`** glyph `uint8_t` arrays (**`8,684 B`** compiled `.rodata` array bytes; `.h` file `37,570 B`) | Phase 3 (panel renderer) |
+| `src/modules/a7r3_focus_bracket_font.h` | **`10`** glyph `uint8_t` arrays (**`7,809 B`** compiled `.rodata` array bytes; `.h` file `33,871 B`) | Phase 3 (panel renderer) |
+| `src/modules/a7r3_radial_menu_font.h` | **`17`** glyph `uint8_t` arrays (**`12,179 B`** compiled `.rodata` array bytes; `.h` file `52,828 B`) | Phase 3 (panel renderer) |
+| `src/modules/a7r3_wb_font.h` | **`59`** `uint8_t` arrays (**`40`** unique `WB_G_*` CJK/UI glyphs with no aliases + **`19`** ASCII glyphs, **`31,516 B`** compiled `.rodata` array bytes; `.h` file `137,825 B`) | Phase 3 (panel renderer) |
+| `src/modules/a7r3_config.c` | `CFG_MAX_ENTRIES = 128u` (line 37); `ui_lang` not yet registered | Phase 1 (persistence) |
+
+> **Font Totals Across 5 Headers:** **`87`** CJK/UI `uint8_t` arrays (**`67`** new in `v3.4`: `10 + 17 + 40`) + **`19`** ASCII arrays = **`106`** total `uint8_t` arrays (**`67,780 B`** compiled `.rodata` array bytes; `.h` source files total `294,802 B`).
+
+**Verified Menu Placement for Language Selector (`a7r3_native_tab7.c`):**
+- Config group page: **`g_grp_cfg_page`** / **`g_grp_cfg_nodes[3]`** / **`g_grp_cfg_ptrs[3]`** (lines 1169–1174, 1694–1697), mounted at `g_p3_nodes[3]` (`g_grp_cfg_root_props`, line 1725):
+  - `[0]`: `g_p4_cfg_auto_props` (Auto-save, line 736)
+  - `[1]`: `g_p4_cfg_save_props` (Save now, line 737)
+  - `[2]`: `g_p2_rst_props` (Reset all, line 723)
+  - **Planned `[3]`:** Language selector (`"语言 / Language"`, endonyms `"中文"` / `"English"`), bumping `g_grp_cfg_nodes[3]` / `g_grp_cfg_ptrs[3]` → **`[4]`** and using new `STR_SYN_*` IDs inside `0x7f010702u..0x7f0107ffu`.
+- **`PROC_ID_EXT_RESET_ALL` (`0x7f09`, line 85; handler lines 3608–3641):** Resets feature modules and calls `a7r3_config_mark_dirty()`, leaving `cfg.autosave` untouched.
+
+---
+
+## 2. Locked Decisions
+
+1. **Languages (This Pass):** `zh_CN` (`0`, default) and `en_US` (`1`) only. Catalog schema and API must be extensible to additional languages with zero feature-module edits.
+2. **Persistence & Reset All Policy:** Add `ui_lang` (`CFG_TYPE_INT`, `0 = zh_CN`, `1 = en_US`) to `src/modules/a7r3_config.c` (`A7R3EXT\CONFIG.CFG`). **`PROC_ID_EXT_RESET_ALL` must leave `ui_lang` untouched** so users can never be flipped into an unreadable language.
+3. **Standardized Public API Naming:**
+   - `const char *a7r3_tr(enum a7r3_msg_id id);`
+   - `unsigned a7r3_tr_fmt_u(char *dst, unsigned cap, enum a7r3_msg_id id, unsigned val);`
+   - `const char *a7r3_tr_plural(enum a7r3_msg_id id_one, enum a7r3_msg_id id_other, unsigned n);`
+   - `void a7r3_i18n_set_lang(int lang);` / `int a7r3_i18n_get_lang(void);`
+   - **Fallback Chain:** active lang → `en_US` → `zh_CN` → `"?"` (never returns `NULL` to `TextSprite::SetString`).
+4. **Out of Scope (Explicitly Excluded):**
+   - Keep **all** `a7r3_fb_toast_show()` calls unchanged (including `a7r3_wb_ext.c`'s 2 toasts).
+   - Keep the `a7r3_double_exp.c` JPEG browser UI unchanged.
+5. **Upstream PR-Readiness & Repo Hygiene:**
+   - Default `ui_lang = 0` (`zh_CN`) preserves upstream behavior out of the box.
+   - Commit generated C/H translation tables alongside `tools/i18n/*.json` + `tools/gen_i18n.py` so upstream builds do **not** require a mandatory codegen step.
+   - Leave `desktop/`, `tools/a7r3_addon_console.py`, `src/legacy/`, `README.md`, compiler stripping flags, and tracked `prebuilt/*.so` / `sd_card/A7R3EXT/PLUGIN.SO` untouched.
+   - Normalize `"5 Ghz Wi-Fi"` → `"5 GHz Wi-Fi"` when porting reference EN strings from `14108e6`.
+
+---
+
+## 3. Architecture & Build Constraints
+
+1. **Selected Approach — Approach A:** Compiled-in indexed `.rodata` string tables behind `a7r3_tr(msg_id)`, paired with a single shared packed 4-bit Latin-1 atlas in Phase 3 (avoiding ~80 KiB/language of duplicated per-phrase bitmaps). Approach B (external SD-card `.BIN` language packs) is deferred unless future language count threatens the loader cap.
+2. **Thread Safety & Zero Static `.bss`:**
+   - Immutable `const` translation tables (`static const char *const`).
+   - Atomic language index using `__atomic_load_n` (`__ATOMIC_ACQUIRE`) / `__atomic_store_n` (`__ATOMIC_RELEASE`) — matching existing `__atomic_*` usage in `src/core/a7r3_sys.c`.
+   - Zero mutexes/blocking in `tab7_text_setstr_hook()`.
+   - Formatters write into caller-owned `(char *dst, unsigned cap)` buffers with guaranteed NUL termination; store raw scan counts so language switches never leave stale pre-baked scan messages.
+3. **ID Separation:** Keep existing `STR_SYN_*` hex values unchanged. `lookup_synthetic_utf8()` maps them to `a7r3_tr(msg_id)` using a dense internal `enum a7r3_msg_id`; non-Tab7 UI strings use `enum a7r3_msg_id` without consuming `[0x7f010000 .. 0x7f0107ff]`.
+4. **Freestanding Build & Manifest Invariants (`tools/build_addon.py`, `tools/features_manifest.json`):**
+   - Flags: `-nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Werror` (plus `-Wl,-z,now -Wl,-Bsymbolic -Wl,-z,nocombreloc`).
+   - Linked camera libs: `libc-2.11.2.so`, `libdl-2.11.2.so`, `libpthread-2.11.2.so`.
+   - Post-link ELF checks enforced by `tools/build_addon.py`:
+     - `DT_NEEDED` must include `libc.so.6` and `libpthread.so.0` (lines 448–452).
+     - `DT_RELCOUNT` must **not** be emitted (line 455; breaks glibc 2.11.2 `ld.so` `BIND_NOW`).
+     - Zero unresolved symbols outside `libc-2.11.2.so | libdl-2.11.2.so | libpthread-2.11.2.so`.
+     - Zero new `__aeabi_idiv` or `__atomic_*` external libcalls.
+   - **Dual Registration Required:** Register `src/core/a7r3_i18n.c` in **both** `CORE_SRCS` (`tools/build_addon.py:28`) and `core_sources` (`tools/features_manifest.json`) so all `--profile` builds (`full`, `photo`, `video`, `lite`) include it.
+
+---
+
+## 4. Phased Implementation Plan & Binary Regression Gates
+
+Every phase requires a binary regression check against the `v3.4` baseline (`llvm-size`, exact `.so` bytes, `DT_NEEDED`, no `DT_RELCOUNT`, exact `UND` symbol list). Host build/test passes are tracked separately from physical ILCE-7RM3 `v3.10` hardware verification.
+
+| Phase | Scope | Acceptance Criteria / Gates |
+| --- | --- | --- |
+| **Phase 0: Baseline & Spec Lock** | Audit exact build diff behind `+22,132 B` (`prebuilt/` vs `sd_card/A7R3EXT/PLUGIN.SO`); inspect `A7R3PRE.SO` loader cap on `upstream/feat/persistent-entry-flash`; record baseline `.so` SHA-256 / `llvm-size` / `UND` symbols; generate gitignored `build/en_14108e6_pairs.json` and `build/v34_new_cjk.json` via `git show 14108e6:<file>`. | Verified manifest + recorded baseline SHA-256 / symbol list; loader cap confirmed from source. |
+| **Phase 1: Core Engine & Codegen** | Add `src/core/a7r3_i18n.{h,c}`, `tools/i18n/zh_CN.json`, `tools/i18n/en_US.json`, `tools/gen_i18n.py` (duplicate/missing ID, placeholder `%u`, UTF-8, and width-budget checks), committed generated C/H tables, `ui_lang` in `src/modules/a7r3_config.c` (preserved across `PROC_ID_EXT_RESET_ALL`), and register `a7r3_i18n.c` in both `CORE_SRCS` (`tools/build_addon.py`) and `core_sources` (`tools/features_manifest.json`). | Clean `-Werror` builds under `full`, `photo`, `video`, `lite` profiles; zero new `UND`, `__atomic_*`, or `__aeabi_idiv` libcalls; `0` B new static `.bss`; host unit tests pass for fallback, bounds, NUL-termination, and `a7r3_tr_fmt_u`/`a7r3_tr_plural`. |
+| **Phase 2: `TextSprite` Modules** | Migrate `a7r3_native_tab7.c` (224 static + 41 conditional + option arrays + raw-state scan templates), `a7r3_video_mod.c` (`19` presets, keeping `13` ASCII labels neutral), `a7r3_lut.c` (`8` static fallbacks only), `a7r3_shutter_sfx.c` (`2` static fallbacks only). Port verified EN strings from `14108e6` (normalizing `"5 GHz Wi-Fi"`) and translate the `106` new `v3.4` `STR_SYN_*` IDs. Bump `g_grp_cfg_nodes[3]` / `g_grp_cfg_ptrs[3]` → **`[4]`** and wire Language selector (`"语言 / Language"`, `"中文"` / `"English"`) as `g_grp_cfg_nodes[3]` in `g_grp_cfg_page` using IDs in `0x7f010702u..0x7f0107ffu`. | `0` unwrapped CJK literals in migrated `TextSprite` paths; clean builds on all 4 profiles; dynamic LUT/SFX names unaffected; no stale scan text after toggle; `ui_lang` persists in `A7R3EXT\CONFIG.CFG` and survives Reset All; active-page refresh behavior verified on-camera (no reboot / no re-injection). |
+| **Phase 3: 5 Custom OSD Panels Only** | Independently prototype & host-test `a7r3_draw_text_latin4_s` + packed 4-bit Latin-1 atlas + `a7r3_measure_text_latin4` (with clipping & UTF-8 decoding). Migrate `display_cal` (`9`), `lut_view` (`11`), `focus_bracket_view` (`10`), `radial_menu` (`17`), and `wb_ext` (`40` + `19` ASCII) glyphs — keeping existing 4-bit ZH bitmaps for `LANG_ZH`. **Explicitly exclude toasts and DEXP browser.** | Host rendering/clipping tests pass; all 5 panels verified on-camera in ZH and EN with zero clipping inside panel/radial bounds; `.so` size measured against verified loader cap. |
+| **Phase 4: Deferred** | Document contributor workflow for future `<lang>.json`; evaluate Sony `v3.10` `TextSprite` glyph coverage (accented Latin, Cyrillic, Japanese, and `"中文"` endonym on non-CN firmware). Defer SD-card `.BIN` packs unless total `.so` size nears the verified loader cap. | New language addable strictly via JSON catalog + codegen + rebuild with zero feature-module edits. |
+
+---
+
+## 5. Open Risks & Unresolved Questions
+
+1. **Unverified `A7R3PRE.SO` Runtime Cap:** Confirm actual `mmap`/copy cap in `src/loader/a7r3_flash_loader.c` on `upstream/feat/persistent-entry-flash` before projecting multi-language headroom near `2 MiB`.
+2. **Exact Origin of `+22,132 B` Binary Delta:** Confirm exact build difference between `prebuilt/demo_native_tab7_ram.so` (`871,264 B`) and `sd_card/A7R3EXT/PLUGIN.SO` (`893,396 B`) in Phase 0.
+3. **Active-Page Refresh on Language Toggle:** Verify on-camera whether an already-open `PAS_MenuListTab` page updates immediately or requires leaving/re-entering (or a safe UI-thread redraw call).
+4. **Sony `v3.10` `TextSprite` Glyph Coverage:** Confirm whether Sony's system font renders accented Latin (`é`, `ü`, `ñ`), Cyrillic, Japanese — and `"中文"` on non-CN firmware — without missing-glyph boxes (`□`).
