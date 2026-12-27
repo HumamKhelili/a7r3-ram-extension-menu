@@ -9,7 +9,8 @@ The GitHub Actions workflow at .github/workflows/i18n-precamera-validation.yml r
 3. The feature manifest resolves full, photo, video and lite and references existing source files. The i18n source remains registered in both build paths.
 4. Host C tests exercise the current i18n API, language bounds, fallback chain, plural selection, formatting, NUL termination and truncation.
 5. The i18n core compiles to an ARMv7-A object with the repository's freestanding warning policy. The object is checked for undefined symbols and the expected 4-byte i18n language-state BSS.
-6. The migrated i18n core and modules compile as individual ARMv7 translation units under each profile that includes them; feature macros and source inclusion are derived from the actual manifest.\n7. Per-object compiler logs, section headers, complete symbol tables, all relocation sections and section-size reports are uploaded as a short-lived Actions artifact.
+6. The migrated i18n core and modules compile as individual ARMv7 translation units under each profile that includes them; feature macros and source inclusion are derived from the actual manifest.
+7. Per-object compiler logs, section headers, complete symbol tables, all relocation sections and section-size reports are uploaded as a short-lived Actions artifact.
 
 ## What it deliberately does not claim
 
