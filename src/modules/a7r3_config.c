@@ -29,6 +29,9 @@
 #include "a7r3_wb_ext.h"
 #include "a7r3_wifi5g.h"
 #include "a7r3_ptp_raw.h"
+#include "a7r3_laea5.h"
+#include "a7r3_pixel_bin.h"
+#include "a7r3_ftp_sync.h"
 
 #define CFG_SD_DIR          "A7R3EXT"
 #define CFG_SD_REL_PATH     "A7R3EXT\\CONFIG.CFG"
@@ -549,7 +552,7 @@ static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("dcal.side",        0, 1,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_side,         a7r3_display_cal_set_side),
     CFG_INT("dcal.s1_exit",     0, 1,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_s1_exit,      a7r3_display_cal_set_s1_exit),
     CFG_INT("dcal.shortcut",    0, 6,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_shortcut,     cfg_dcal_shortcut_set),
-    CFG_INT("dcal.preset",      0, 5,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_preset,       a7r3_display_cal_set_preset),
+    CFG_INT("dcal.preset",      0, 6,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_preset,       a7r3_display_cal_set_preset),
 
     /* Focus Bracketing */
     CFG_INT("fb.shots",         0, 8,  a7r3_focus_bracket_is_ready,   a7r3_focus_bracket_get_shots_idx,  a7r3_focus_bracket_set_shots_idx),
@@ -609,6 +612,9 @@ static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("liro.menu",        0, 1,  NULL, a7r3_liro_menu_enabled, cfg_liro_menu_set),
     CFG_INT("ptp_raw",          0, 1,  a7r3_ptp_raw_is_ready,         a7r3_ptp_raw_get_enabled,          a7r3_ptp_raw_set_enabled),
     CFG_INT("gyro_log",         0, 1,  a7r3_gyro_log_is_ready,        a7r3_gyro_log_get_enabled,         a7r3_gyro_log_set_enabled),
+    CFG_INT("laea5",            0, 1,  a7r3_laea5_is_ready,           a7r3_laea5_get_enabled,            a7r3_laea5_set_enabled),
+    CFG_INT("pixel_bin",        0, 1,  a7r3_pixel_bin_is_ready,       a7r3_pixel_bin_get_enabled,        a7r3_pixel_bin_set_enabled),
+    CFG_INT("ftp_sync",         0, 1,  a7r3_ftp_sync_is_ready,        a7r3_ftp_sync_get_enabled,         a7r3_ftp_sync_set_enabled),
 };
 
 #define CFG_TABLE_COUNT ((unsigned)(sizeof(g_cfg_table) / sizeof(g_cfg_table[0])))

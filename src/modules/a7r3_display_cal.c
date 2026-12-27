@@ -325,13 +325,23 @@ static void build_want_regs(int preset)
         return;
 
     extract_stock_matrix(g_stock_regs, m_stk);
-    if (preset == A7R3_DCAL_PRESET_CUSTOM) {
+    if (preset == A7R3_DCAL_PRESET_RED) {
+        /* Astrophotography night-vision red mode:
+         * CXD90045 VPH CCM at 0xF3445300 operates in signed YCbCr space (Y, Cr, Cb):
+         *   Test 1 (row 0 only) -> green; Test 2 (row 1 only) -> orange-red.
+         * Map input Y to BT.601 pure-red (Y'=0.299Y, Cr'=+0.500Y, Cb'=-0.169Y)
+         * and zero all input chroma columns so every pixel becomes pure monochrome red. */
+        m_out[0] = 153;  m_out[1] = 0; m_out[2] = 0;
+        m_out[3] = 256;  m_out[4] = 0; m_out[5] = 0;
+        m_out[6] = -86;  m_out[7] = 0; m_out[8] = 0;
+    } else if (preset == A7R3_DCAL_PRESET_CUSTOM) {
         build_manual_rel_ccm(m_man);
         rel = m_man;
+        compose_ccm(rel, m_stk, m_out);
     } else {
         rel = g_rel_ccm[preset - 1];
+        compose_ccm(rel, m_stk, m_out);
     }
-    compose_ccm(rel, m_stk, m_out);
 
     g_want_regs[0] = pack_pair_11(g_stock_regs[0], m_out[0], m_out[1]);
     g_want_regs[1] = pack_pair_11(g_stock_regs[1], m_out[2], m_out[3]);
@@ -535,6 +545,9 @@ static void render_and_present(void)
     if (g_compare_stock) {
         badge = "ORIG";
         badge_col = COL_ORIG_BADGE;
+    } else if (g_preset == A7R3_DCAL_PRESET_RED) {
+        badge = "ASTRO";
+        badge_col = COL_ACCENT;
     } else if (g_preset == A7R3_DCAL_PRESET_CUSTOM) {
         badge = "CUSTOM";
         badge_col = COL_ACCENT;

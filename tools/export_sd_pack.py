@@ -254,6 +254,13 @@ def main() -> int:
         shutil.copy2(dma_src, dma_dst)
         exported.append((dma_dst, f"<- {dma_src.relative_to(SDK_DIR)}"))
 
+    laea5_src = PREBUILT_DIR / "a7r3_laea5_af.ko"
+    if laea5_src.is_file():
+        check_arm_elf(laea5_src, 1, KMOD_MIN_BYTES, KMOD_MAX_BYTES, "LAEA5_AF.KO")
+        laea5_dst = ext_dir / "LAEA5_AF.KO"
+        shutil.copy2(laea5_src, laea5_dst)
+        exported.append((laea5_dst, f"<- {laea5_src.relative_to(SDK_DIR)}"))
+
     if not args.no_dual_hud:
         dh_dst = ext_dir / "DUALHUD.BIN"
         if export_dual_hud(dh_dst, args.uxc, fw_lib_dir):

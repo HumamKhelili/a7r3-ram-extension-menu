@@ -533,3 +533,41 @@ int  a7r3_gyro_log_is_ready(void) { return 0; }
 int  a7r3_gyro_log_get_enabled(void) { return 0; }
 void a7r3_gyro_log_set_enabled(int on) { (void)on; }
 #endif
+
+#if !A7R3_FEAT_LAEA5
+#include "a7r3_laea5.h"
+int  a7r3_laea5_install(void) { return 0; }
+void a7r3_laea5_remove(void) {}
+void a7r3_laea5_reset(void) {}
+int  a7r3_laea5_is_ready(void) { return 0; }
+int  a7r3_laea5_get_enabled(void) { return 0; }
+void a7r3_laea5_set_enabled(int on) { (void)on; }
+#endif
+
+#if !A7R3_FEAT_PIXEL_BIN
+#include "a7r3_pixel_bin.h"
+int  a7r3_pixel_bin_install(void) { return 0; }
+void a7r3_pixel_bin_remove(void) {}
+void a7r3_pixel_bin_reset(void) {}
+int  a7r3_pixel_bin_is_ready(void) { return 0; }
+int  a7r3_pixel_bin_get_enabled(void) { return 0; }
+void a7r3_pixel_bin_set_enabled(int on) { (void)on; }
+#endif
+
+#if !A7R3_FEAT_FTP_SYNC
+#include "a7r3_ftp_sync.h"
+int  a7r3_ftp_sync_install(void) { return 0; }
+void a7r3_ftp_sync_remove(void) {}
+void a7r3_ftp_sync_reset(void) {}
+int  a7r3_ftp_sync_is_ready(void) { return 0; }
+int  a7r3_ftp_sync_get_enabled(void) { return 0; }
+void a7r3_ftp_sync_set_enabled(int on) { (void)on; }
+int  a7r3_ftp_sync_get_mode(void) { return 0; }
+void a7r3_ftp_sync_set_mode(int mode) { (void)mode; }
+void a7r3_ftp_sync_trigger_scan(void) {}
+void a7r3_ftp_sync_clear_queue(void) {}
+const char *a7r3_ftp_sync_wifi_status_str(void) { return ""; }
+const char *a7r3_ftp_sync_ftp_status_str(void) { return ""; }
+const char *a7r3_ftp_sync_local_ip_str(void) { return ""; }
+const char *a7r3_ftp_sync_cfg_summary_str(void) { return ""; }
+#endif

@@ -27,6 +27,10 @@
 #include "a7r3_wb_ext.h"
 #include "a7r3_ptp_raw.h"
 #include "a7r3_gyro_log.h"
+#include "a7r3_laea5.h"
+#include "a7r3_pixel_bin.h"
+#include "a7r3_ftp_sync.h"
+#include "a7r3_version.h"
 #include "a7r3_config.h"
 #include "a7r3_sys.h"
 #include "a7r3_i18n.h"
@@ -199,6 +203,22 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define PROC_ID_EXT_WB_ZMID          0x7f73
 #define PROC_ID_EXT_WB_ZCOOL         0x7f74
 #define PROC_ID_EXT_PTP_RAW          0x7f7e
+#define PROC_ID_EXT_LAEA5            0x7f80
+#define PROC_ID_EXT_PIXEL_BIN        0x7f81
+#define PROC_ID_EXT_VERSION          0x7f82
+#define PROC_ID_EXT_VER_VER          0x7f83
+#define PROC_ID_EXT_VER_DATE         0x7f84
+#define PROC_ID_EXT_VER_AUTHOR       0x7f85
+#define PROC_ID_EXT_VER_NOTE         0x7f86
+#define PROC_ID_EXT_FTP_SYNC         0x7f87
+#define PROC_ID_EXT_FTP_SCAN         0x7f88
+#define PROC_ID_EXT_FTP_SUBMENU      0x7f89
+#define PROC_ID_EXT_FTP_STAT_WIFI    0x7f8a
+#define PROC_ID_EXT_FTP_STAT_IP      0x7f8b
+#define PROC_ID_EXT_FTP_STAT_FTP     0x7f8c
+#define PROC_ID_EXT_FTP_STAT_CFG     0x7f8d
+#define PROC_ID_EXT_FTP_MODE         0x7f8e
+#define PROC_ID_EXT_FTP_CLEAR        0x7f8f
 #define PROC_ID_EXT_RADIAL_CFG       0x7f75
 #define PROC_ID_EXT_RADIAL_SUBMENU   0x7f76
 #define PROC_ID_EXT_RADIAL_TRIG      0x7f77
@@ -209,7 +229,7 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define PROC_ID_EXT_GRP_BODY         0x7f7c
 #define PROC_ID_EXT_GRP_CFG          0x7f7d
 #define PROC_ID_EXT_GYRO_LOG         0x7f7f
-#define PROC_ID_EXT_MAX              0x7f7f
+#define PROC_ID_EXT_MAX              0x7f8f
 
 /* Custom synthetic string resource IDs */
 #define STR_SYN_BASE              0x7f010000u
@@ -455,8 +475,35 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define STR_SYN_LIRO_MENU_G       0x7f0105f1u
 #define STR_SYN_PTP_RAW_T         0x7f010700u
 #define STR_SYN_PTP_RAW_G         0x7f010701u
+#define STR_SYN_LAEA5_T           0x7f010740u
+#define STR_SYN_LAEA5_G           0x7f010741u
+#define STR_SYN_PBIN_T            0x7f010742u
+#define STR_SYN_PBIN_G            0x7f010743u
+#define STR_SYN_VER_T             0x7f010744u
+#define STR_SYN_VER_G             0x7f010745u
+#define STR_SYN_VER_VER_T         0x7f010746u
+#define STR_SYN_VER_DATE_T        0x7f010747u
+#define STR_SYN_VER_AUTHOR_T      0x7f010748u
+#define STR_SYN_VER_NOTE_T        0x7f010749u
 #define STR_SYN_GYRO_LOG_T        0x7f010710u
 #define STR_SYN_GYRO_LOG_G        0x7f010711u
+#define STR_SYN_FTP_SYNC_T        0x7f010720u
+#define STR_SYN_FTP_SYNC_G        0x7f010721u
+#define STR_SYN_FTP_SCAN_T        0x7f010722u
+#define STR_SYN_FTP_SCAN_G        0x7f010723u
+#define STR_SYN_FTP_MENU_T        0x7f010724u
+#define STR_SYN_FTP_MENU_G        0x7f010725u
+#define STR_SYN_FTP_SWIFI_T       0x7f010726u
+#define STR_SYN_FTP_SIP_T         0x7f010727u
+#define STR_SYN_FTP_SFTP_T        0x7f010728u
+#define STR_SYN_FTP_SCFG_T        0x7f010729u
+#define STR_SYN_FTP_MODE_T        0x7f01072au
+#define STR_SYN_FTP_MODE_G        0x7f01072bu
+#define STR_SYN_FTP_MODE_RAW      0x7f01072cu
+#define STR_SYN_FTP_MODE_RJ       0x7f01072du
+#define STR_SYN_FTP_MODE_JPG      0x7f01072eu
+#define STR_SYN_FTP_CLEAR_T       0x7f01072fu
+#define STR_SYN_FTP_CLEAR_G       0x7f010730u
 #define STR_SYN_WB_MODE_T         0x7f010542u
 #define STR_SYN_WB_MODE_G         0x7f010543u
 #define STR_SYN_WB_LOCK_T         0x7f010544u
@@ -666,6 +713,13 @@ static const struct cmn_setting_prop_rec g_page3_recs[] = {
 };
 static const struct cmn_setting_props g_page3_props = { g_page3_recs, 3 };
 
+static const struct cmn_setting_prop_rec g_page4_recs[] = {
+    { 0x00, 0, STR_SYN_TAB_TITLE },
+    { 0x06, 0, STR_SYN_TAB_TITLE },
+    { 0x0b, 1, 4u },
+};
+static const struct cmn_setting_props g_page4_props = { g_page4_recs, 3 };
+
 static const struct cmn_setting_prop_rec g_subpage_recs[] = {
     { 0x0b, 1, 2u },
 };
@@ -755,6 +809,21 @@ DECL_TOGGLE_ITEM(g_p4_aspect43, STR_SYN_ASPECT43_T, STR_SYN_ASPECT43_G, PROC_ID_
 DECL_TOGGLE_ITEM(g_p4_staple,   STR_SYN_STAPLE_T,   STR_SYN_STAPLE_G,   PROC_ID_EXT_STAPLE)
 DECL_TOGGLE_ITEM(g_p4_rlcd60,   STR_SYN_RLCD60_T,   STR_SYN_RLCD60_G,   PROC_ID_EXT_REAR_LCD60)
 DECL_TOGGLE_ITEM(g_p4_ptp_raw,  STR_SYN_PTP_RAW_T,  STR_SYN_PTP_RAW_G,  PROC_ID_EXT_PTP_RAW)
+DECL_TOGGLE_ITEM(g_p4_laea5,    STR_SYN_LAEA5_T,    STR_SYN_LAEA5_G,    PROC_ID_EXT_LAEA5)
+DECL_TOGGLE_ITEM(g_p4_pbin,     STR_SYN_PBIN_T,     STR_SYN_PBIN_G,     PROC_ID_EXT_PIXEL_BIN)
+DECL_SUBMENU_ITEM(g_p4_ftp_menu,  STR_SYN_FTP_MENU_T,  STR_SYN_FTP_MENU_G,  PROC_ID_EXT_FTP_SUBMENU)
+DECL_TOGGLE_ITEM (g_p4_ftp_sync,  STR_SYN_FTP_SYNC_T,  STR_SYN_FTP_SYNC_G,  PROC_ID_EXT_FTP_SYNC)
+DECL_EXEC_ITEM   (g_p4_ftp_scan,  STR_SYN_FTP_SCAN_T,  STR_SYN_FTP_SCAN_G,  PROC_ID_EXT_FTP_SCAN)
+DECL_EXEC_ITEM   (g_p4_ftp_clear, STR_SYN_FTP_CLEAR_T, STR_SYN_FTP_CLEAR_G, PROC_ID_EXT_FTP_CLEAR)
+DECL_EXEC_ITEM   (g_ftp_row_wifi, STR_SYN_FTP_SWIFI_T, STR_SYN_FTP_MENU_G,  PROC_ID_EXT_FTP_STAT_WIFI)
+DECL_EXEC_ITEM   (g_ftp_row_ip,   STR_SYN_FTP_SIP_T,   STR_SYN_FTP_MENU_G,  PROC_ID_EXT_FTP_STAT_IP)
+DECL_EXEC_ITEM   (g_ftp_row_ftp,  STR_SYN_FTP_SFTP_T,  STR_SYN_FTP_MENU_G,  PROC_ID_EXT_FTP_STAT_FTP)
+DECL_TOGGLE_ITEM (g_p4_ftp_mode,  STR_SYN_FTP_MODE_T,  STR_SYN_FTP_MODE_G,  PROC_ID_EXT_FTP_MODE)
+DECL_SUBMENU_ITEM(g_p3_ver,       STR_SYN_VER_T,        STR_SYN_VER_G, PROC_ID_EXT_VERSION)
+DECL_EXEC_ITEM   (g_ver_row_ver,  STR_SYN_VER_VER_T,    STR_SYN_VER_G, PROC_ID_EXT_VER_VER)
+DECL_EXEC_ITEM   (g_ver_row_date, STR_SYN_VER_DATE_T,   STR_SYN_VER_G, PROC_ID_EXT_VER_DATE)
+DECL_EXEC_ITEM   (g_ver_row_auth, STR_SYN_VER_AUTHOR_T, STR_SYN_VER_G, PROC_ID_EXT_VER_AUTHOR)
+DECL_EXEC_ITEM   (g_ver_row_note, STR_SYN_VER_NOTE_T,   STR_SYN_VER_G, PROC_ID_EXT_VER_NOTE)
 DECL_TOGGLE_ITEM(g_p4_cfg_auto, STR_SYN_CFG_AUTO_T, STR_SYN_CFG_AUTO_G, PROC_ID_EXT_CFG_AUTOSAVE)
 DECL_EXEC_ITEM  (g_p4_cfg_save, STR_SYN_CFG_SAVE_T, STR_SYN_CFG_SAVE_G, PROC_ID_EXT_CFG_SAVE)
 DECL_TOGGLE_ITEM(g_p4_ui_lang, STR_SYN_LANG_TITLE, STR_SYN_LANG_GUIDE, PROC_ID_EXT_UI_LANG)
@@ -879,6 +948,15 @@ DECL_OPT_REC(g_opt_on_rlcd60,   SONY_STR_ON,  STR_SYN_RLCD60_G,     SONY_ICON_ON
 DECL_OPT_REC(g_opt_off_rlcd60,  SONY_STR_OFF, STR_SYN_RLCD60_G,     SONY_ICON_OFF, SONY_STAT_OFF, 1u)
 DECL_OPT_REC(g_opt_on_ptp_raw,  SONY_STR_ON,  STR_SYN_PTP_RAW_G,    SONY_ICON_ON,  SONY_STAT_ON,  0u)
 DECL_OPT_REC(g_opt_off_ptp_raw, SONY_STR_OFF, STR_SYN_PTP_RAW_G,    SONY_ICON_OFF, SONY_STAT_OFF, 1u)
+DECL_OPT_REC(g_opt_on_laea5,    SONY_STR_ON,  STR_SYN_LAEA5_G,      SONY_ICON_ON,  SONY_STAT_ON,  0u)
+DECL_OPT_REC(g_opt_off_laea5,   SONY_STR_OFF, STR_SYN_LAEA5_G,      SONY_ICON_OFF, SONY_STAT_OFF, 1u)
+DECL_OPT_REC(g_opt_on_pbin,     SONY_STR_ON,  STR_SYN_PBIN_G,       SONY_ICON_ON,  SONY_STAT_ON,  0u)
+DECL_OPT_REC(g_opt_off_pbin,    SONY_STR_OFF, STR_SYN_PBIN_G,       SONY_ICON_OFF, SONY_STAT_OFF, 1u)
+DECL_OPT_REC(g_opt_on_ftp,      SONY_STR_ON,  STR_SYN_FTP_SYNC_G,   SONY_ICON_ON,  SONY_STAT_ON,  0u)
+DECL_OPT_REC(g_opt_off_ftp,     SONY_STR_OFF, STR_SYN_FTP_SYNC_G,   SONY_ICON_OFF, SONY_STAT_OFF, 1u)
+DECL_OPT_REC(g_opt_ftp_m_raw,   STR_SYN_FTP_MODE_RAW, STR_SYN_FTP_MODE_G, 0u, 0u, 0u)
+DECL_OPT_REC(g_opt_ftp_m_rj,    STR_SYN_FTP_MODE_RJ,  STR_SYN_FTP_MODE_G, 0u, 0u, 1u)
+DECL_OPT_REC(g_opt_ftp_m_jpg,   STR_SYN_FTP_MODE_JPG, STR_SYN_FTP_MODE_G, 0u, 0u, 2u)
 DECL_OPT_REC(g_opt_on_rec_frame,  SONY_STR_ON,  STR_SYN_REC_FRAME_G, SONY_ICON_ON,  SONY_STAT_ON,  0u)
 DECL_OPT_REC(g_opt_off_rec_frame, SONY_STR_OFF, STR_SYN_REC_FRAME_G, SONY_ICON_OFF, SONY_STAT_OFF, 1u)
 
@@ -1091,7 +1169,7 @@ static struct cmn_setting_props g_ev_hold_opt_props[A7R3_EV_HOLD_COUNT];
 static struct cmn_setting_node g_ev_hold_opt_nodes[A7R3_EV_HOLD_COUNT];
 static void *g_ev_hold_opt_ptrs[A7R3_EV_HOLD_COUNT];
 
-static struct cmn_setting_node g_opt_nodes_onoff[42];
+static struct cmn_setting_node g_opt_nodes_onoff[48];
 static void *g_ev_opt_ptrs[2]         = { &g_opt_nodes_onoff[0],  &g_opt_nodes_onoff[1] };
 static void *g_dh_opt_ptrs[2]         = { &g_opt_nodes_onoff[2],  &g_opt_nodes_onoff[3] };
 static void *g_tch_opt_ptrs[2]        = { &g_opt_nodes_onoff[4],  &g_opt_nodes_onoff[5] };
@@ -1103,6 +1181,9 @@ static void *g_fb_hud_opt_ptrs[2]     = { &g_opt_nodes_onoff[30], &g_opt_nodes_o
 static void *g_liro_opt_ptrs[2]       = { &g_opt_nodes_onoff[36], &g_opt_nodes_onoff[37] };
 static void *g_ptp_raw_opt_ptrs[2]    = { &g_opt_nodes_onoff[38], &g_opt_nodes_onoff[39] };
 static void *g_gyro_log_opt_ptrs[2]   = { &g_opt_nodes_onoff[40], &g_opt_nodes_onoff[41] };
+static void *g_laea5_opt_ptrs[2]      = { &g_opt_nodes_onoff[42], &g_opt_nodes_onoff[43] };
+static void *g_pbin_opt_ptrs[2]       = { &g_opt_nodes_onoff[44], &g_opt_nodes_onoff[45] };
+static void *g_ftp_opt_ptrs[2]        = { &g_opt_nodes_onoff[46], &g_opt_nodes_onoff[47] };
 static void *g_vid_en_opt_ptrs[2]     = { &g_opt_nodes_onoff[14], &g_opt_nodes_onoff[15] };
 static void *g_perf_opt_ptrs[2]       = { &g_opt_nodes_onoff[16], &g_opt_nodes_onoff[17] };
 static void *g_lutview_s1_opt_ptrs[2] = { &g_opt_nodes_onoff[18], &g_opt_nodes_onoff[19] };
@@ -1173,6 +1254,21 @@ static void *g_p3_ptrs[6] = {
     &g_p3_nodes[0], &g_p3_nodes[1], &g_p3_nodes[2],
     &g_p3_nodes[3], &g_p3_nodes[4], &g_p3_nodes[5]
 };
+static struct cmn_setting_node g_p4_nodes[2];
+static void *g_p4_ptrs[2] = { &g_p4_nodes[0], &g_p4_nodes[1] };
+
+static struct cmn_setting_node g_opt_nodes_ftp_mode[3];
+static void *g_ftp_mode_ptrs[3] = {
+    &g_opt_nodes_ftp_mode[0], &g_opt_nodes_ftp_mode[1], &g_opt_nodes_ftp_mode[2]
+};
+static struct cmn_setting_node g_sub_ftp_nodes[7];
+static void *g_sub_ftp_p1_ptrs[6] = {
+    &g_sub_ftp_nodes[0], &g_sub_ftp_nodes[1], &g_sub_ftp_nodes[2],
+    &g_sub_ftp_nodes[3], &g_sub_ftp_nodes[4], &g_sub_ftp_nodes[5]
+};
+static void *g_sub_ftp_p2_ptrs[1] = { &g_sub_ftp_nodes[6] };
+static struct cmn_setting_node g_sub_ftp_pages[2];
+static void *g_sub_ftp_page_ptrs[2] = { &g_sub_ftp_pages[0], &g_sub_ftp_pages[1] };
 
 /* Group 1: DISP增强 (5 items) */
 static struct cmn_setting_node g_grp_disp_nodes[5];
@@ -1183,14 +1279,17 @@ static void *g_grp_disp_ptrs[5] = {
 static struct cmn_setting_node g_grp_disp_page;
 static void *g_grp_disp_page_ptrs[1] = { &g_grp_disp_page };
 
-/* Group 2: 拍摄功能增强 (1 page, 5 leaf items — submenus promoted to Tab 7) */
-static struct cmn_setting_node g_grp_shoot_nodes[5];
-static void *g_grp_shoot_ptrs[5] = {
+/* Group 2: 拍摄功能增强 (2 pages: 6 + 1 items — max 6 items/page) */
+static struct cmn_setting_node g_grp_shoot_nodes[7];
+static void *g_grp_shoot_p1_ptrs[6] = {
     &g_grp_shoot_nodes[0], &g_grp_shoot_nodes[1], &g_grp_shoot_nodes[2],
-    &g_grp_shoot_nodes[3], &g_grp_shoot_nodes[4]
+    &g_grp_shoot_nodes[3], &g_grp_shoot_nodes[4], &g_grp_shoot_nodes[5]
 };
-static struct cmn_setting_node g_grp_shoot_page;
-static void *g_grp_shoot_page_ptrs[1] = { &g_grp_shoot_page };
+static void *g_grp_shoot_p2_ptrs[1] = {
+    &g_grp_shoot_nodes[6]
+};
+static struct cmn_setting_node g_grp_shoot_pages[2];
+static void *g_grp_shoot_page_ptrs[2] = { &g_grp_shoot_pages[0], &g_grp_shoot_pages[1] };
 
 /* Language selector option table (Chinese / English). */
 static struct cmn_setting_prop_rec g_lang_opt_recs[2][8];
@@ -1205,6 +1304,15 @@ static void *g_grp_cfg_ptrs[3] = {
 };
 static struct cmn_setting_node g_grp_cfg_page;
 static void *g_grp_cfg_page_ptrs[1] = { &g_grp_cfg_page };
+
+/* Sub-menu: 版本信息 (native Sony style read-only info card) */
+static struct cmn_setting_node g_sub_ver_nodes[4];
+static void *g_sub_ver_ptrs[4] = {
+    &g_sub_ver_nodes[0], &g_sub_ver_nodes[1],
+    &g_sub_ver_nodes[2], &g_sub_ver_nodes[3]
+};
+static struct cmn_setting_node g_sub_ver_page;
+static void *g_sub_ver_page_ptrs[1] = { &g_sub_ver_page };
 
 static struct cmn_setting_prop_rec g_lexp_opt_recs[A7R3_LEXP_PRESET_COUNT][8];
 static struct cmn_setting_props g_lexp_opt_props[A7R3_LEXP_PRESET_COUNT];
@@ -1237,13 +1345,13 @@ static struct cmn_setting_node     g_dexp_hk_nodes[A7R3_DEXP_HKEY_COUNT];
 static void *g_dexp_hk_ptrs[A7R3_DEXP_HKEY_COUNT];
 
 static struct cmn_setting_node g_sub_dexp_nodes[7];
-static void *g_sub_dexp_ptrs[7] = {
+static void *g_sub_dexp_p1_ptrs[6] = {
     &g_sub_dexp_nodes[0], &g_sub_dexp_nodes[1], &g_sub_dexp_nodes[2],
-    &g_sub_dexp_nodes[3], &g_sub_dexp_nodes[4], &g_sub_dexp_nodes[5],
-    &g_sub_dexp_nodes[6]
+    &g_sub_dexp_nodes[3], &g_sub_dexp_nodes[4], &g_sub_dexp_nodes[5]
 };
-static struct cmn_setting_node g_sub_dexp_page;
-static void *g_sub_dexp_page_ptrs[1] = { &g_sub_dexp_page };
+static void *g_sub_dexp_p2_ptrs[1] = { &g_sub_dexp_nodes[6] };
+static struct cmn_setting_node g_sub_dexp_pages[2];
+static void *g_sub_dexp_page_ptrs[2] = { &g_sub_dexp_pages[0], &g_sub_dexp_pages[1] };
 
 /* AWB增强二级菜单（4 页） */
 static int g_wb_box_idx;
@@ -1442,9 +1550,9 @@ static void *g_sub_dcal_page_ptrs[3] = {
 #define NODE_SFX_SEL   (&g_sub_sfx_nodes[1])
 #define NODE_SFX_SCAN  (&g_sub_sfx_nodes[4])
 
-static struct cmn_setting_node g_page_nodes[3];
-static void *g_tab7_page_ptrs[3] = {
-    &g_page_nodes[0], &g_page_nodes[1], &g_page_nodes[2]
+static struct cmn_setting_node g_page_nodes[4];
+static void *g_tab7_page_ptrs[4] = {
+    &g_page_nodes[0], &g_page_nodes[1], &g_page_nodes[2], &g_page_nodes[3]
 };
 
 static struct cmn_setting_node g_tab7_node;
@@ -1495,7 +1603,7 @@ static void init_seq_opt_table(unsigned node_vptr,
 static void build_native_tree_nodes(unsigned node_vptr)
 {
     unsigned i;
-    static const struct cmn_setting_props *const onoff_props[42] = {
+    static const struct cmn_setting_props *const onoff_props[48] = {
         &g_opt_on_ev_props,        &g_opt_off_ev_props,
         &g_opt_on_dh_props,        &g_opt_off_dh_props,
         &g_opt_on_tch_props,       &g_opt_off_tch_props,
@@ -1517,9 +1625,12 @@ static void build_native_tree_nodes(unsigned node_vptr)
         &g_opt_on_liro_props,      &g_opt_off_liro_props,
         &g_opt_on_ptp_raw_props,   &g_opt_off_ptp_raw_props,
         &g_opt_on_gyro_log_props,  &g_opt_off_gyro_log_props,
+        &g_opt_on_laea5_props,     &g_opt_off_laea5_props,
+        &g_opt_on_pbin_props,      &g_opt_off_pbin_props,
+        &g_opt_on_ftp_props,       &g_opt_off_ftp_props,
     };
 
-    for (i = 0u; i < 42u; i++)
+    for (i = 0u; i < 48u; i++)
         zero_node(&g_opt_nodes_onoff[i], node_vptr, NULL, 0, onoff_props[i]);
 
     zero_node(&g_fb_dir_nodes[0], node_vptr, NULL, 0, &g_opt_fb_dir_far_props);
@@ -1719,13 +1830,16 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_grp_disp_nodes[4], node_vptr, g_lvwave_mode_ptrs,  A7R3_LV_WAVE_MODE_COUNT, &g_p4_lvwave_props);
     zero_node(&g_grp_disp_page,     node_vptr, g_grp_disp_ptrs,     5,                       &g_subpage_props);
 
-    /* Group 2: 拍摄功能增强 (1 page, 5 pure leaf items) */
+    /* Group 2: 拍摄功能增强 (2 pages: 6 + 1 items) */
     zero_node(&g_grp_shoot_nodes[0], node_vptr, g_aspect43_opt_ptrs, 2,                      &g_p4_aspect43_props);
     zero_node(&g_grp_shoot_nodes[1], node_vptr, g_bulb14_opt_ptrs,   2,                      &g_p4_bulb14_props);
     zero_node(&g_grp_shoot_nodes[2], node_vptr, g_lexp_opt_ptrs,     A7R3_LEXP_PRESET_COUNT, &g_p4_lexp_props);
     zero_node(&g_grp_shoot_nodes[3], node_vptr, g_staple_opt_ptrs,   2,                      &g_p4_staple_props);
     zero_node(&g_grp_shoot_nodes[4], node_vptr, g_liro_opt_ptrs,     2,                      &g_p4_liro_props);
-    zero_node(&g_grp_shoot_page,     node_vptr, g_grp_shoot_ptrs,    5,                      &g_subpage_props);
+    zero_node(&g_grp_shoot_nodes[5], node_vptr, g_laea5_opt_ptrs,    2,                      &g_p4_laea5_props);
+    zero_node(&g_grp_shoot_pages[0], node_vptr, g_grp_shoot_p1_ptrs, 6,                      &g_subpage_props);
+    zero_node(&g_grp_shoot_nodes[6], node_vptr, g_pbin_opt_ptrs,     2,                      &g_p4_pbin_props);
+    zero_node(&g_grp_shoot_pages[1], node_vptr, g_grp_shoot_p2_ptrs, 1,                      &g_subpage_props);
 
     /* Group 3: 设定保存与重置 (1 page, 3 items) */
     zero_node(&g_grp_cfg_nodes[0], node_vptr, g_cfg_auto_opt_ptrs, 2, &g_p4_cfg_auto_props);
@@ -1741,9 +1855,9 @@ static void build_native_tree_nodes(unsigned node_vptr)
 
     /* Top-level Page 1 (6 items): DISP, 拍摄, 包围对焦, 双重曝光, AWB增强, 视频 */
     zero_node(&g_p1_nodes[0], node_vptr, g_grp_disp_page_ptrs,  1, &g_grp_disp_root_props);
-    zero_node(&g_p1_nodes[1], node_vptr, g_grp_shoot_page_ptrs, 1, &g_grp_shoot_root_props);
+    zero_node(&g_p1_nodes[1], node_vptr, g_grp_shoot_page_ptrs, 2, &g_grp_shoot_root_props);
     zero_node(&g_p1_nodes[2], node_vptr, g_sub_fb_page_ptrs,    2, &g_sub_fb_root_props);
-    zero_node(&g_p1_nodes[3], node_vptr, g_sub_dexp_page_ptrs,  1, &g_sub_dexp_root_props);
+    zero_node(&g_p1_nodes[3], node_vptr, g_sub_dexp_page_ptrs,  2, &g_sub_dexp_root_props);
     zero_node(&g_p1_nodes[4], node_vptr, g_sub_wb_page_ptrs,    4, &g_sub_wb_root_props);
     zero_node(&g_p1_nodes[5], node_vptr, g_sub_vid_page_ptrs,   2, &g_sub_vid_root_props);
 
@@ -1760,10 +1874,32 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_p3_nodes[1], node_vptr, g_sub_dcal_page_ptrs, 3, &g_sub_dcal_root_props);
     zero_node(&g_p3_nodes[2], node_vptr, g_sub_rad_page_ptrs,  1, &g_sub_rad_root_props);
     zero_node(&g_p3_nodes[3], node_vptr, g_grp_cfg_page_ptrs,  1, &g_grp_cfg_root_props);
+    zero_node(&g_sub_ver_nodes[0], node_vptr, NULL, 0, &g_ver_row_ver_props);
+    zero_node(&g_sub_ver_nodes[1], node_vptr, NULL, 0, &g_ver_row_date_props);
+    zero_node(&g_sub_ver_nodes[2], node_vptr, NULL, 0, &g_ver_row_auth_props);
+    zero_node(&g_sub_ver_nodes[3], node_vptr, NULL, 0, &g_ver_row_note_props);
+    zero_node(&g_sub_ver_page,     node_vptr, g_sub_ver_ptrs, 4, &g_subpage_props);
+
     zero_node(&g_p3_nodes[4], node_vptr, g_ptp_raw_opt_ptrs,   2, &g_p4_ptp_raw_props);
     zero_node(&g_p3_nodes[5], node_vptr, g_lang_opt_ptrs,      2, &g_p4_ui_lang_props);
 
     /* Sub-menu: In-camera double exposure (JPEG-only pure-C codec) */
+    zero_node(&g_opt_nodes_ftp_mode[0], node_vptr, NULL, 0, &g_opt_ftp_m_raw_props);
+    zero_node(&g_opt_nodes_ftp_mode[1], node_vptr, NULL, 0, &g_opt_ftp_m_rj_props);
+    zero_node(&g_opt_nodes_ftp_mode[2], node_vptr, NULL, 0, &g_opt_ftp_m_jpg_props);
+    zero_node(&g_sub_ftp_nodes[0], node_vptr, g_ftp_opt_ptrs,  2, &g_p4_ftp_sync_props);
+    zero_node(&g_sub_ftp_nodes[1], node_vptr, g_ftp_mode_ptrs, 3, &g_p4_ftp_mode_props);
+    zero_node(&g_sub_ftp_nodes[2], node_vptr, NULL,            0, &g_p4_ftp_scan_props);
+    zero_node(&g_sub_ftp_nodes[3], node_vptr, NULL,            0, &g_p4_ftp_clear_props);
+    zero_node(&g_sub_ftp_nodes[4], node_vptr, NULL,            0, &g_ftp_row_wifi_props);
+    zero_node(&g_sub_ftp_nodes[5], node_vptr, NULL,            0, &g_ftp_row_ftp_props);
+    zero_node(&g_sub_ftp_nodes[6], node_vptr, NULL,            0, &g_ftp_row_ip_props);
+    zero_node(&g_sub_ftp_pages[0], node_vptr, g_sub_ftp_p1_ptrs, 6, &g_subpage_props);
+    zero_node(&g_sub_ftp_pages[1], node_vptr, g_sub_ftp_p2_ptrs, 1, &g_subpage_props);
+
+    zero_node(&g_p4_nodes[0], node_vptr, g_sub_ftp_page_ptrs,  2, &g_p4_ftp_menu_props);
+    zero_node(&g_p4_nodes[1], node_vptr, g_sub_ver_page_ptrs,  1, &g_p3_ver_props);
+
     zero_node(&g_sub_dexp_nodes[0], node_vptr, g_dexp_en_ptrs,    2,                     &g_dexp_en_props);
     zero_node(&g_sub_dexp_nodes[1], node_vptr, g_dexp_blend_ptrs, A7R3_DEXP_BLEND_COUNT, &g_dexp_blend_props);
     zero_node(&g_sub_dexp_nodes[2], node_vptr, g_dexp_ghost_ptrs, A7R3_DEXP_GHOST_COUNT, &g_dexp_ghost_props);
@@ -1771,7 +1907,8 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_sub_dexp_nodes[4], node_vptr, g_dexp_hk_ptrs,    A7R3_DEXP_HKEY_COUNT,  &g_dexp_hk_props);
     zero_node(&g_sub_dexp_nodes[5], node_vptr, NULL,              0,                     &g_dexp_br_props);
     zero_node(&g_sub_dexp_nodes[6], node_vptr, NULL,              0,                     &g_dexp_clr_props);
-    zero_node(&g_sub_dexp_page,     node_vptr, g_sub_dexp_ptrs,   7,                     &g_subpage_props);
+    zero_node(&g_sub_dexp_pages[0], node_vptr, g_sub_dexp_p1_ptrs, 6,                    &g_subpage_props);
+    zero_node(&g_sub_dexp_pages[1], node_vptr, g_sub_dexp_p2_ptrs, 1,                    &g_subpage_props);
 
     /* Sub-menu 4: Video high-bitrate, 1080p oversampling, Movie NR & DCV Soft */
     zero_node(&g_sub_vid_p1_nodes[0], node_vptr, g_vid_en_opt_ptrs,  2,                        &g_vid_en_props);
@@ -1914,8 +2051,9 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_page_nodes[0], node_vptr, g_p1_ptrs, 6, &g_page1_props);
     zero_node(&g_page_nodes[1], node_vptr, g_p2_ptrs, 6, &g_page2_props);
     zero_node(&g_page_nodes[2], node_vptr, g_p3_ptrs, 6, &g_page3_props);
+    zero_node(&g_page_nodes[3], node_vptr, g_p4_ptrs, 2, &g_page4_props);
 
-    zero_node(&g_tab7_node, node_vptr, g_tab7_page_ptrs, 3, &g_tab7_props);
+    zero_node(&g_tab7_node, node_vptr, g_tab7_page_ptrs, 4, &g_tab7_props);
 }
 
 /* =========================================================================
@@ -2061,7 +2199,8 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         { NULL, (uint16_t)MSG_T7_045 },
         { NULL, (uint16_t)MSG_T7_046 },
         { NULL, (uint16_t)MSG_T7_047 },
-        { NULL, (uint16_t)MSG_T7_048 }
+        { NULL, (uint16_t)MSG_T7_048 },
+        { "天文红屏", 0u }
     };
     static const char *const dcal_lvl_labels[A7R3_DCAL_SLIDER_STEPS] = {
         "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1",
@@ -2519,7 +2658,61 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         return a7r3_ptp_raw_is_ready()
             ? a7r3_tr(MSG_T7_216)
             : a7r3_tr(MSG_T7_217);
-    case STR_SYN_VID_EN_T:    return a7r3_tr(MSG_T7_218);
+    case STR_SYN_LAEA5_T:     return A7R3_TR("LAEA5增强", "LAEA5 AF+");
+    case STR_SYN_LAEA5_G:
+        return a7r3_laea5_is_ready()
+            ? A7R3_TR("LA-EA5螺丝刀A口镜头AF增强（开启后重装转接环生效）", "LA-EA5 screw-drive A-mount AF boost (re-mount adapter)")
+            : A7R3_TR("LAEA5 模块未初始化，当前不可用", "LAEA5 module unavailable");
+    case STR_SYN_PBIN_T:      return A7R3_TR("像素合并10MP", "Pixel Bin 10MP");
+    case STR_SYN_PBIN_G:
+        return a7r3_pixel_bin_is_ready()
+            ? A7R3_TR("2x2相位居中像素合并RAW（42MP→10.5MP，默认关）", "2x2 phase-centered pixel-binned RAW (42->10.5MP)")
+            : A7R3_TR("未匹配 MakeRawInfoArea 签名，当前不可用", "MakeRawInfoArea sig not matched");
+    case STR_SYN_VER_T:        return A7R3_TR("版本 " A7R3_EXT_VERSION, "Version " A7R3_EXT_VERSION);
+    case STR_SYN_VER_G:        return A7R3_TR("目标机身: " A7R3_EXT_TARGET " · 纯内存运行", "Target: " A7R3_EXT_TARGET " · Pure RAM");
+    case STR_SYN_VER_VER_T:    return A7R3_TR("版本：" A7R3_EXT_VERSION, "Version: " A7R3_EXT_VERSION);
+    case STR_SYN_VER_DATE_T:   return A7R3_TR("编译：" __DATE__ " " __TIME__, "Build: " __DATE__ " " __TIME__);
+    case STR_SYN_VER_AUTHOR_T: return A7R3_TR("作者：" A7R3_EXT_AUTHOR, "Author: " A7R3_EXT_AUTHOR);
+    case STR_SYN_VER_NOTE_T:   return A7R3_TR("说明：纯内存加载 · 断电即还原", "Pure RAM only · Lost on reboot");
+    case STR_SYN_FTP_MENU_T:   return A7R3_TR("后台FTP与Wi-Fi", "BG FTP & Wi-Fi");
+    case STR_SYN_FTP_MENU_G:   return A7R3_TR("查看Wi-Fi/IP/FTP状态并控制上传队列", "Wi-Fi/IP/FTP status, format filter & queue");
+    case STR_SYN_FTP_SYNC_T:   return A7R3_TR("后台FTP上传", "BG FTP Upload");
+    case STR_SYN_FTP_SYNC_G:
+        return a7r3_ftp_sync_is_ready()
+            ? A7R3_TR("2x128KB双缓冲边拍边传（开机水位线归零，仅传新拍）", "2x128KB double-buffer sync (new shots only on boot)")
+            : A7R3_TR("未找到 libInfraFsys，当前不可用", "libInfraFsys not found; unavailable");
+    case STR_SYN_FTP_SCAN_T:   return A7R3_TR("立即扫描FTP上传", "Scan & Upload Now");
+    case STR_SYN_FTP_SCAN_G:   return A7R3_TR("忽略水位线并重新扫描上传未传文件", "Rescan and upload files not in FTP.DON");
+    case STR_SYN_FTP_CLEAR_T:  return A7R3_TR("清空待传队列", "Clear Queue");
+    case STR_SYN_FTP_CLEAR_G:  return A7R3_TR("跳过当前待上传队列中的文件，仅上传后续新拍照片", "Skip currently queued files; upload new shots only");
+    case STR_SYN_FTP_SWIFI_T: {
+        static char buf[64];
+        const char *p = A7R3_TR("Wi-Fi: ", "Wi-Fi: ");
+        const char *s = a7r3_ftp_sync_wifi_status_str();
+        unsigned o = 0u;
+        while (*p && o + 1u < sizeof(buf)) buf[o++] = *p++;
+        while (*s && o + 1u < sizeof(buf)) buf[o++] = *s++;
+        buf[o] = '\0';
+        return buf;
+    }
+    case STR_SYN_FTP_SIP_T:    return a7r3_ftp_sync_local_ip_str();
+    case STR_SYN_FTP_SFTP_T: {
+        static char buf[80];
+        const char *p = A7R3_TR("FTP: ", "FTP: ");
+        const char *s = a7r3_ftp_sync_ftp_status_str();
+        unsigned o = 0u;
+        while (*p && o + 1u < sizeof(buf)) buf[o++] = *p++;
+        while (*s && o + 1u < sizeof(buf)) buf[o++] = *s++;
+        buf[o] = '\0';
+        return buf;
+    }
+    case STR_SYN_FTP_SCFG_T:   return a7r3_ftp_sync_cfg_summary_str();
+    case STR_SYN_FTP_MODE_T:   return A7R3_TR("上传格式", "Upload Format");
+    case STR_SYN_FTP_MODE_G:   return A7R3_TR("支持双卡分存RAW+JPEG自动扫描上传", "Supports dual-card split RAW+JPEG sync");
+    case STR_SYN_FTP_MODE_RAW: return A7R3_TR("仅RAW", "RAW Only");
+    case STR_SYN_FTP_MODE_RJ:  return "RAW+JPEG";
+    case STR_SYN_FTP_MODE_JPG: return A7R3_TR("仅JPEG", "JPEG Only");
+    case STR_SYN_VID_EN_T:     return a7r3_tr(MSG_T7_218);
     case STR_SYN_VID_EN_G:
         return a7r3_video_mod_is_ready()
             ? a7r3_tr(MSG_T7_219)
@@ -3119,6 +3312,18 @@ static int mgr_get_value_hook(void *mgr, int proc_id, int *out_val)
         case PROC_ID_EXT_PTP_RAW:
             *out_val = a7r3_ptp_raw_get_enabled() ? 0 : 1;
             return 1;
+        case PROC_ID_EXT_LAEA5:
+            *out_val = a7r3_laea5_get_enabled() ? 0 : 1;
+            return 1;
+        case PROC_ID_EXT_PIXEL_BIN:
+            *out_val = a7r3_pixel_bin_get_enabled() ? 0 : 1;
+            return 1;
+        case PROC_ID_EXT_FTP_SYNC:
+            *out_val = a7r3_ftp_sync_get_enabled() ? 0 : 1;
+            return 1;
+        case PROC_ID_EXT_FTP_MODE:
+            *out_val = a7r3_ftp_sync_get_mode();
+            return 1;
         case PROC_ID_EXT_DISPLAY_CAL:
             *out_val = a7r3_display_cal_get_preset();
             return 1;
@@ -3444,6 +3649,18 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
         case PROC_ID_EXT_PTP_RAW:
             a7r3_ptp_raw_set_enabled(val == 0 ? 1 : 0);
             break;
+        case PROC_ID_EXT_LAEA5:
+            a7r3_laea5_set_enabled(val == 0 ? 1 : 0);
+            break;
+        case PROC_ID_EXT_PIXEL_BIN:
+            a7r3_pixel_bin_set_enabled(val == 0 ? 1 : 0);
+            break;
+        case PROC_ID_EXT_FTP_SYNC:
+            a7r3_ftp_sync_set_enabled(val == 0 ? 1 : 0);
+            break;
+        case PROC_ID_EXT_FTP_MODE:
+            a7r3_ftp_sync_set_mode(val);
+            break;
         case PROC_ID_EXT_DISPLAY_CAL:
             a7r3_display_cal_set_preset(val);
             break;
@@ -3571,6 +3788,10 @@ static int mgr_is_grayout_hook(void *mgr, int proc_id)
         return 1;
     if (proc_id == PROC_ID_EXT_PTP_RAW && !a7r3_ptp_raw_is_ready())
         return 1;
+    if (proc_id == PROC_ID_EXT_LAEA5 && !a7r3_laea5_is_ready())
+        return 1;
+    if (proc_id == PROC_ID_EXT_PIXEL_BIN && !a7r3_pixel_bin_is_ready())
+        return 1;
     if (is_dcal_proc(proc_id) && !a7r3_display_cal_is_ready())
         return 1;
     if (proc_id == PROC_ID_EXT_PERF_FIX && !a7r3_perf_fix_is_ready())
@@ -3621,6 +3842,10 @@ static int mgr_is_grayout_val_hook(void *mgr, int proc_id, int val)
     if (proc_id == PROC_ID_EXT_REAR_LCD60 && !a7r3_rear_lcd60_is_ready())
         return 1;
     if (proc_id == PROC_ID_EXT_PTP_RAW && !a7r3_ptp_raw_is_ready())
+        return 1;
+    if (proc_id == PROC_ID_EXT_LAEA5 && !a7r3_laea5_is_ready())
+        return 1;
+    if (proc_id == PROC_ID_EXT_PIXEL_BIN && !a7r3_pixel_bin_is_ready())
         return 1;
     if (is_dcal_proc(proc_id) && !a7r3_display_cal_is_ready())
         return 1;
@@ -3741,6 +3966,12 @@ static int mgr_exec_hook(void *mgr, int proc_id)
             return 1;
         case PROC_ID_EXT_CFG_SAVE:
             a7r3_config_request_save_now();
+            return 1;
+        case PROC_ID_EXT_FTP_SCAN:
+            a7r3_ftp_sync_trigger_scan();
+            return 1;
+        case PROC_ID_EXT_FTP_CLEAR:
+            a7r3_ftp_sync_clear_queue();
             return 1;
         case PROC_ID_EXT_DCAL_SAVE_SD:
             a7r3_config_request_save_now();

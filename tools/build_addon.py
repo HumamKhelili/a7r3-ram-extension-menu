@@ -250,8 +250,14 @@ def main() -> int:
     ap.add_argument(
         "--out",
         type=Path,
-        default=BUILD_DIR / "demo_native_tab7_ram.so",
-        help="Output .so path (default: build/demo_native_tab7_ram.so)",
+        default=None,
+        help="Output .so path (default: build/demo_native_tab7_ram.so, or _en.so for --lang en)",
+    )
+    ap.add_argument(
+        "--lang",
+        choices=("zh", "en"),
+        default="zh",
+        help="UI language: zh (default) or en",
     )
     ap.add_argument(
         "--llvm-bin",
@@ -284,6 +290,8 @@ def main() -> int:
         help="Comma-separated feature IDs to enable (dependencies auto-resolved)",
     )
     args = ap.parse_args()
+    if args.out is None:
+        args.out = BUILD_DIR / "demo_native_tab7_ram.so"
 
     manifest = load_manifest()
     if args.list_features:
