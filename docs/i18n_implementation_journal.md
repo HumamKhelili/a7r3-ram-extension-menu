@@ -179,3 +179,40 @@ This run validates the pre-camera checks that are currently self-contained in th
 - **Validation boundary:** Compile-only. No full .so link, camera firmware symbol resolution, final ELF checks, camera runtime test or physical-camera validation. Phase 2 acceptance gates remain open.
 - **Runner warning:** Node.js 20 deprecation warning remains non-blocking and intentionally separate from this task.
 
+---
+
+## Entry 4 — Phase 2 Physical Camera Validation
+
+- **Date:** 2026-12-27
+- **Branch / validation context:** `docs/i18n-phase3-roadmap-v34`; physical test performed by the repository maintainer on a Sony ILCE-7RM3.
+- **Camera build:** `37113_08.2019110603` (identified by the deployment tool from `/version.txt`).
+- **Artifact:** custom `full_no_ptp_raw` build; 894,868 bytes; SHA-256 `CBEB880FEBFBD84D33C083B9C7360FE92AE383FCD09C3173F30B81B2971EC8F8`.
+- **Deployment command:** `python tools\\a7r3_addon_console.py deploy --so $so --no-lut`.
+- **Deployment result:** successful. The console reported a RAM/tmpfs-only deployment to `/tmp_bt` and RAM, with zero NAND Flash writes. It identified the camera as ILCE-7RM3, unloaded an existing instance with native-hook restoration flags reported, loaded `/tmp_bt/addon_ram_2.so` successfully via `dlopen`, and reported the extension running.
+- **Runtime checks:** the console reported the background worker, TextSprite UTF-8 hook, menu manager hook, Tab 7 menu installation, EV dial, dual-HUD, playback-focus, sound-effect, touch, frame-mask, LUT, 14-bit bulb, 4:3 and 5 GHz Wi-Fi feature readiness checks as successful. These are deployment-console status reports, not independent validation of every feature's full behavior.
+- **User-observed interactions:** radial menu operated; double exposure operated. The final JPEG preview appeared poor, but no saved-file inspection or controlled comparison has been performed.
+- **Localization observations:** initial Chinese glyphs appeared as rectangles despite the camera system language being English. The language selector was navigated without readable labels; after selecting the row whose value contained `/english`, the main menu changed to English immediately. Most radial-menu strings remained Chinese. Some English labels appear unnecessarily abbreviated (for example, `DISP Enh.`) and need wording/layout review.
+- **Unavailable features:** `USB RAW Out` and `AWB Enh.` appeared greyed out. Their gating conditions/reasons have not yet been established.
+- **Power behavior:** after switching the camera off for approximately one minute and powering it on again, the extension menu was still present. In a separate test, the battery was removed and reinserted; after that full power interruption, the extension menu was no longer present, as expected for a RAM-only deployment. The reason the menu remained available after the ordinary switch-off/on cycle has not been established. Neither observation overrides the deployment log's explicit report of zero NAND Flash writes.
+- **Evidence report:** [Phase 2 physical validation record](i18n_phase2_physical_validation_2026-12-27.md).
+
+### Verification status after physical testing
+
+- **Physical deployment:** PASS — exact custom `full_no_ptp_raw` artifact loaded on the identified ILCE-7RM3.
+- **Runtime menu / hooks:** PASS at the deployment-console status-check level.
+- **Main-menu language switch:** PASS — immediate visible change to English after selection.
+- **Radial menu interaction:** PASS — user-observed.
+- **Double exposure operation:** PASS — user-observed; output quality remains under investigation.
+- **Battery-removal behavior:** PASS for volatile-addon clearing — menu absent after battery removal/reinsertion. Normal camera operation after this test was not separately documented.
+- **Phase 2 acceptance:** **PARTIALLY PASSED; overall acceptance remains OPEN.**
+
+### Open issues and next gates
+
+1. Diagnose initial rectangle glyph rendering and verify glyph coverage on both LCD and EVF.
+2. Complete radial-menu translations and review English label wording/fit, including `DISP Enh.`.
+3. Establish why `USB RAW Out` and `AWB Enh.` are disabled under the tested camera/configuration.
+4. Inspect the saved full-resolution double-exposure JPEG; distinguish preview quality from output-file quality.
+5. Test language persistence and Reset All behavior separately.
+6. Investigate why the menu remained present after ordinary switch-off/on, without assuming persistent storage.
+7. Complete the remaining Phase 2 acceptance matrix using the exact documented artifact and firmware environment.
+
