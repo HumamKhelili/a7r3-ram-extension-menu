@@ -62,3 +62,9 @@ For each object, the workflow retains:
 The helper writes `build/ci_obj_diag/SUMMARY.md` and appends the same concise table to the GitHub Actions job summary. It reports all named undefined symbols and highlights a diagnostic watchlist (`__aeabi_*`, `__gnu_*`, `__atomic_*`, `__stack_chk_*`, and common memory/formatting routines). Undefined symbols are **not** a failure condition for individual translation units because cross-object project references and camera/runtime APIs are expected before final linking. A source compilation failure remains a hard CI failure.
 
 This additional step is still compile-only. It does not prove cross-file linking, firmware runtime symbol availability, final shared-library ELF invariants, camera runtime behavior, or physical-camera validation. The existing single-object i18n zero-UND / 4-byte-BSS check remains unchanged.
+
+## Output directory path handling
+
+`tools/ci_compile_modules.py --out-dir` accepts either an absolute path or a relative path. Relative paths are interpreted from the process working directory. The CLI now expands and resolves the path once, then passes the same absolute path to both object-diagnostics generation and `SUMMARY.md` writing. This prevents `Path.relative_to(ROOT)` from failing when object paths were created from a relative output directory.
+
+A unit regression test covers the CLI handoff of the normalized path to both stages. This test does not compile ARM objects; the normal 17-case compiler matrix remains a separate compile-only validation.
