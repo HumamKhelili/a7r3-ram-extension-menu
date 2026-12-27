@@ -45,6 +45,11 @@ These are deployment-console reports. They do not independently prove every feat
 - **USB RAW Out:** displayed greyed out; reason not yet established.
 - **AWB Enh.:** also displayed greyed out; reason not yet established.
 
+**Radial-menu clarification:** The radial-menu interaction was
+physically exercised during Phase 2. The remaining Chinese bitmap
+labels and their English localization are Phase 3 work and do not,
+by themselves, block Phase 2 acceptance.
+
 ### Power-off/on and battery-removal observations
 
 Two separate tests were performed:

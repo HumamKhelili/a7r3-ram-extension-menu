@@ -216,3 +216,8 @@ This run validates the pre-camera checks that are currently self-contained in th
 6. Investigate why the menu remained present after ordinary switch-off/on, without assuming persistent storage.
 7. Complete the remaining Phase 2 acceptance matrix using the exact documented artifact and firmware environment.
 
+- **Phase 3 follow-up:** Translate the remaining radial-menu bitmap
+   labels and review their wording and geometry. Radial-menu interaction
+   was physically exercised during Phase 2; the remaining Chinese
+   strings belong to Phase 3 and do not independently block Phase 2
+   acceptance.

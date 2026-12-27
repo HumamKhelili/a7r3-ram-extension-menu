@@ -4,7 +4,11 @@
 **Target firmware:** v3.10 / CX62001_CN2 / ARMv7-A  
 **Roadmap branch:** docs/i18n-phase3-roadmap-v34  
 **Starting implementation checkpoint:** feat/i18n-runtime-v34 at c5b2e5267ab9394456590e1b708c5375fc96be91  
-**Status:** Design reviewed; implementation not started. Phase 2 acceptance gates remain open.
+**Status:** Design and source audit reviewed; shared Latin atlas/renderer
+and English localization migration of the five custom OSD module families
+not started. The existing OSD modules, Chinese bitmap assets and
+module-specific font generators predate Phase 3. Phase 2 is implemented
+and partially validated, but its overall acceptance remains open.
 
 ## 1. Purpose and entry criteria
 
@@ -12,9 +16,19 @@ Phase 3 completes the Chinese/English localization of the five custom OSD module
 
 This is a design and execution roadmap, not evidence that Phase 3 code exists or has been tested.
 
-**Phase 2 must be accepted before Phase 3 production-code work begins.** The Phase 2 source migration is committed, but its generator tests, host tests, four profile builds, ARMv7 linked output checks and physical-camera checks remain pending. If Phase 2 validation exposes a defect, fix and validate that first. Do not mix Phase 2 repairs into the Phase 3 implementation branch.
+Phase 2 source migration is implemented. Its recorded validation now
+includes pre-camera CI, host i18n tests, ARMv7 translation-unit
+compilation diagnostics, four custom-profile build artifacts and ELF
+audits, plus partial physical-camera validation.
 
-The planned implementation branch is feat/i18n-osd-panels-v34. Create it from the final accepted Phase 2 commit, not automatically from this documentation-only branch if Phase 2 has needed repairs.
+Phase 2 acceptance remains open. Outstanding checks include LCD/EVF
+glyph coverage, initial Chinese glyph rendering, language persistence,
+Reset All behavior and the remaining acceptance criteria documented in
+the Phase 2 build audit and physical validation record.
+
+The audited full_no_ptp_raw and photo_no_ptp_raw artifacts are custom
+feature configurations, not substitutes for the official full and
+photo profiles, which still require the private PTP RAW ABI header.
 
 ## 2. Source audit findings that refine the earlier plan
 
@@ -164,7 +178,16 @@ The language setter is shared with Phase 2. Review each module's open/render pat
 
 ### Step 0 — Phase 2 acceptance
 
-Run all Phase 2 pre-camera checks, then the full four-profile builds and camera checks when the required firmware libraries and camera are available. Record the exact accepted Phase 2 commit and binary measurements. No Phase 3 code migration before this gate.
+Reconcile the existing Phase 2 build audit and physical validation
+record before repeating tests. Confirm the exact accepted source
+commit, artifact hashes, ELF measurements and outstanding acceptance
+gates.
+
+The four available custom-profile artifacts have already been audited.
+Do not describe them as successful official full/photo profile builds.
+Resolve the private PTP RAW ABI dependency if those official profiles
+are required. Complete the remaining physical-camera acceptance checks
+before beginning Phase 3 production-code migration.
 
 ### Step 1 — Font decision and text inventory
 
