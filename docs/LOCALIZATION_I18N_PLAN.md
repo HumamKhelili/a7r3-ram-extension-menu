@@ -253,7 +253,13 @@ validation.
 
 ### Phase 2 — Native TextSprite localization
 
-The source migration is implemented and partially validated.
+The source migration is implemented and was accepted by the maintainer
+on 2026-12-27.
+
+The maintainer's acceptance was based on the successful intended build,
+smooth physical deployment of the custom `full_no_ptp_raw` artifact to
+the ILCE-7RM3, the expected language switch and correct extension-menu
+rendering.
 
 Four custom-profile artifacts have been built and audited:
 `full_no_ptp_raw`, `photo_no_ptp_raw`, `video` and `lite`.
@@ -262,15 +268,22 @@ The first two are custom feature configurations, not official
 `full` and `photo` profile builds. Those official profiles still
 depend on the private PTP RAW ABI header.
 
-Physical-camera validation has been performed on an ILCE-7RM3
-running firmware build `37113_08.2019110603`. Battery removal
-cleared the RAM extension as expected. Ordinary power-off/on
-behavior must not be interpreted as proof of persistent installation.
+Physical-camera validation was performed on an ILCE-7RM3 running
+firmware build `37113_08.2019110603`. Battery removal cleared the
+RAM-resident extension. The ordinary power-off/on observation must
+not be interpreted as proof of persistent installation.
 
-Phase 2 acceptance remains OPEN. Outstanding acceptance checks
-include LCD/EVF glyph coverage, the initial Chinese glyph-rendering
-issue, language persistence, Reset All behavior and the remaining
-documented acceptance criteria.
+**Acceptance boundary:** The maintainer's decision does not establish
+that every originally identified validation item passed. LCD/EVF glyph
+coverage, the initial Chinese glyph-rendering issue, language
+persistence, Reset All behavior and other observations remain
+limitations or follow-up work. The double-exposure output quality and
+the reason for disabled `USB RAW Out` / `AWB Enh.` also remain
+unresolved. These items must not be represented as independently
+validated.
+
+Remaining Chinese bitmap labels and localization/layout polish,
+including radial-menu labels, are assigned to Phase 3.
 
 See:
 - [Phase 2 build audit](I18N_PHASE2_BUILD_AUDIT_2026-12-27.md)

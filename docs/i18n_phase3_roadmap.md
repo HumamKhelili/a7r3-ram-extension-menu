@@ -4,28 +4,29 @@
 **Target firmware:** v3.10 / CX62001_CN2 / ARMv7-A  
 **Roadmap branch:** docs/i18n-phase3-roadmap-v34  
 **Starting implementation checkpoint:** feat/i18n-runtime-v34 at c5b2e5267ab9394456590e1b708c5375fc96be91  
-**Status:** Design and source audit reviewed; shared Latin atlas/renderer
-and English localization migration of the five custom OSD module families
-not started. The existing OSD modules, Chinese bitmap assets and
-module-specific font generators predate Phase 3. Phase 2 is implemented
-and partially validated, but its overall acceptance remains open.
-
+**Status:** Phase 2 was accepted by the maintainer on 2026-12-27.
+The shared Latin atlas/renderer and English localization migration
+of the five custom OSD module families have not started. The existing
+OSD modules, Chinese bitmap assets and module-specific font generators
+predate Phase 3.
 ## 1. Purpose and entry criteria
 
 Phase 3 completes the Chinese/English localization of the five custom OSD module families that still use CJK bitmap labels. It adds a shared Latin text renderer and atlas while preserving the current Chinese bitmap rendering path.
 
 This is a design and execution roadmap, not evidence that Phase 3 code exists or has been tested.
 
-Phase 2 source migration is implemented. Its recorded validation now
-includes pre-camera CI, host i18n tests, ARMv7 translation-unit
-compilation diagnostics, four custom-profile build artifacts and ELF
-audits, plus partial physical-camera validation.
+Phase 2 source migration is implemented and was accepted by the
+maintainer on 2026-12-27. Its recorded evidence includes pre-camera
+CI, host i18n tests, ARMv7 translation-unit compilation diagnostics,
+four custom-profile build artifacts and ELF audits, plus physical-camera
+validation of the custom `full_no_ptp_raw` artifact.
 
-Phase 2 acceptance remains open. Outstanding checks include LCD/EVF
-glyph coverage, initial Chinese glyph rendering, language persistence,
-Reset All behavior and the remaining acceptance criteria documented in
-the Phase 2 build audit and physical validation record.
-
+The acceptance decision was based on the successful intended build,
+smooth physical deployment, expected language switch and correct
+extension-menu rendering. It does not mean every originally identified
+LCD/EVF, persistence, Reset All or other follow-up check was independently
+completed. Those limitations remain documented and must not be presented
+as completed tests.
 The audited full_no_ptp_raw and photo_no_ptp_raw artifacts are custom
 feature configurations, not substitutes for the official full and
 photo profiles, which still require the private PTP RAW ABI header.
@@ -176,18 +177,22 @@ The language setter is shared with Phase 2. Review each module's open/render pat
 
 ## 6. Implementation sequence
 
-### Step 0 — Phase 2 acceptance
+### Step 0 — Phase 2 acceptance handoff (completed)
 
-Reconcile the existing Phase 2 build audit and physical validation
-record before repeating tests. Confirm the exact accepted source
-commit, artifact hashes, ELF measurements and outstanding acceptance
-gates.
+The maintainer accepted Phase 2 on 2026-12-27. The decision and its evidence are recorded in the implementation
+journal and CURRENT_HANDOFF.md. The original physical validation
+record remains a historical record of the tests and observations.
 
-The four available custom-profile artifacts have already been audited.
-Do not describe them as successful official full/photo profile builds.
-Resolve the private PTP RAW ABI dependency if those official profiles
-are required. Complete the remaining physical-camera acceptance checks
-before beginning Phase 3 production-code migration.
+The accepted physical deployment used the custom `full_no_ptp_raw`
+artifact on the identified ILCE-7RM3. Do not describe this artifact,
+or `photo_no_ptp_raw`, as an official `full` or `photo` profile build.
+Those official profiles still require the private PTP RAW ABI header.
+
+The original validation record contains additional open observations.
+Preserve them as limitations and follow-up work; they do not reverse
+the maintainer's Phase 2 acceptance decision. Do not claim that
+unperformed LCD/EVF, language-persistence, Reset All or other checks
+passed.
 
 ### Step 1 — Font decision and text inventory
 

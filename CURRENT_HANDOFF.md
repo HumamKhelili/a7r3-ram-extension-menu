@@ -9,19 +9,11 @@
 
 Branch: `docs/i18n-phase3-roadmap-v34`
 
-Last verified commit:
-`377aa1f2308bf06198953e1c9061ca38997e07eb`
+Last pushed baseline commit:
+`f8b0a7f`
 
-Three tracked documentation files are modified:
-
-- docs/i18n_implementation_journal.md
-- docs/i18n_phase2_physical_validation_2026-12-27.md
-- docs/i18n_phase3_roadmap.md
-
-Two new documents are untracked:
-
-- CURRENT_HANDOFF.md
-- docs/LOCALIZATION_I18N_PLAN.md
+This documentation update is based on that commit. Four documentation
+files are being modified. No commit has been created for this update yet.
 
 The authoritative Phase 2 build audit is:
 `docs/I18N_PHASE2_BUILD_AUDIT_2026-12-27.md`
@@ -31,16 +23,16 @@ The authoritative physical validation record is:
 
 The two older audit drafts were superseded and removed.
 
-The five documentation files listed above are staged. No commit has been created yet.
-
 ## Phase Status
 
 - Phase 0: baseline and source classification recorded.
 - Phase 1: runtime i18n engine and catalogs implemented;
   recorded CI and ARMv7 object checks passed.
-- Phase 2: native TextSprite localization implemented;
-  four custom-profile artifacts audited and physical validation
-  partially completed. Overall acceptance remains OPEN.
+- Phase 2: native TextSprite localization implemented and
+  ACCEPTED by the maintainer on 2026-12-27. The build, physical
+  deployment, language switch and menu rendering met the project's
+  acceptance objective. Remaining localization polish is deferred
+  to Phase 3.
 - Phase 3: design and source audit completed. Shared Latin atlas,
   renderer and English migration of custom OSD modules not implemented.
 - Phase 4: deferred.
@@ -57,6 +49,27 @@ ILCE-7RM3 firmware build 37113_08.2019110603.
 Battery removal cleared the RAM extension. The ordinary power-off/on
 observation must not be interpreted as proof of persistent installation.
 
+## Phase 2 Maintainer Acceptance — 2026-12-27
+
+**Decision: ACCEPTED.**
+
+The maintainer accepts Phase 2 based on the following demonstrated
+results:
+
+- The intended build completed successfully.
+- The custom `full_no_ptp_raw` artifact deployed smoothly to the
+  physical ILCE-7RM3.
+- The language switch worked as expected.
+- The extension menus rendered correctly.
+- Battery removal cleared the RAM-resident extension as expected.
+
+Remaining Chinese bitmap strings, rendering polish and abbreviated
+English labels are non-blocking follow-up work assigned to Phase 3.
+
+This acceptance does not reclassify custom `full_no_ptp_raw` or
+`photo_no_ptp_raw` artifacts as official `full` or `photo` builds.
+It also does not claim that every LCD/EVF edge case or every
+persistence/reset scenario was independently tested.
 ## Phase 3 Technical Direction
 
 Implement one shared packed-alpha Latin renderer and atlas.
@@ -79,11 +92,12 @@ established before implementation.
 
 ## Immediate Next Steps
 
-1. Reconcile Phase 2 and Phase 3 documentation.
-2. Preserve and review LOCALIZATION_I18N_PLAN.md.
-3. Verify the final documentation diff.
-4. Commit documentation-only changes.
-5. Begin Phase 3 only after the remaining Phase 2 acceptance decision.
+1. Review the Phase 2 acceptance documentation changes.
+2. Commit and push the documentation update.
+3. Merge the reviewed documentation branch into main.
+4. Begin Phase 3 with the font decision and text inventory.
+5. Prototype and host-test the shared packed-alpha Latin renderer
+   before migrating individual OSD modules.
 
 ## Safety and Validation Boundaries
 

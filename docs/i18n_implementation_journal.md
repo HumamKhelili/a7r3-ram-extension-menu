@@ -221,3 +221,34 @@ This run validates the pre-camera checks that are currently self-contained in th
    was physically exercised during Phase 2; the remaining Chinese
    strings belong to Phase 3 and do not independently block Phase 2
    acceptance.
+---
+
+## Entry 5 — Phase 2 Maintainer Acceptance
+
+- **Date:** 2026-12-27.
+- **Decision:** Phase 2 accepted by the repository maintainer.
+- **Basis:** The intended build completed successfully; the custom
+  `full_no_ptp_raw` artifact deployed smoothly to the physical
+  ILCE-7RM3; the language switch worked as expected; and the extension
+  menus rendered correctly.
+- **Power/removal evidence:** Battery removal and reinsertion cleared
+  the RAM-resident extension as expected. The ordinary power-off/on
+  observation remains unexplained and is not evidence of persistent
+  installation.
+- **Artifact classification:** The tested `full_no_ptp_raw` artifact
+  remains a custom feature configuration, not an official `full`
+  profile build. The same distinction applies to `photo_no_ptp_raw`
+  versus the official `photo` profile.
+- **Remaining limitations:** The original physical-validation entry
+  remains unchanged. LCD/EVF glyph coverage, initial Chinese glyph
+  rendering, language persistence, Reset All behavior, disabled
+  `USB RAW Out` / `AWB Enh.`, double-exposure output quality and the
+  ordinary power-cycle observation were not all independently resolved.
+- **Phase 3 follow-up:** Remaining Chinese bitmap strings, radial-menu
+  wording and layout polish move into Phase 3. The shared Latin
+  renderer and atlas have not yet been implemented.
+- **Historical-record clarification:** Earlier entries describing
+  Phase 2 acceptance as OPEN record the status at the time they were
+  written. This maintainer decision supersedes those interim status
+  statements; it does not rewrite the historical test results.
+- **Production changes:** None in this documentation update.
