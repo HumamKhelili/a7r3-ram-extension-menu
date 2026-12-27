@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
-**Branch:** ddocs/phase2-acceptance-phase3-handoff
+**Branch:** docs/phase2-acceptance-phase3-handoff
 **Last verified commit:** a2f32b4
 
 ## Current Git State
@@ -77,6 +77,7 @@ This acceptance does not reclassify custom `full_no_ptp_raw` or
 `photo_no_ptp_raw` artifacts as official `full` or `photo` builds.
 It also does not claim that every LCD/EVF edge case or every
 persistence/reset scenario was independently tested.
+
 ## Phase 3 Technical Direction
 
 Implement one shared packed-alpha Latin renderer and atlas.
