@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -69,6 +70,25 @@ class CiCompileModulePlanTests(unittest.TestCase):
         self.assertTrue(ci_compile_modules._watchlisted("__aeabi_uidiv"))
         self.assertTrue(ci_compile_modules._watchlisted("__atomic_load_4"))
         self.assertFalse(ci_compile_modules._watchlisted("a7r3_config_get"))
+
+    def test_main_resolves_relative_output_dir_for_both_pipeline_stages(self) -> None:
+        relative_output = Path("build") / "relative_ci_obj_diag"
+        expected_output = relative_output.resolve()
+        argv = ["ci_compile_modules.py", "--out-dir", str(relative_output)]
+
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.object(
+                ci_compile_modules, "_tool", side_effect=["llvm-readelf", "llvm-size"]
+            ),
+            mock.patch.object(ci_compile_modules, "run_diagnostics", return_value=[]) as run,
+            mock.patch.object(ci_compile_modules, "write_summary", return_value="summary") as summary,
+        ):
+            self.assertEqual(0, ci_compile_modules.main())
+
+        self.assertEqual(expected_output, run.call_args.args[0])
+        self.assertEqual(expected_output, summary.call_args.args[1])
+
 
 if __name__ == "__main__":
     unittest.main()

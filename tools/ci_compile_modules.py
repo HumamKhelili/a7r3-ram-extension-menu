@@ -230,8 +230,9 @@ def main() -> int:
     try:
         readelf = _tool("llvm-readelf", args.llvm_bin)
         llvm_size = _tool("llvm-size", args.llvm_bin)
-        results = run_diagnostics(args.out_dir, args.compiler, readelf, llvm_size)
-        summary = write_summary(results, args.out_dir)
+        output_dir = args.out_dir.expanduser().resolve()
+        results = run_diagnostics(output_dir, args.compiler, readelf, llvm_size)
+        summary = write_summary(results, output_dir)
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
