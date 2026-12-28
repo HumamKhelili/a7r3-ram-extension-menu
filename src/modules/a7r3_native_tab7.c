@@ -135,6 +135,8 @@
 #define PROC_ID_EXT_DCAL_SHORTCUT    0x7f3a
 #define PROC_ID_EXT_DCAL_SIDE        0x7f3b
 #define PROC_ID_EXT_DCAL_S1_EXIT     0x7f3c
+#define PROC_ID_EXT_DCAL_OPEN_TONE   0x7f58
+#define PROC_ID_EXT_DCAL_OPEN_BASIC  0x7f5b
 #define PROC_ID_EXT_STAPLE           0x7f3d
 #define PROC_ID_EXT_CFG_AUTOSAVE     0x7f3e
 #define PROC_ID_EXT_CFG_SAVE         0x7f3f
@@ -397,6 +399,10 @@
 #define STR_SYN_RADIAL_SHORTCUT_G 0x7f0104e1u
 #define STR_SYN_LIRO_MENU_T       0x7f010540u
 #define STR_SYN_LIRO_MENU_G       0x7f010541u
+#define STR_SYN_DCAL_OPEN_TONE_T  0x7f010560u
+#define STR_SYN_DCAL_OPEN_TONE_G  0x7f010561u
+#define STR_SYN_DCAL_OPEN_BASIC_T 0x7f010566u
+#define STR_SYN_DCAL_OPEN_BASIC_G 0x7f010567u
 
 /* Exact 40-byte A7R3 CmnViewSettingNode layout */
 struct cmn_setting_prop_rec {
@@ -666,6 +672,8 @@ DECL_EXEC_ITEM  (g_dcal_reset,  STR_SYN_DCAL_RESET_T,  STR_SYN_DCAL_RESET_G,  PR
 DECL_TOGGLE_ITEM(g_dcal_key,    STR_SYN_DCAL_KEY_T,    STR_SYN_DCAL_KEY_G,    PROC_ID_EXT_DCAL_SHORTCUT)
 DECL_TOGGLE_ITEM(g_dcal_side,   STR_SYN_DCAL_SIDE_T,   STR_SYN_DCAL_SIDE_G,   PROC_ID_EXT_DCAL_SIDE)
 DECL_TOGGLE_ITEM(g_dcal_s1,     STR_SYN_DCAL_S1_T,     STR_SYN_DCAL_S1_G,     PROC_ID_EXT_DCAL_S1_EXIT)
+DECL_EXEC_ITEM  (g_dcal_open_tone,  STR_SYN_DCAL_OPEN_TONE_T,  STR_SYN_DCAL_OPEN_TONE_G,  PROC_ID_EXT_DCAL_OPEN_TONE)
+DECL_EXEC_ITEM  (g_dcal_open_basic, STR_SYN_DCAL_OPEN_BASIC_T, STR_SYN_DCAL_OPEN_BASIC_G, PROC_ID_EXT_DCAL_OPEN_BASIC)
 DECL_TOGGLE_ITEM(g_p3_perf,     STR_SYN_PERF_T,        STR_SYN_PERF_G,        PROC_ID_EXT_PERF_FIX)
 DECL_EXEC_ITEM  (g_p4_lut_open, STR_SYN_LUTVIEW_OPEN_T,STR_SYN_LUTVIEW_OPEN_G,PROC_ID_EXT_LUT_LIVE_PICK)
 DECL_TOGGLE_ITEM(g_p4_lut_key,  STR_SYN_LUTVIEW_KEY_T, STR_SYN_LUTVIEW_KEY_G, PROC_ID_EXT_LUT_SHORTCUT)
@@ -877,16 +885,17 @@ static struct cmn_setting_props g_vid_chroma_opt_props[A7R3_VID_CHROMA_OPT_COUNT
 static struct cmn_setting_node g_vid_chroma_opt_nodes[A7R3_VID_CHROMA_OPT_COUNT];
 static void *g_vid_chroma_ptrs[A7R3_VID_CHROMA_OPT_COUNT];
 
-/* DisplayCal preset options (0..5) and 7 manual slider options (0..20 -> -10..+10) */
+/* DisplayCal preset options (0..5) and 7 coarse basic slider options (0..20 -> -30..+30 step 3) */
+#define DCAL_NATIVE_PARAMS 7
 static struct cmn_setting_prop_rec g_dcal_opt_recs[A7R3_DCAL_PRESET_COUNT][8];
 static struct cmn_setting_props g_dcal_opt_props[A7R3_DCAL_PRESET_COUNT];
 static struct cmn_setting_node g_dcal_opt_nodes[A7R3_DCAL_PRESET_COUNT];
 static void *g_dcal_opt_ptrs[A7R3_DCAL_PRESET_COUNT];
 
-static struct cmn_setting_prop_rec g_dcal_lvl_opt_recs[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS][8];
-static struct cmn_setting_props g_dcal_lvl_opt_props[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
-static struct cmn_setting_node g_dcal_lvl_opt_nodes[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
-static void *g_dcal_lvl_opt_ptrs[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
+static struct cmn_setting_prop_rec g_dcal_lvl_opt_recs[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS][8];
+static struct cmn_setting_props g_dcal_lvl_opt_props[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
+static struct cmn_setting_node g_dcal_lvl_opt_nodes[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
+static void *g_dcal_lvl_opt_ptrs[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
 
 /* Live-view LUT & DisplayCal shortcut options (0..6) and sidebar position (0..1) */
 static struct cmn_setting_prop_rec g_lutview_key_recs[A7R3_LUTVIEW_SHORTCUT_COUNT][8];
@@ -1138,9 +1147,13 @@ static void *g_sub_dcal_p3_ptrs[5] = {
     &g_sub_dcal_p3_nodes[0], &g_sub_dcal_p3_nodes[1], &g_sub_dcal_p3_nodes[2],
     &g_sub_dcal_p3_nodes[3], &g_sub_dcal_p3_nodes[4]
 };
-static struct cmn_setting_node g_sub_dcal_pages[3];
-static void *g_sub_dcal_page_ptrs[3] = {
-    &g_sub_dcal_pages[0], &g_sub_dcal_pages[1], &g_sub_dcal_pages[2]
+static struct cmn_setting_node g_sub_dcal_p4_nodes[2];
+static void *g_sub_dcal_p4_ptrs[2] = {
+    &g_sub_dcal_p4_nodes[0], &g_sub_dcal_p4_nodes[1]
+};
+static struct cmn_setting_node g_sub_dcal_pages[4];
+static void *g_sub_dcal_page_ptrs[4] = {
+    &g_sub_dcal_pages[0], &g_sub_dcal_pages[1], &g_sub_dcal_pages[2], &g_sub_dcal_pages[3]
 };
 
 #define NODE_LUT_SEL   (&g_sub_lut_p1_nodes[0])
@@ -1329,12 +1342,12 @@ static void build_native_tree_nodes(unsigned node_vptr)
                        g_dcal_opt_nodes, g_dcal_opt_ptrs,
                        A7R3_DCAL_PRESET_COUNT, STR_SYN_DCAL_OPT_BASE, STR_SYN_DCAL_G);
     {
-        static const unsigned dcal_guides[A7R3_DCAL_PARAM_COUNT] = {
+        static const unsigned dcal_guides[DCAL_NATIVE_PARAMS] = {
             STR_SYN_DCAL_TEMP_G,  STR_SYN_DCAL_TINT_G, STR_SYN_DCAL_SAT_G,
             STR_SYN_DCAL_HUE_G,   STR_SYN_DCAL_RGAIN_G, STR_SYN_DCAL_GGAIN_G,
             STR_SYN_DCAL_BGAIN_G
         };
-        for (i = 0u; i < (unsigned)A7R3_DCAL_PARAM_COUNT; i++) {
+        for (i = 0u; i < (unsigned)DCAL_NATIVE_PARAMS; i++) {
             init_seq_opt_table(node_vptr,
                                g_dcal_lvl_opt_recs[i], g_dcal_lvl_opt_props[i],
                                g_dcal_lvl_opt_nodes[i], g_dcal_lvl_opt_ptrs[i],
@@ -1405,7 +1418,7 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_p3_nodes[1], node_vptr, g_sub_sfx_page_ptrs,  1, &g_sub_sfx_root_props);
     zero_node(&g_p3_nodes[2], node_vptr, g_sub_fb_page_ptrs,   2, &g_sub_fb_root_props);
     zero_node(&g_p3_nodes[3], node_vptr, g_sub_vid_page_ptrs,  2, &g_sub_vid_root_props);
-    zero_node(&g_p3_nodes[4], node_vptr, g_sub_dcal_page_ptrs, 3, &g_sub_dcal_root_props);
+    zero_node(&g_p3_nodes[4], node_vptr, g_sub_dcal_page_ptrs, 4, &g_sub_dcal_root_props);
     zero_node(&g_p3_nodes[5], node_vptr, g_staple_opt_ptrs,    2, &g_p4_staple_props);
 
     /* Page 4: Live-View Scopes, SD config persistence & Reset all */
@@ -1517,6 +1530,10 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_sub_dcal_p3_nodes[3], node_vptr, NULL,                                       0,                      &g_dcal_save_props);
     zero_node(&g_sub_dcal_p3_nodes[4], node_vptr, NULL,                                       0,                      &g_dcal_reset_props);
     zero_node(&g_sub_dcal_pages[2], node_vptr, g_sub_dcal_p3_ptrs, 5, &g_subpage_props);
+
+    zero_node(&g_sub_dcal_p4_nodes[0], node_vptr, NULL, 0, &g_dcal_open_tone_props);
+    zero_node(&g_sub_dcal_p4_nodes[1], node_vptr, NULL, 0, &g_dcal_open_basic_props);
+    zero_node(&g_sub_dcal_pages[3], node_vptr, g_sub_dcal_p4_ptrs, 2, &g_subpage_props);
 
     zero_node(&g_page_nodes[0], node_vptr, g_p1_ptrs, 6, &g_page1_props);
     zero_node(&g_page_nodes[1], node_vptr, g_p2_ptrs, 6, &g_page2_props);
@@ -1666,9 +1683,9 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         "原厂默认", "轻度去绿", "暖白偏移", "冷白偏移", "轻度增艳", "手动自定义"
     };
     static const char *const dcal_lvl_labels[A7R3_DCAL_SLIDER_STEPS] = {
-        "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1",
+        "-30", "-27", "-24", "-21", "-18", "-15", "-12", "-9", "-6", "-3",
         "0",
-        "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10"
+        "+3", "+6", "+9", "+12", "+15", "+18", "+21", "+24", "+27", "+30"
     };
     static const char *const lutview_key_labels[A7R3_LUTVIEW_SHORTCUT_COUNT] = {
         "关闭", "长按 Fn", "长按 MENU", "长按 C1", "长按 C2", "长按 C3", "长按 C4"
@@ -1984,7 +2001,7 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     case STR_SYN_DCAL_SUB_T:  return "机背屏幕校色";
     case STR_SYN_DCAL_SUB_G:
         return a7r3_display_cal_is_ready()
-            ? "进入二级菜单调整预设、色温/色调/RGB 手动校色、实时浮窗与 SD 卡保存"
+            ? "进入二级菜单调整基础校色、伽马/层次、实时浮窗与 SD 卡保存"
             : "无法映射 VPH 屏幕校色寄存器，当前不可用";
     case STR_SYN_DCAL_T:      return "校色预设方案";
     case STR_SYN_DCAL_G:
@@ -1994,22 +2011,32 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     case STR_SYN_DCAL_LIVE_T: return "打开实时校色浮窗";
     case STR_SYN_DCAL_LIVE_G:
         return a7r3_display_cal_is_ready()
-            ? "返回画面并打开 1/4 屏侧边校色浮窗（Fn 一键对比原厂，OK 确认，MENU 取消）"
+            ? "返回画面并打开 1/4 屏侧边校色浮窗（UP 到顶行左右切页；Fn 对比原厂，OK 确认，MENU 取消）"
             : "无法映射 VPH 屏幕校色寄存器，当前不可用";
     case STR_SYN_DCAL_TEMP_T:  return "色温 (冷-暖)";
-    case STR_SYN_DCAL_TEMP_G:  return "调节机背屏白点冷暖偏移 (-10 偏冷蓝 至 +10 偏暖黄)";
+    case STR_SYN_DCAL_TEMP_G:  return "调节机背屏白点冷暖偏移 (-30 偏冷蓝 至 +30 偏暖黄)";
     case STR_SYN_DCAL_TINT_T:  return "色调 (绿-品红)";
-    case STR_SYN_DCAL_TINT_G:  return "校正机背屏偏绿/偏品红 (-10 偏绿 至 +10 偏品红)";
+    case STR_SYN_DCAL_TINT_G:  return "校正机背屏偏绿/偏品红 (-30 偏绿 至 +30 偏品红)";
     case STR_SYN_DCAL_SAT_T:   return "屏幕饱和度";
-    case STR_SYN_DCAL_SAT_G:   return "调节机背屏色彩鲜艳度 (-10 降低 至 +10 增强，不影响灰阶)";
+    case STR_SYN_DCAL_SAT_G:   return "调节机背屏整体色彩鲜艳度 (-30 降低 至 +30 增强，不影响灰阶)";
     case STR_SYN_DCAL_HUE_T:   return "屏幕色相";
-    case STR_SYN_DCAL_HUE_G:   return "整体旋转色彩角度微调肤色 (-10 至 +10)";
+    case STR_SYN_DCAL_HUE_G:   return "整体旋转色彩角度 (-30° 至 +30°)";
     case STR_SYN_DCAL_RGAIN_T: return "红通道增益 (R)";
-    case STR_SYN_DCAL_RGAIN_G: return "独立微调红色通道增益 (-10 至 +10)";
+    case STR_SYN_DCAL_RGAIN_G: return "独立微调红色通道增益 (-30 至 +30)";
     case STR_SYN_DCAL_GGAIN_T: return "绿通道增益 (G)";
-    case STR_SYN_DCAL_GGAIN_G: return "独立微调绿色通道增益 (-10 至 +10)";
+    case STR_SYN_DCAL_GGAIN_G: return "独立微调绿色通道增益 (-30 至 +30)";
     case STR_SYN_DCAL_BGAIN_T: return "蓝通道增益 (B)";
-    case STR_SYN_DCAL_BGAIN_G: return "独立微调蓝色通道增益 (-10 至 +10)";
+    case STR_SYN_DCAL_BGAIN_G: return "独立微调蓝色通道增益 (-30 至 +30)";
+    case STR_SYN_DCAL_OPEN_TONE_T: return "打开浮窗: 伽马/层次";
+    case STR_SYN_DCAL_OPEN_TONE_G:
+        return a7r3_display_cal_is_ready()
+            ? "打开浮窗并直接定位到第 2 页：伽马/对比度/亮度/黑位/白位/RGB 分通道伽马（±30，步进 1，VPH 3×33 LUT）"
+            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
+    case STR_SYN_DCAL_OPEN_BASIC_T: return "打开浮窗: 基础校色页";
+    case STR_SYN_DCAL_OPEN_BASIC_G:
+        return a7r3_display_cal_is_ready()
+            ? "打开浮窗并定位到第 1 页：色温/色调/饱和度/色相/RGB 增益（±30，步进 1）"
+            : "无法映射 VPH 屏幕校色寄存器，当前不可用";
     case STR_SYN_DCAL_SAVE_T:  return "保存到 SD 卡";
     case STR_SYN_DCAL_SAVE_G:  return "将拓展菜单与屏幕校色参数写入 SD 卡 A7R3EXT\\CONFIG.CFG，下次启动自动加载";
     case STR_SYN_DCAL_RESET_T: return "重置屏幕校色";
@@ -2469,7 +2496,12 @@ static int mgr_get_value_hook(void *mgr, int proc_id, int *out_val)
             return 1;
         default:
             if (proc_id >= PROC_ID_EXT_DCAL_TEMP && proc_id <= PROC_ID_EXT_DCAL_BGAIN) {
-                *out_val = a7r3_display_cal_get_param(proc_id - PROC_ID_EXT_DCAL_TEMP) + 10;
+                int v = a7r3_display_cal_get_param(proc_id - PROC_ID_EXT_DCAL_TEMP);
+                int idx = (v >= 0) ? ((v + 1) / 3) : ((v - 1) / 3);
+                idx += 10;
+                if (idx < 0) idx = 0;
+                if (idx >= A7R3_DCAL_SLIDER_STEPS) idx = A7R3_DCAL_SLIDER_STEPS - 1;
+                *out_val = idx;
                 return 1;
             }
             *out_val = 0;
@@ -2728,7 +2760,8 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
             break;
         default:
             if (proc_id >= PROC_ID_EXT_DCAL_TEMP && proc_id <= PROC_ID_EXT_DCAL_BGAIN) {
-                a7r3_display_cal_set_param(proc_id - PROC_ID_EXT_DCAL_TEMP, val - 10);
+                a7r3_display_cal_set_param(proc_id - PROC_ID_EXT_DCAL_TEMP,
+                                           (val - 10) * A7R3_DCAL_NATIVE_STEP);
                 break;
             }
             return 1;
@@ -2745,7 +2778,9 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
 static int is_dcal_proc(int proc_id)
 {
     return (proc_id == PROC_ID_EXT_DISPLAY_CAL ||
-            (proc_id >= PROC_ID_EXT_DCAL_SUBMENU && proc_id <= PROC_ID_EXT_DCAL_S1_EXIT));
+            (proc_id >= PROC_ID_EXT_DCAL_SUBMENU && proc_id <= PROC_ID_EXT_DCAL_S1_EXIT) ||
+            proc_id == PROC_ID_EXT_DCAL_OPEN_TONE ||
+            proc_id == PROC_ID_EXT_DCAL_OPEN_BASIC);
 }
 
 static int is_lutview_proc(int proc_id)
@@ -2913,6 +2948,12 @@ static int mgr_exec_hook(void *mgr, int proc_id)
             return 1;
         case PROC_ID_EXT_DCAL_LIVE:
             a7r3_display_cal_request_open_from_menu();
+            return 1;
+        case PROC_ID_EXT_DCAL_OPEN_TONE:
+            a7r3_display_cal_request_open_from_menu_page(A7R3_DCAL_PAGE_TONE);
+            return 1;
+        case PROC_ID_EXT_DCAL_OPEN_BASIC:
+            a7r3_display_cal_request_open_from_menu_page(A7R3_DCAL_PAGE_BASIC);
             return 1;
         case PROC_ID_EXT_DEXP_CLEAR:
             a7r3_dexp_cancel_shot1();
