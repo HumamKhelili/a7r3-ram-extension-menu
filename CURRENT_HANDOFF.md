@@ -1,19 +1,45 @@
 # Current Project Handoff
 
-**Date:** 2026-12-27
+**Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
-**Branch:** docs/i18n-phase3-roadmap-v34
-**Last verified commit:** 377aa1f2308bf06198953e1c9061ca38997e07eb
+**Branch:** integration/phase3-localization-baseline (branched from `docs/i18n-phase3-roadmap-v34`)
+**Last verified commit:** a2f32b470acf3fa07e403ebf65b6feb68b39d238
 
 ## Current Git State
 
-Branch: `docs/i18n-phase3-roadmap-v34`
+Branch: `integration/phase3-localization-baseline`
 
-Last pushed baseline commit:
-`f8b0a7f`
+Base commit (`docs/i18n-phase3-roadmap-v34`, untouched):
+`a2f32b470acf3fa07e403ebf65b6feb68b39d238` (`docs: record Phase 2 acceptance and Phase 3 handoff`)
 
-This documentation update is based on that commit. Four documentation
-files are being modified. No commit has been created for this update yet.
+Uncommitted Phase 3 working-tree updates (no commit or push performed):
+- **Shared Latin4 renderer & atlas (new, untracked):**
+  - `src/core/a7r3_draw_latin4.h`
+  - `src/core/a7r3_draw_latin4.c`
+  - `src/core/a7r3_latin4_font.h`
+  - `tools/gen_latin4_atlas.py`
+  - `tests/test_draw_latin4.c`
+  - Registered in `tools/build_addon.py` and `tools/features_manifest.json`
+- **i18n catalogs & table:**
+  - `tools/i18n/en_US.json` and `tools/i18n/zh_CN.json` (updated with Phase 3 keys, including `MSG_WB_BX_ERR` and 11 `MSG_LV_*` keys)
+  - `src/core/a7r3_i18n_table.h` (regenerated; `gen_i18n.py --check` passing)
+- **All 5 OSD modules migrated in working tree:**
+  - `src/modules/a7r3_display_cal.c`
+  - `src/modules/a7r3_lut_view.c` (runtime EN/ZH switching via shared Latin4 atlas, preserving dynamic LUT-name sanitization; `a7r3_lut_view_font_en.h` remains dormant/unwired)
+  - `src/modules/a7r3_focus_bracket_view.c`
+  - `src/modules/a7r3_radial_menu.c`
+  - `src/modules/a7r3_wb_ext.c` (sidebar panel, live HUD, sampling box overlay, `WB-043` `15000K` HUD fix, and `g_ovl_flash_rc` / `MSG_WB_BX_ERR` distinction)
+- **Phase 3 docs:**
+  - `docs/PHASE3_TRANSLATION_INVENTORY.md`
+  - `docs/PHASE3_BRANCH_RECONCILIATION.md`
+  - `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` (provisionally approved `2026-12-28`)
+  - `docs/i18n_phase3_physical_validation_2026-12-29.md` (Phase 3 build, deployment & smoke test observations)
+  - `CURRENT_HANDOFF.md`
+- **TEMPORARY (DO NOT COMMIT / MUST DELETE LATER):** `tools/i18n/SourceSansPro-*.otf` (12 local Adobe Source Sans Pro font files staged for atlas generation)
+
+Important branch divergence note: `origin/main` (`a155242`) sits on the pre-v3.3 line
+(with `feat/english-localization` merged at `3af752f` and docs PR #4) and does **not**
+contain v3.4 or runtime i18n. See `docs/PHASE3_BRANCH_RECONCILIATION.md`.
 
 The authoritative Phase 2 build audit is:
 `docs/I18N_PHASE2_BUILD_AUDIT_2026-12-27.md`
@@ -33,8 +59,26 @@ The two older audit drafts were superseded and removed.
   deployment, language switch and menu rendering met the project's
   acceptance objective. Remaining localization polish is deferred
   to Phase 3.
-- Phase 3: design and source audit completed. Shared Latin atlas,
-  renderer and English migration of custom OSD modules not implemented.
+- Phase 3: built, deployed (`full_no_ptp_raw` with `--with-lut`), and smoke-tested
+  on physical ILCE-7RM3 (`37113_08.2019110603`) on `2026-12-29`.
+  - Generator checks (`gen_i18n.py --check`, `gen_latin4_atlas.py --check`) and
+    host C tests (`test_i18n.c`, `test_draw_latin4.c` — 653 checks) all passed.
+  - All 4 buildable `.so` variants built cleanly:
+    `full_no_ptp_raw` (`923,624 B`), `photo_no_ptp_raw` (`862,368 B`),
+    `video` (`662,404 B`), `lite` (`570,900 B`).
+  - All 5 OSD module families are migrated in the working tree.
+  - Open findings from the `2026-12-29` camera smoke test (see
+    `docs/i18n_phase3_physical_validation_2026-12-29.md`):
+    1. Menu language switch is **not present**.
+    2. Small WB status card is **persistent** with no way to close it.
+    3. Enabling live-view waveforms + WB menu together caused UI glitches and
+       brief stalls when pressing `MENU` to return to live view; disabling
+       live-view luma + waveform improved smoothness, though still not as smooth
+       as stock.
+    4. Quick pass saw no remaining Chinese strings; some English labels in Tab 7
+       are awkwardly shortened despite available room (e.g. `DISP Enh.`).
+  - Not yet final Phase 3 acceptance (ELF regression diff, `zh_CN` switching
+    check, LCD/EVF edge checks, and fixes above are still pending).
 - Phase 4: deferred.
 
 ## Authoritative Phase 2 Evidence
@@ -87,17 +131,39 @@ The five target module families are:
 Existing module-specific CJK font generators are not the shared renderer.
 
 The first atlas repertoire should remain the audited printable ASCII
-range plus U+00B1. Font source, license and reproducibility must be
-established before implementation.
+range (`U+0020`–`U+007E`) plus `U+00B1` (`±`).
+
+### Phase 3 Decisions Recorded — 2026-12-28
+
+1. **English wording:** Use the recommended wording from
+   `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` as the initial baseline.
+   After implementation, the maintainer will review the full English UI and create
+   a consolidated list of necessary fixes.
+2. **Latin font source:** Use **Adobe Source Sans Pro** locally from this Windows
+   laptop. The 12 `SourceSansPro-*.otf` files are temporarily staged in:
+   `tools/i18n/`
+   Primary candidate SHA-256 hashes (`Regular`, `Semibold`, `Bold`) are recorded in
+   `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8.
+3. **Mandatory cleanup reminder:** Do **NOT** commit any `tools/i18n/SourceSansPro-*.otf`
+   files. They are temporary and **must be deleted** from `tools/i18n/` once the
+   shared Latin atlas header has been generated and verified.
 
 ## Immediate Next Steps
 
-1. Review the Phase 2 acceptance documentation changes.
-2. Commit and push the documentation update.
-3. Merge the reviewed documentation branch into main.
-4. Begin Phase 3 with the font decision and text inventory.
-5. Prototype and host-test the shared packed-alpha Latin renderer
-   before migrating individual OSD modules.
+1. Investigate and fix the missing menu language switch so runtime `zh_CN` /
+   `en_US` switching can be tested on-camera.
+2. Add a close/toggle path (or auto-hide option) for the persistent small WB
+   status card.
+3. Investigate UI glitches / `MENU`-return stutter when live-view waveforms and
+   the WB menu are active together (and general overhead vs. stock).
+4. Review and expand awkwardly shortened English strings in Tab 7 (e.g.
+   `DISP Enh.`) along with the rest of the maintainer UI review list.
+5. Run the ELF section/symbol regression audit comparing Phase 3 `.so` builds
+   against the accepted Phase 2 baseline.
+6. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
+   generation and verification are finalized (do NOT commit them).
+7. Reconcile the `origin/main` divergence before any merge to `main` (see
+   `docs/PHASE3_BRANCH_RECONCILIATION.md`).
 
 ## Safety and Validation Boundaries
 

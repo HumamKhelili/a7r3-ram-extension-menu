@@ -5,6 +5,8 @@
 #include "a7r3_menu_touch.h"
 #include "a7r3_fb.h"
 #include "a7r3_draw.h"
+#include "a7r3_draw_latin4.h"
+#include "a7r3_i18n.h"
 #include "a7r3_input.h"
 #include "a7r3_sys.h"
 
@@ -468,6 +470,16 @@ static const struct dc_glyph *const k_row_glyphs[A7R3_DCAL_PARAM_COUNT] = {
     &DC_GLYPH_BGAIN,
 };
 
+static const enum a7r3_msg_id k_row_msg_ids[A7R3_DCAL_PARAM_COUNT] = {
+    MSG_DCAL_TEMP,
+    MSG_DCAL_TINT,
+    MSG_DCAL_SAT,
+    MSG_DCAL_HUE,
+    MSG_DCAL_RGAIN,
+    MSG_DCAL_GGAIN,
+    MSG_DCAL_BGAIN,
+};
+
 static const char *const k_lvl21_labels[A7R3_DCAL_SLIDER_STEPS] = {
     "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1",
     "0",
@@ -501,6 +513,7 @@ static void draw_right_ascii(int right_x, int y, const char *s, uint16_t color, 
 static void render_and_present(void)
 {
     int i, px_x;
+    int use_en = (a7r3_i18n_get_lang() == (unsigned)A7R3_LANG_EN);
     const char *badge;
     uint16_t badge_col;
 
@@ -512,7 +525,12 @@ static void render_and_present(void)
                           0, 0, DC_PANEL_W, 30, COL_HDR_BG);
     a7r3_draw_fill_rect_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
                           0, 30, DC_PANEL_W, 1, COL_BORDER);
-    draw_glyph(10, 5, &DC_GLYPH_TITLE, COL_TEXT);
+    if (use_en)
+        a7r3_l4_draw_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
+                       10, 20, &g_a7r3_l4_title_15b,
+                       a7r3_tr(MSG_DCAL_TITLE), COL_TEXT);
+    else
+        draw_glyph(10, 5, &DC_GLYPH_TITLE, COL_TEXT);
 
     if (g_compare_stock) {
         badge = "ORIG";
@@ -558,7 +576,12 @@ static void render_and_present(void)
                                     rx, ry, rw, rh, 1, COL_BORDER);
         }
 
-        draw_glyph(10, ry + 5, k_row_glyphs[i], fg);
+        if (use_en)
+            a7r3_l4_draw_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
+                           10, ry + 18, &g_a7r3_l4_body_13r,
+                           a7r3_tr(k_row_msg_ids[i]), fg);
+        else
+            draw_glyph(10, ry + 5, k_row_glyphs[i], fg);
         draw_right_ascii(DC_PANEL_W - 10, ry + 6, k_lvl21_labels[val + 10], fg, 2);
 
         a7r3_draw_fill_rect_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
@@ -582,7 +605,12 @@ static void render_and_present(void)
     /* Footer hint */
     a7r3_draw_fill_rect_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
                           0, 389, DC_PANEL_W, 1, COL_BORDER);
-    draw_glyph((DC_PANEL_W - (int)DC_GLYPH_HINT.w) >> 1, 396, &DC_GLYPH_HINT, COL_DIM);
+    if (use_en)
+        a7r3_l4_draw_centered_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,
+                                DC_PANEL_W >> 1, 402, &g_a7r3_l4_ui_11s,
+                                a7r3_tr(MSG_DCAL_HINT), COL_DIM);
+    else
+        draw_glyph((DC_PANEL_W - (int)DC_GLYPH_HINT.w) >> 1, 396, &DC_GLYPH_HINT, COL_DIM);
 
     /* Outer border & live-view side gold accent edge */
     a7r3_draw_stroke_rect_s(g_stage, DC_PANEL_W, DC_PANEL_W, DC_PANEL_H,

@@ -1,0 +1,178 @@
+# Phase 3 Branch Reconciliation Report
+
+## 1. Audit Metadata
+
+| Field | Value |
+| --- | --- |
+| Audit Date | `2026-12-28` |
+| Repository | `HumamKhelili/a7r3-ram-extension-menu` |
+| Upstream Remote | `https://github.com/Kevin2651486613/a7r3-ram-extension-menu.git` (`no_push`) |
+| Origin Remote | `https://github.com/HumamKhelili/a7r3-ram-extension-menu.git` |
+| Starting Branch | `docs/i18n-phase3-roadmap-v34` |
+| Starting HEAD SHA | `a2f32b470acf3fa07e403ebf65b6feb68b39d238` (`docs: record Phase 2 acceptance and Phase 3 handoff`) |
+| Working Tree at Start | Clean except untracked `docs/PHASE3_TRANSLATION_INVENTORY.md` (preserved untouched) |
+| Remote Fetch Executed | `git fetch --all --tags` (no pruning; `origin/docs/phase2-acceptance-phase3-handoff` updated `5c92b81..9bb2736`) |
+| Resulting Branch | `integration/phase3-localization-baseline` (uncommitted working-tree changes only; no commit or push) |
+| Resulting HEAD SHA | `a2f32b470acf3fa07e403ebf65b6feb68b39d238` (same base commit as `docs/i18n-phase3-roadmap-v34`, which was left untouched) |
+
+## 2. Branch and Tag Inventory (Post-Fetch)
+
+### Local Branches
+
+| Branch | SHA | Upstream / Tracking | Subject |
+| --- | --- | --- | --- |
+| `docs/i18n-phase3-roadmap-v34` | `a2f32b4` | `origin/docs/i18n-phase3-roadmap-v34` (in sync) | `docs: record Phase 2 acceptance and Phase 3 handoff` |
+| `integration/phase3-localization-baseline` | `a2f32b4` | (local only, created from `docs/i18n-phase3-roadmap-v34`) | `docs: record Phase 2 acceptance and Phase 3 handoff` |
+| `docs/phase2-acceptance-phase3-handoff` | `5c92b81` | `origin/docs/phase2-acceptance-phase3-handoff` (behind 1; remote at `9bb2736`) | `docs: consolidate Phase 2 acceptance and Phase 3 handoff` |
+| `feat/english-localization` | `14108e6` | `origin/feat/english-localization` (in sync) | `i18n(tab7,video): restore full EN labels, shorten overlapping strings, update validation doc` |
+| `feat/runtime-i18n-planning` | `64902c8` | (none) | `docs(readme): add USB RAW burst offload feature and tool links` |
+| `fix/ci-compile-modules-relative-out-dir` | `063e703` | `origin/fix/ci-compile-modules-relative-out-dir` (behind 1; remote at `61d4d99`) | `docs: clarify ARMv7 diagnostics output path behavior` |
+| `main` | `a155242` | `origin/main` (in sync) | `docs: consolidate Phase 2 acceptance and Phase 3 handoff (#4)` |
+
+### Key Remote-Tracking Branches
+
+| Remote Branch | SHA | Notes |
+| --- | --- | --- |
+| `origin/main` | `a155242` | **Fork `main` is on the pre-v3.3 line** (`2d85a96` + merge `3af752f` of `feat/english-localization` + docs PR #4). Does **not** contain v3.4, runtime i18n, focus-bracket overlay, radial menu, or WB ext. |
+| `origin/docs/phase2-acceptance-phase3-handoff` | `9bb2736` | Advanced from `5c92b81` during fetch (`docs: correct integration branch in handoff`); based on `40bd979` -> `3af752f` (old fork `main` line). |
+| `origin/docs/i18n-phase3-roadmap-v34` | `a2f32b4` | Exact match with local `docs/i18n-phase3-roadmap-v34`. Active v3.4 Phase 2/3 line. |
+| `origin/docs/phase2-physical-validation` | `c5a27a4` | Based on `feat/i18n-runtime-v34` line; superseded by `a2f32b4`. |
+| `origin/feat/i18n-runtime-v34` | `c5b2e52` | Ancestor of `docs/i18n-phase3-roadmap-v34` (Phase 1 + Phase 2 runtime i18n). |
+| `origin/docs/i18n-mobile-plan-v34` | `5a315ae` | Ancestor of `feat/i18n-runtime-v34` (Phase 0 planning). |
+| `origin/feat/english-localization` | `14108e6` | Exact PR #17 head commit. |
+| `origin/feat/native-tab7-a1` | `4bbe66b` | Merge base of `docs/i18n-phase3-roadmap-v34` and `feat/english-localization`. |
+| `origin/fix/ci-compile-modules-relative-out-dir` | `61d4d99` | Separate CI docs/fix branch off `2464047` (fix `537f023` already on `docs/i18n-phase3-roadmap-v34`). |
+| `origin/upstream-v34-base` / `upstream/main` | `9db0218` | Upstream `main` (PR #22 LIRO exposure-sim merged). |
+| `upstream/feat/native-tab7-a1` | `64902c8` | Matches tag `v3.4`. |
+
+### Relevant Tags
+
+- `source-14108e6` — `"Exact source for demo_native_tab7_ram_en.so"` (points to `14108e6`).
+- `v3.4` — `64902c8` (USB 3.0 PC Remote cRAW offload, aspect43 fix, `wb_ext`, menu/config updates).
+- `v3.3` — double exposure, radial menu redesign, manifest-driven decoupled builds.
+
+## 3. Branch Ancestry and Divergence Findings
+
+```mermaid
+flowchart TD
+    B4bbe66b["4bbe66b (origin/feat/native-tab7-a1)<br/>merge-base with PR #17"]
+    B2d85a96["2d85a96 (pre-v3.3 mobile fix #18)"]
+    B14108e6["14108e6 (feat/english-localization,<br/>tag source-14108e6, upstream PR #17 HEAD)"]
+    B3af75f["3af752f (merge PR #17 into fork main)"]
+    B40bd979["40bd979 (Phase 2 physical validation docs)"]
+    Bmain["a155242 (origin/main)<br/>docs PR #4 — NO v3.4 code!"]
+    B9bb2736["9bb2736 (origin/docs/phase2-acceptance-phase3-handoff)"]
+    B24aa9a2["24aa9a2 (adds radial menu & focus_bracket_view)"]
+    B1709ae7["1709ae7 (PR #22 LIRO exposure-sim)"]
+    B9db0218["9db0218 (upstream/main)"]
+    B64902c8["64902c8 (tag v3.4, upstream/feat/native-tab7-a1)"]
+    Bc5b2e52["c5b2e52 (origin/feat/i18n-runtime-v34)"]
+    Ba2f32b4["a2f32b4 (docs/i18n-phase3-roadmap-v34)<br/>integration/phase3-localization-baseline"]
+
+    B4bbe66b --> B14108e6
+    B4bbe66b --> B2d85a96
+    B2d85a96 --> B3af75f
+    B14108e6 --> B3af75f
+    B3af75f --> B40bd979
+    B40bd979 --> Bmain
+    B40bd979 --> B9bb2736
+
+    B4bbe66b --> B24aa9a2
+    B24aa9a2 --> B64902c8
+    B1709ae7 --> B9db0218
+    B1709ae7 --> B64902c8
+    B64902c8 --> Bc5b2e52
+    Bc5b2e52 --> Ba2f32b4
+```
+
+Key merge bases verified with `git merge-base`:
+
+- `docs/i18n-phase3-roadmap-v34` vs `feat/english-localization`: `4bbe66beaac543e783c87aacf88e059051230183`.
+- `docs/i18n-phase3-roadmap-v34` vs `origin/main`: `2d85a969e4d80c29781187048cee7b89c67b9c18`.
+- `docs/i18n-phase3-roadmap-v34` vs `origin/docs/phase2-acceptance-phase3-handoff`: `2d85a969e4d80c29781187048cee7b89c67b9c18`.
+- `docs/i18n-phase3-roadmap-v34` vs `origin/feat/i18n-runtime-v34`: `c5b2e5267ab9394456590e1b708c5375fc96be91`.
+- `docs/i18n-phase3-roadmap-v34` vs `upstream/main`: `1709ae76035cebea768e862f8745dee37fcf5da5`.
+
+**Critical finding:** `feat/english-localization` (`14108e6`) was merged into fork `origin/main` via `3af752f`, **not** into `v3.4` (`64902c8`) or `docs/i18n-phase3-roadmap-v34` (`a2f32b4`). Conversely, `origin/main` (`a155242`) is missing all v3.3/v3.4 features and runtime i18n code (166 files differ between `origin/main` and `docs/i18n-phase3-roadmap-v34`). Merging `origin/main` or `feat/english-localization` wholesale into Phase 3 would be unsafe and would reintroduce the obsolete compile-time `A7R3_LOCALE_EN` architecture.
+
+## 4. Upstream PR #17 Verification (via GitHub CLI)
+
+Verified directly against `Kevin2651486613/a7r3-ram-extension-menu` using `gh pr view 17`:
+
+| Field | Value |
+| --- | --- |
+| PR Number & URL | `#17` — https://github.com/Kevin2651486613/a7r3-ram-extension-menu/pull/17 |
+| Title | `Feat/english localization` |
+| State | `OPEN` (not merged upstream; `mergedAt: null`, `mergeCommit: null`) |
+| Base | `Kevin2651486613/a7r3-ram-extension-menu:main` (`1e1b18d3556dff0d730a133c505e3ec34f4ec63d`) |
+| Head | `HumamKhelili/a7r3-ram-extension-menu:feat/english-localization` (`isCrossRepository: true`) |
+| Exact Head SHA | `14108e6af05f4d2362d2b538cb6fdc114e3b24c3` |
+| Matches Local `feat/english-localization`? | **YES — exact SHA match.** No commits exist after `14108e6` on PR #17. |
+| Commits (3) | `734952be3b8f430cbd37919b0f3ef44e0b59f861`, `a8ba7c801e09ffe96fe5d5e1e9873f90f699bcdf`, `14108e6af05f4d2362d2b538cb6fdc114e3b24c3` |
+| Changed Files | Exact same 13 files as `git diff --stat 4bbe66b..14108e6` |
+
+## 5. File-by-File Integration Matrix (`14108e6` vs `a2f32b4`)
+
+| File | Old branch version (`14108e6`) | Phase 3 version (`a2f32b4`) | Difference | Required? | Recommended action |
+| --- | --- | --- | --- | --- | --- |
+| `src/modules/a7r3_ui_locale.h` | Compile-time `A7R3_LOCALE_EN` / `A7R3_UI_TEXT(zh, en)` macro | Absent; replaced by runtime `src/core/a7r3_i18n.h` (`a7r3_tr`, `a7r3_i18n_get_lang`) | Conflicting compile-time vs runtime locale selection | No | **PRESERVE AS REFERENCE** (do not introduce a second locale mechanism) |
+| `src/modules/a7r3_lut_view_font_en.h` | Unpacked alpha4 EN bitmaps (`struct lv_glyph`, 11 glyphs, 43,688 bytes) | Absent | Existing Live LUT view English asset; identical `struct lv_glyph` layout to `a7r3_lut_view_font.h` | Yes (regression preservation) | **PORT** (copied byte-exact to integration branch; **not** wired into `a7r3_lut_view.c` yet to avoid compile-time macro conflict or symbol collision with `a7r3_lut_view_font.h`) |
+| `src/modules/a7r3_display_cal_font_en.h` | Unpacked alpha4 EN bitmaps (`struct dc_glyph`, 9 glyphs) | Absent | Same `struct dc_glyph` symbol names as `a7r3_display_cal_font.h`; Display Cal is an active Phase 3 target | No (superseded by planned shared Latin atlas) | **DEFER / PRESERVE AS REFERENCE** (remains preserved on `feat/english-localization` / `source-14108e6`) |
+| `src/modules/a7r3_display_cal.c` | Adds `#include "a7r3_ui_locale.h"` + `#if A7R3_LOCALE_EN` | Adds `a7r3_fb_panel_is_active()` guards (lines 670, 706, 1087) | Phase 3 is newer; old branch uses conflicting compile-time `#if` | No | **KEEP** |
+| `src/modules/a7r3_lut_view.c` | Adds `#include "a7r3_ui_locale.h"` + `#if A7R3_LOCALE_EN` | Adds `a7r3_fb_panel_is_active()` guards (lines 521, 826, 937) | Phase 3 is newer; zero new visible strings since `4bbe66b` | No | **KEEP** (runtime switching deferred until Phase 3 renderer/wiring decision) |
+| `src/modules/a7r3_lut.c` | Wraps strings in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
+| `src/modules/a7r3_native_tab7.c` | Wraps pre-v3.3 Tab 7 strings in `A7R3_UI_TEXT(...)` | v3.4 flattened pages, radial editor, `wb_ext`, `ptp_raw`, `double_exp`, runtime `a7r3_tr(...)` | Phase 3 is far newer and already localized via runtime i18n | No | **KEEP** |
+| `src/modules/a7r3_shutter_sfx.c` | Wraps 2 strings in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
+| `src/modules/a7r3_video_mod.c` | Wraps labels/descriptions in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
+| `tools/build_addon.py` | Adds `--locale zh\|en`, `-DA7R3_LOCALE_EN=1`, `_en.so` output | Single-binary runtime i18n + manifest-driven feature profiles | Obsolete compile-time locale flag | No | **EXCLUDE** |
+| `tools/gen_dcal_font.py` | Adds `--locale zh\|en` with hardcoded Windows `msyh.ttc` / `msyhbd.ttc` | Chinese-only Windows `msyh.ttc` generator | Non-portable; superseded by planned shared Adobe Source Sans atlas | No | **PRESERVE AS REFERENCE** |
+| `tools/gen_lut_view_font.py` | Adds `--locale zh\|en` with hardcoded Windows `msyh.ttc` / `msyhbd.ttc` | Chinese-only Windows `msyh.ttc` generator | Non-portable; preserved on `source-14108e6` for reference | No | **PRESERVE AS REFERENCE** |
+| `docs/HARDWARE_VALIDATION_EN.md` | Hardware validation log for compile-time `demo_native_tab7_ram_en.so` | Absent (Phase 2 uses `docs/i18n_phase2_physical_validation_2026-12-27.md`) | Historical validation for a different build artifact | No | **PRESERVE AS REFERENCE** |
+
+## 6. Changes Actually Ported
+
+- **`src/modules/a7r3_lut_view_font_en.h`** — copied byte-exact from `14108e6:src/modules/a7r3_lut_view_font_en.h` (43,688 bytes, Git blob hash `53611a7dfda63d69c4b67b812a26220de41ac9ab`). Not yet included by any `.c` file; build scripts do not glob headers.
+- **Documentation updates:**
+  - Created `docs/PHASE3_BRANCH_RECONCILIATION.md` (this report).
+  - Updated `CURRENT_HANDOFF.md` with the current branch/reconciliation state while preserving Phase 2 acceptance decisions and validation history.
+- `docs/PHASE3_TRANSLATION_INVENTORY.md` was preserved untouched (no factual corrections required; PR #17 mapping is recorded here).
+
+## 7. Deliberately Not Ported and Why
+
+- `src/modules/a7r3_ui_locale.h` and `tools/build_addon.py` `--locale` flag — would introduce a conflicting second (compile-time) locale mechanism alongside `src/core/a7r3_i18n.h`.
+- `src/modules/a7r3_display_cal_font_en.h` — collides with `struct dc_glyph` / `DC_GLYPH_*` in `a7r3_display_cal_font.h`; Display Calibration is an active Phase 3 target planned to use the shared Adobe Source Sans Latin renderer.
+- `a7r3_display_cal.c`, `a7r3_lut_view.c`, `a7r3_lut.c`, `a7r3_native_tab7.c`, `a7r3_shutter_sfx.c`, `a7r3_video_mod.c` — Phase 3 versions are strictly newer and must not be overwritten.
+- `tools/gen_dcal_font.py` and `tools/gen_lut_view_font.py` `--locale` changes — rely on Windows-only Microsoft YaHei fonts and are superseded by the planned cross-platform Adobe Source Sans atlas generator.
+- `docs/HARDWARE_VALIDATION_EN.md` — historical evidence for `demo_native_tab7_ram_en.so`; kept on `source-14108e6` to avoid confusion with Phase 2/3 runtime validation logs.
+
+## 8. Conflicts and Unresolved Decisions
+
+1. **Fork `origin/main` divergence:** `origin/main` (`a155242`) sits on the pre-v3.3 line while Phase 2/3 runtime i18n lives on `docs/i18n-phase3-roadmap-v34` (`a2f32b4`). Any future merge to `main` must explicitly account for this divergence (do **not** blindly merge `origin/main` into Phase 3).
+2. **Live LUT view runtime wiring:** `a7r3_lut_view_font_en.h` is now preserved on the integration branch, but switching between `a7r3_lut_view_font.h` (ZH) and `a7r3_lut_view_font_en.h` (EN) at runtime via `a7r3_i18n_get_lang()` requires renaming the `struct lv_glyph` / `LV_GLYPH_*` symbols in the EN header **or** migrating Live LUT view onto the shared Latin renderer.
+3. **Display calibration architecture:** Decide whether Display Calibration will skip `a7r3_display_cal_font_en.h` completely and migrate directly to the shared Adobe Source Sans Latin renderer (recommended).
+4. **Shared Latin renderer font/encoding decisions:** Adobe Source Sans file/version/license, unpacked alpha4 vs nibble-packed 4-bit alpha, and ASCII-only vs UTF-8 decoding remain open (see `docs/PHASE3_TRANSLATION_INVENTORY.md` Section H).
+5. **Focus-bracket overlay, radial menu, and WB ext:** Untouched as required. Focus-bracket overlay (`a7r3_focus_bracket_view.c`) postdates PR #17 (`24aa9a2`), so no prior English translation exists to recover.
+
+## 9. Validation Commands and Actual Results
+
+| Category | Command / Check | Result |
+| --- | --- | --- |
+| Source inspection | `git diff --check` | **Passed** (exit 0, no whitespace/conflict issues) |
+| Source inspection | `git hash-object src/modules/a7r3_lut_view_font_en.h` vs `git rev-parse 14108e6:src/modules/a7r3_lut_view_font_en.h` | **Passed** — exact match `53611a7dfda63d69c4b67b812a26220de41ac9ab` |
+| Source inspection | `git grep -n "A7R3_LOCALE_EN\|a7r3_ui_locale\|A7R3_UI_TEXT" -- src/ tools/` | **Passed** — zero matches (no conflicting locale mechanism) |
+| Host-side tests | `python -m unittest discover -s tests -v` | **Passed** — 19/19 tests OK in 0.089s (`test_ci_compile_modules.py`, `test_feature_profiles.py`, `test_gen_i18n.py`) |
+| C host test (`tests/test_i18n.c`) | Toolchain probe (`gcc`, `clang`) | **Not run** — no host C compiler on `PATH` |
+| ARMv7 compilation | Toolchain probe (`arm-none-eabi-gcc`, `arm-linux-gnueabi-gcc`, `arm-linux-gnueabihf-gcc`) | **Not run** — no ARMv7 cross-compiler on `PATH` |
+| Emulator / device / camera | N/A | **Not authorized / not run** |
+
+## 10. Resulting Branch State & Recommended Next Task
+
+- Original branch `docs/i18n-phase3-roadmap-v34` remains untouched at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`.
+- New branch `integration/phase3-localization-baseline` is checked out at `a2f32b470acf3fa07e403ebf65b6feb68b39d238` with uncommitted baseline artifacts:
+  - `src/modules/a7r3_lut_view_font_en.h` (ported, byte-exact)
+  - `docs/PHASE3_TRANSLATION_INVENTORY.md` (pre-existing untracked inventory, preserved)
+  - `docs/PHASE3_BRANCH_RECONCILIATION.md` (new)
+  - `CURRENT_HANDOFF.md` (updated)
+- **No commit or push has been performed.**
+
+**Recommended next technical task:** Design and specify the shared Latin font renderer and Adobe Source Sans atlas (API, packed vs unpacked alpha4 format, baseline/bearing metrics, glyph repertoire, RAM/rodata budget, and coexistence with existing `a7r3_draw_alpha4_s` Chinese bitmaps plus the preserved `a7r3_lut_view_font_en.h` asset) before translating or modifying any of the four Phase 3 modules.
