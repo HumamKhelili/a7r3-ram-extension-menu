@@ -58,7 +58,12 @@
 ### 社区 PR 贡献致谢
 
 - **`YN-error`**：提交上游 PR #5（修复屏蔽 EV 拨盘时伪造 `0,0` 事件导致的菜单连跳两行与意外退回取景问题）；
-- **`JamesJiang97`（Jiang Zhongqing）**：提交上游 PR #6 / #7（修复 Clang 12+ `--ld-path=` 链接参数与缺少 `libkeystone` 原生库时的离线检测提示）。
+- **`JamesJiang97`（Jiang Zhongqing）**：提交上游 PR #6 / #7（修复 Clang 12+ `--ld-path=` 链接参数与缺少 `libkeystone` 原生库时的离线检测提示）；
+- **`cautious233`**：提交 PR #19（macOS USB 抓包桥接工具 `tools/macos/`）；
+- **`Hxxx8873`**：提交 PR #28（macOS 原生 Apple Silicon 图形化一键注入 App v2.5.0 `macos/`）；
+- **`W3141592`**：提交 PR #30（`display_cal v2.1` Gamma LUT + 15 轴机背屏校色）；
+- **`xiaojian94xiaojian`（J lin）**：提交 PR #33（拍照模式视觉自动抓拍：雷电/烟花 + 运动检测 beta）；
+- **`HumamKhelili`**：提交 PR #34（单二进制运行时中英文切换 + 共享 4-bit Latin 矢量字库，取代 PR #17）。
 
 向以上所有作者、PR 贡献者与 Sony 开源逆向社区致以诚挚感谢。
 
