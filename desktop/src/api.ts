@@ -106,7 +106,7 @@ async function browserCall(method: string, _params: any): Promise<any> {
     return { exit_code: 0, up_to_date: true, updated: [], latest_sha: "预览" };
   }
   if (method === "camera_probe") {
-    return { exit_code: 0, connected: true, devices: [
+    return { exit_code: 0, plugin_version: "v3.6.0", connected: true, devices: [
       { pid: 0x0BFF, mode: "msc", service: "USBSTOR", driver_is_temp: false, driver_label: "原厂驱动 (USBSTOR)", status: "OK", friendly_name: "Sony DSC（预览）" },
     ], primary: { pid: 0x0BFF, mode: "msc", service: "USBSTOR", driver_is_temp: false, driver_label: "原厂驱动 (USBSTOR)", status: "OK", friendly_name: "Sony DSC（预览）" } };
   }

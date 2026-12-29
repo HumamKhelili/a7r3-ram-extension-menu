@@ -1056,7 +1056,29 @@ class Sidecar:
         rank = {"service": 0, "msc": 1, "ptp": 2, "unknown": 3}
         devices.sort(key=lambda d: rank.get(d["mode"], 9))
         return {"exit_code": 0, "connected": bool(devices), "devices": devices,
-                "primary": devices[0] if devices else None}
+                "primary": devices[0] if devices else None,
+                "plugin_version": self._plugin_version()}
+
+    def _plugin_version(self) -> str | None:
+        """Plugin version string embedded in the bundled .so (menu label).
+
+        The camera-side version page is UI-only (not logged), so the
+        desktop reports the version of the payload it ships/injects;
+        the updater keeps this in sync with the payload on disk.
+        """
+        for rel in ("prebuilt/demo_native_tab7_ram.so", "sd_card/A7R3EXT/PLUGIN.SO"):
+            p = self.root / rel
+            try:
+                data = p.read_bytes()
+            except OSError:
+                continue
+            m = re.search(rb"Version (v\d+\.\d+\.\d+)", data)
+            if m:
+                return m.group(1).decode("ascii")
+            m = re.search(rb"\x00(v\d+\.\d+\.\d+)\x00", data)
+            if m:
+                return m.group(1).decode("ascii")
+        return None
 
     def _receiver_status(self, name):
         st = self._receivers.get(name)

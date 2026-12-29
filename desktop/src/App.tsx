@@ -1227,7 +1227,7 @@ export default function App() {
                     <div className="ov-sub">当前驱动：{camProbe.primary.driver_label}</div>
                     {camProbe.primary.driver_is_temp && (
                       <div className="ov-sub">
-                        当前插件：{!cam ? "尚未查询" : cam.plugin === "running" ? "运行中" : cam.plugin === "not_deployed" ? "未安装插件" : "状态未知"}
+                        当前插件：{!cam ? "尚未查询" : cam.plugin === "running" ? `运行中${camProbe.plugin_version ? `（${camProbe.plugin_version}）` : ""}` : cam.plugin === "not_deployed" ? "未安装插件" : "状态未知"}
                       </div>
                     )}
                   </>
