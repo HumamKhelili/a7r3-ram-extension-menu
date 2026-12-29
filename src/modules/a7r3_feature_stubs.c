@@ -571,3 +571,17 @@ const char *a7r3_ftp_sync_ftp_status_str(void) { return ""; }
 const char *a7r3_ftp_sync_local_ip_str(void) { return ""; }
 const char *a7r3_ftp_sync_cfg_summary_str(void) { return ""; }
 #endif
+
+#if !A7R3_FEAT_VIS_TRIG
+#include "a7r3_vis_trig.h"
+int  a7r3_vis_trig_install(void) { return 0; }
+void a7r3_vis_trig_remove(void) {}
+int  a7r3_vis_trig_is_ready(void) { return 0; }
+int  a7r3_vis_trig_get_mode(void) { return 0; }
+void a7r3_vis_trig_set_mode(int mode) { (void)mode; }
+int  a7r3_vis_trig_get_sens(void) { return 1; }
+void a7r3_vis_trig_set_sens(int sens) { (void)sens; }
+int  a7r3_vis_trig_get_zone(void) { return 0; }
+void a7r3_vis_trig_set_zone(int zone) { (void)zone; }
+void a7r3_vis_trig_reset(void) {}
+#endif

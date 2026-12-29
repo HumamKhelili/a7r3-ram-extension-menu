@@ -20,14 +20,14 @@
       "radial_menu", "ai_bridge", "menu_touch", "gesture", "frame_mask",
       "lut", "bulb14", "aspect43", "staple_track", "wifi5g",
       "focus_bracket", "video_mod", "display_cal", "long_exp",
-      "perf_fix", "rear_lcd60", "ev_dial", "double_exp", "liro", "gyro_log", "wb_ext",
+      "perf_fix", "rear_lcd60", "ev_dial", "double_exp", "liro", "gyro_log", "vis_trig", "wb_ext",
       "ptp_raw", "laea5", "pixel_bin", "ftp_sync"
     ],
     "photo": [
       "dual_hud", "pb_focus", "pb_wave", "lv_wave", "disp_state",
       "radial_menu", "menu_touch", "frame_mask", "lut", "bulb14",
       "aspect43", "focus_bracket", "display_cal", "long_exp",
-      "ev_dial", "double_exp", "liro", "wb_ext", "ptp_raw", "laea5", "pixel_bin"
+      "ev_dial", "double_exp", "liro", "vis_trig", "wb_ext", "ptp_raw", "laea5", "pixel_bin"
     ],
     "video": [
       "pb_focus", "lv_wave", "audio_pos", "disp_state",
@@ -36,7 +36,7 @@
     ],
     "lite": [
       "pb_focus", "lv_wave", "disp_state", "menu_touch",
-      "radial_menu", "double_exp", "liro", "gyro_log"
+      "radial_menu", "double_exp", "liro", "gyro_log", "vis_trig"
     ]
   },
   "features": [
@@ -351,6 +351,18 @@
       "default": true,
       "bss_est_kb": 14,
       "description_zh": "通过只读缓存一致 pread64 读取 Bonobo 60 Hz 三轴陀螺仪、加速度计、IBIS 霍尔传感器与实时 0.1 mm 变焦焦距，录影停止后自动于 SD 卡写入 GYRO\\Cxxxx.AGYR + .GCSV + .gyroflow 供 Gyroflow 后期增稳"
+    },
+    {
+      "id": "vis_trig",
+      "macro": "A7R3_FEAT_VIS_TRIG",
+      "name_zh": "视觉自动抓拍（雷电 / 运动）",
+      "category": "tab4",
+      "sources": ["src/modules/a7r3_vis_trig.c"],
+      "requires": ["pb_focus", "menu_touch"],
+      "requires_kmod": false,
+      "default": true,
+      "bss_est_kb": 52,
+      "description_zh": "只读监测拍照实时取景 160x106 亮度帧与三脚架静止状态，支持雷电/烟花瞬态亮变抓拍（MF 零延迟）与运动物体抓拍（支持 AF-C/AF-S 与 MF），提供低/中/高三档灵敏度与中文胶囊 HUD"
     },
     {
       "id": "wb_ext",

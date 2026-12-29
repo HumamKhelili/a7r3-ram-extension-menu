@@ -13,6 +13,7 @@
 #include "a7r3_input.h"
 #include "a7r3_liro.h"
 #include "a7r3_gyro_log.h"
+#include "a7r3_vis_trig.h"
 #include "a7r3_long_exp.h"
 #include "a7r3_lut.h"
 #include "a7r3_lut_view.h"
@@ -615,6 +616,9 @@ static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("laea5",            0, 1,  a7r3_laea5_is_ready,           a7r3_laea5_get_enabled,            a7r3_laea5_set_enabled),
     CFG_INT("pixel_bin",        0, 1,  a7r3_pixel_bin_is_ready,       a7r3_pixel_bin_get_enabled,        a7r3_pixel_bin_set_enabled),
     CFG_INT("ftp_sync",         0, 1,  a7r3_ftp_sync_is_ready,        a7r3_ftp_sync_get_enabled,         a7r3_ftp_sync_set_enabled),
+    /* Persist sensitivity & zone only; visual trigger always boots OFF to avoid unexpected shots on startup. */
+    CFG_INT("vis_trig.sens",    0, A7R3_VTRIG_SENS_COUNT - 1, a7r3_vis_trig_is_ready, a7r3_vis_trig_get_sens, a7r3_vis_trig_set_sens),
+    CFG_INT("vis_trig.zone",    0, A7R3_VTRIG_ZONE_COUNT - 1, a7r3_vis_trig_is_ready, a7r3_vis_trig_get_zone, a7r3_vis_trig_set_zone),
 };
 
 #define CFG_TABLE_COUNT ((unsigned)(sizeof(g_cfg_table) / sizeof(g_cfg_table[0])))

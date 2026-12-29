@@ -102,5 +102,8 @@
 #ifndef A7R3_FEAT_FTP_SYNC
 #define A7R3_FEAT_FTP_SYNC 1
 #endif
+#ifndef A7R3_FEAT_VIS_TRIG
+#define A7R3_FEAT_VIS_TRIG 1
+#endif
 
 #endif /* A7R3_FEATURES_H */
