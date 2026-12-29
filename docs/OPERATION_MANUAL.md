@@ -466,7 +466,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 | 现象 | 最可能原因 | 处理 |
 | --- | --- | --- |
 | 按 MENU 无「拓展菜单」 | 未注入成功 / 固件非 v3.10 / USB 模式不是 Mass Storage | 核对 §2；重跑一键注入看 `[OK]` 输出；需要开发者信息时用 `check` / `status` 离线自检 |
-| 第 4 页没有「实时取景示波器」 | 本地仍是旧版预编译 `.so`，或误用了旧 `build/` 产物（同步后的新 `.so` 已含此功能，见 §0.1） | 拉取最新 `main` 并按 §0.2 核对 `.so` 校验值（`c5ec0278…a66567`）；或删掉旧 `build/` 后用 `一键注入拓展菜单.bat --rebuild` 重新编译注入 |
+| 第 4 页没有「实时取景示波器」 | 本地仍是旧版预编译 `.so`，或误用了旧 `build/` 产物 | 拉取最新 `main` 并按 §0.2 核对 `.so` 校验值（`0651e7b2…b22a7`）；或删掉旧 `build/` 后用 `一键注入拓展菜单.bat --rebuild` 重新编译注入 |
 | LUT 组、视频、B门、4:3、STAPLE 置灰 | `a7r3_fl4.ko` 未加载或探针校验未过 | 确认一键注入默认包含 `.ko`（未加 `--no-lut`）；SD 方式确认 `A7R3EXT/FL4.KO` 与 `LUT_PRB.KO` 在卡上；用 `lut-stat` / `probe-lut` 看状态；完全断电冷重启后再注入一次 |
 | 「水平仪与直方图同显」置灰 | 双显载荷缺失或校验失败 | 重跑一键注入，或 `python tools/a7r3_addon_console.py gen-payload --from-camera` |
 | 视频子项提示需新版内核模块 / DCV 未就绪 | `a7r3_fl4.ko` 版本旧 | 更新为仓库最新 `prebuilt/a7r3_fl4.ko`（§0.2 校验）后重新注入；DCV 还需重进摄像模式 |
