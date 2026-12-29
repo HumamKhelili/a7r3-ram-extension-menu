@@ -674,7 +674,7 @@ def cmd_probe_lut(backend, sh, probe_ko: Path) -> int:
     remote_ko = "/tmp_bt/a7r3_lut_probe.ko"
     upload_tmpbt(backend, sh, remote_ko, ko_bytes)
     _run_insmod(sh, remote_ko, "a7r3_lut_probe")
-    print(sh("/bin/busybox dmesg | /bin/busybox grep a7r3_lut_probe | /bin/busybox tail -n 20 || true"))
+    print(sh("/bin/busybox dmesg | /bin/busybox grep a7r3_lut_probe | /bin/busybox tail -n 60 || true"))
     rm_out = sh(
         "/sbin/rmmod a7r3_lut_probe 2>&1 || rmmod a7r3_lut_probe 2>&1; "
         f"rm -f {remote_ko}; echo RMMOD_RC_$?"
