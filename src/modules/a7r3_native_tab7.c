@@ -162,11 +162,12 @@
 #define PROC_ID_EXT_DEXP_HIDEKEY     0x7f57
 #define PROC_ID_EXT_LIRO_MENU        0x7f60
 #define PROC_ID_EXT_GYRO_LOG         0x7f61
-#define PROC_ID_EXT_VIS_TRIG_MODE    0x7f62
-#define PROC_ID_EXT_VIS_TRIG_SENS    0x7f63
-#define PROC_ID_EXT_VIS_TRIG_SUBMENU 0x7f64
-#define PROC_ID_EXT_VIS_TRIG_ZONE    0x7f65
-#define PROC_ID_EXT_MAX              0x7f65
+/* 0x7f62..0x7f8d reserved for WB_EXT on full branch */
+#define PROC_ID_EXT_VIS_TRIG_MODE    0x7f8e
+#define PROC_ID_EXT_VIS_TRIG_SENS    0x7f8f
+#define PROC_ID_EXT_VIS_TRIG_SUBMENU 0x7f90
+#define PROC_ID_EXT_VIS_TRIG_ZONE    0x7f91
+#define PROC_ID_EXT_MAX              0x7f91
 
 /* Custom synthetic string resource IDs */
 #define STR_SYN_BASE              0x7f010000u
@@ -406,17 +407,18 @@
 #define STR_SYN_LIRO_MENU_G       0x7f010541u
 #define STR_SYN_GYRO_LOG_T        0x7f010542u
 #define STR_SYN_GYRO_LOG_G        0x7f010543u
-#define STR_SYN_VTRIG_MODE_T      0x7f010544u
-#define STR_SYN_VTRIG_MODE_G      0x7f010545u
-#define STR_SYN_VTRIG_SUB_T       0x7f010546u
-#define STR_SYN_VTRIG_SUB_G       0x7f010547u
-#define STR_SYN_VTRIG_MODE_BASE   0x7f010548u /* 3 items: 关/雷电烟花/运动抓拍 */
-#define STR_SYN_VTRIG_SENS_T      0x7f010550u
-#define STR_SYN_VTRIG_SENS_G      0x7f010551u
-#define STR_SYN_VTRIG_SENS_BASE   0x7f010554u /* 3 items: 低敏/中敏/高敏 */
-#define STR_SYN_VTRIG_ZONE_T      0x7f010558u
-#define STR_SYN_VTRIG_ZONE_G      0x7f010559u
-#define STR_SYN_VTRIG_ZONE_BASE   0x7f01055au /* 2 items: 全屏检测/中心50% */
+/* 0x7f010544..0x7f01059f reserved for WB_EXT on full branch */
+#define STR_SYN_VTRIG_SUB_T       0x7f0105a0u
+#define STR_SYN_VTRIG_SUB_G       0x7f0105a1u
+#define STR_SYN_VTRIG_MODE_T      0x7f0105a2u
+#define STR_SYN_VTRIG_MODE_G      0x7f0105a3u
+#define STR_SYN_VTRIG_MODE_BASE   0x7f0105a4u /* 3 items: 关/雷电烟花/运动抓拍 */
+#define STR_SYN_VTRIG_SENS_T      0x7f0105a8u
+#define STR_SYN_VTRIG_SENS_G      0x7f0105a9u
+#define STR_SYN_VTRIG_SENS_BASE   0x7f0105aau /* 3 items: 低敏/中敏/高敏 */
+#define STR_SYN_VTRIG_ZONE_T      0x7f0105b0u
+#define STR_SYN_VTRIG_ZONE_G      0x7f0105b1u
+#define STR_SYN_VTRIG_ZONE_BASE   0x7f0105b2u /* 2 items: 全屏检测/中心50% */
 
 /* Exact 40-byte A7R3 CmnViewSettingNode layout */
 struct cmn_setting_prop_rec {
@@ -1770,7 +1772,7 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         "关", "C1", "C2", "C3", "C4(删)", "AEL"
     };
     static const char *const vtrig_mode_labels[A7R3_VTRIG_MODE_COUNT] = {
-        "关", "雷电 / 烟花", "运动物体"
+        "关", "雷电 / 烟花", "运动物体 (beta)"
     };
     static const char *const vtrig_sens_labels[A7R3_VTRIG_SENS_COUNT] = {
         "低敏 (抗误触)", "中敏 (推荐)", "高敏 (微弱变化)"
@@ -2205,7 +2207,7 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         return "进入二级菜单设置雷电/烟花或运动自动抓拍与触发灵敏度";
     case STR_SYN_VTRIG_MODE_T:  return "抓拍模式";
     case STR_SYN_VTRIG_MODE_G:
-        return "拍照取景实时监测:雷电/烟花(需MF零延迟抓拍)或运动物体(支持AF-C追焦/MF陷阱抓拍)";
+        return "拍照取景实时监测:雷电/烟花(需MF零延迟抓拍)或运动物体(beta,支持AF-C追焦/MF陷阱抓拍)";
     case STR_SYN_VTRIG_SENS_T:  return "抓拍灵敏度";
     case STR_SYN_VTRIG_SENS_G:
         return "调节视觉自动抓拍触发阈值:低敏抗误触、中敏均衡(推荐)、高敏捕捉微弱亮变或细小移动";
