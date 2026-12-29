@@ -1,37 +1,26 @@
 # α7R III 纯 RAM 拓展菜单操作手册（拓展功能部分）
 
 > 适用工程：`Kevin2651486613/a7r3-ram-extension-menu`
-> 适用分支与源码版本：`main`，提交 `4bbe66beaac543e783c87aacf88e059051230183`
-> （`chore(prebuilt): sync demo_native_tab7_ram.so, sd_card and README for real-time Live-View scopes`，2026-12-15；功能源码来自上一提交 `422e2a4 feat(lv-wave,fb)`，本提交把预编译 `.so` 同步到含实时取景示波器的版本）
+> 适用分支与源码版本：`main`，Release **`v3.6.0`**（2026-12-30，32/32 全功能，含运行时中英文切换、FTP 双缓冲、视觉自动抓拍 `(beta)`、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏、LA-EA5 / 像素合并 10MP / Gyroflow v2.0）
 > 适用相机：Sony α7R III（ILCE-7RM3），**仅固件 v3.10**
-> 本手册依据 2026-12-15 同步后的 `main` 源码与预编译文件编写，重点说明机内「拓展菜单」中添加的拓展功能：入口、选项、操作步骤、生效条件、常见置灰原因与恢复方法。注入工具链的细节见 [`../README.md`](../README.md) 与 [`TOOLS_AND_BUILD.md`](TOOLS_AND_BUILD.md)；架构原理见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。另有面向普通用户的《小白版手册》[`OPERATION_MANUAL_BEGINNER.md`](OPERATION_MANUAL_BEGINNER.md)，只讲功能怎么用。
+> 本手册重点说明机内「拓展菜单」中添加的拓展功能：入口、选项、操作步骤、生效条件、常见置灰原因与恢复方法。注入工具链的细节见 [`../README.md`](../README.md) 与 [`TOOLS_AND_BUILD.md`](TOOLS_AND_BUILD.md)；架构原理见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。另有面向普通用户的《小白版手册》[`OPERATION_MANUAL_BEGINNER.md`](OPERATION_MANUAL_BEGINNER.md)，只讲功能怎么用。
 
 ---
 
-## 0. 版本说明（2026-12-15 同步后核对）
+## 0. 版本说明（v3.6.0 · 2026-12-30）
 
-### 0.1 预编译 `.so` 已同步实时取景示波器
+### 0.1 预编译 `.so` 与 `.ko` 已同步至 v3.6.0（32/32 全功能）
 
-以 `main` 源码为准，第 4 页第一项是新增的 **实时取景示波器**（`PROC_ID_EXT_LV_WAVE = 0x7f4b`，源码 `src/modules/a7r3_native_tab7.c` 的 `g_p4_nodes[0]`）。
+当前 `main` 与 [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0) 已包含全部 32 项功能，主菜单为 **4 主页（每页 ≤ 6 项）**，最新变动与新增功能详见文末「v3.6.0 新增与变更说明」。
 
-本次同步（提交 `4bbe66b`）已把 `prebuilt/demo_native_tab7_ram.so` 更新到含该功能的版本，并已本地复核：新 `.so` 中可检出「实时取景示波器 / 实时亮度波形 / 实时 RGB 分量图 / 实时波形 + 矢量图 / 实时伪色曝光图」文案各 1 处，文件为 `466,772 bytes`、SHA-256 以 §0.2 表为准。因此现在用随仓库预编译产物一键注入时，第 4 页应有「实时取景示波器」；若实际没有，先确认本地仓库已拉到本次提交、且没有误用旧的 `build/` 或旧 `.so`（本地 `build/` 产物存在时一键脚本优先用本地版），必要时重新克隆或按 §3.2 用 `--rebuild` 重编。
-
-两个小的阅读提示：
-
-- 仓库顶层 `README.md` 与英文版 `README_EN.md` 的功能表均已把它放在**第 4 页**分组（与相机菜单一致）。
-- README 中该行的模式简写为「亮度波形 / RGB 分量图 / 矢量示波器 / 伪色曝光图」，相机菜单原文为「实时亮度波形 / 实时 RGB 分量图 / 实时波形 + 矢量图 / 实时伪色曝光图」，是同一组档位的不同写法。
-
-本手册的功能章节按**源码 `main`** 编写，各功能标注了对预编译模块的依赖（例如 `a7r3_fl4.ko` 未加载时置灰）。
-
-### 0.2 预编译文件尺寸与校验值（同步后）
-
-顶层 `README.md` 与 `prebuilt/README.md` 在本次提交已同步 `.so` / `a7r3_fl4.ko` 的正确尺寸与校验值；下表为同步后本地实测值，校验文件时请以此为准：
+### 0.2 预编译文件尺寸与校验值（v3.6.0）
 
 | 文件 | 大小（bytes） | SHA-256 |
 | --- | ---: | --- |
-| `prebuilt/demo_native_tab7_ram.so` | 466,772 | `c5ec0278edc3a73cd442a5e92f3e99ed19fec914869769ce77c84c2443a66567` |
-| `prebuilt/a7r3_fl4.ko` | 40,800 | `bbeb36891131f3c6e727cbeaaf07aed9db117c036f47ce2aa290df5c92d08cf2` |
+| `prebuilt/demo_native_tab7_ram.so` | 1,069,908 | `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7` |
+| `prebuilt/a7r3_fl4.ko` | 47,272 | `fe303b5959e16aa87ad7f5593342f5ce632f358a1834ec46a24218b59de121ee` |
 | `prebuilt/a7r3_lut_probe.ko` | 6,380 | `3346b620f554524ea9ef9adfb043af97f35864dbac1bc8c9dea3b79461c4f147` |
+| `build/a7r3_bulb14.ko`（Release 附带） | 4,356 | `4e2d4a57c69c1ce0775f69c8fdde3cc809500a7fecd7cbff0ba74c2416bac707` |
 | `prebuilt/default-18.bin` | 38,832 | `10324993f97fbacf9772739eb8afb8ac84bbd7f244bb5510ac8b588d3d13484f` |
 | `prebuilt/a7r3-log-rec709.zplook` | 18,256 | `3a8123155be4db52a06dea03e0f625c84a107ab94feac59ca5c4038ecc3b9eaa` |
 
@@ -477,7 +466,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 | 现象 | 最可能原因 | 处理 |
 | --- | --- | --- |
 | 按 MENU 无「拓展菜单」 | 未注入成功 / 固件非 v3.10 / USB 模式不是 Mass Storage | 核对 §2；重跑一键注入看 `[OK]` 输出；需要开发者信息时用 `check` / `status` 离线自检 |
-| 第 4 页没有「实时取景示波器」 | 本地仍是旧版预编译 `.so`，或误用了旧 `build/` 产物（同步后的新 `.so` 已含此功能，见 §0.1） | 拉取最新 `main` 并按 §0.2 核对 `.so` 校验值（`c5ec0278…a66567`）；或删掉旧 `build/` 后用 `一键注入拓展菜单.bat --rebuild` 重新编译注入 |
+| 第 4 页没有「实时取景示波器」 | 本地仍是旧版预编译 `.so`，或误用了旧 `build/` 产物 | 拉取最新 `main` 并按 §0.2 核对 `.so` 校验值（`0651e7b2…b22a7`）；或删掉旧 `build/` 后用 `一键注入拓展菜单.bat --rebuild` 重新编译注入 |
 | LUT 组、视频、B门、4:3、STAPLE 置灰 | `a7r3_fl4.ko` 未加载或探针校验未过 | 确认一键注入默认包含 `.ko`（未加 `--no-lut`）；SD 方式确认 `A7R3EXT/FL4.KO` 与 `LUT_PRB.KO` 在卡上；用 `lut-stat` / `probe-lut` 看状态；完全断电冷重启后再注入一次 |
 | 「水平仪与直方图同显」置灰 | 双显载荷缺失或校验失败 | 重跑一键注入，或 `python tools/a7r3_addon_console.py gen-payload --from-camera` |
 | 视频子项提示需新版内核模块 / DCV 未就绪 | `a7r3_fl4.ko` 版本旧 | 更新为仓库最新 `prebuilt/a7r3_fl4.ko`（§0.2 校验）后重新注入；DCV 还需重进摄像模式 |
@@ -530,7 +519,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 
 ---
 
-*手册版本：基于 `main` 提交 `4bbe66b`（2026-12-15，预编译 `.so` 同步版；功能源码为 `422e2a4`）编写，§0 的预编译文件校验值为同日实测。若后续 `main` 继续新增功能，请同步更新本手册第 5–8 节的页面结构与 §0 的预编译产物核对结论，并检查 [`OPERATION_MANUAL_BEGINNER.md`](OPERATION_MANUAL_BEGINNER.md) 是否需要同步。*
+*手册版本：已更新至 **`v3.6.0`**（2026-12-30，32/32 全功能），§0.2 预编译文件校验值为同日实测。*
 
 ---
 
