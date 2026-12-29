@@ -3,7 +3,7 @@
 **Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
 **Branch:** integration/phase3-localization-baseline (branched from `docs/i18n-phase3-roadmap-v34`)
-**Last verified commit:** 6e8bfb0 (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
+**Last verified commit:** 3d47aa7 (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
 
 ## Current Git State
 
@@ -17,6 +17,7 @@ Committed Phase 3 commits on this branch:
 - `b5604b9` — `docs(i18n): remove false missing language switch note from Phase 3 validation`
 - `05d4b01` — `feat(i18n): move language switch to Tab 7 Page 3 and polish 11 EN strings`
 - `6e8bfb0` — `chore(i18n): expand MSG_T7_288 to Double Exposure`
+- `3d47aa7` — `docs(i18n): record Phase 3 ELF regression audit and update handoff`
 
 Tracked Phase 3 components:
 - **Shared Latin4 renderer & atlas:**
@@ -83,25 +84,14 @@ The two older audit drafts were superseded and removed.
     - Full table and SHA-256 fingerprints in
       `docs/i18n_phase3_physical_validation_2026-12-29.md` Section 7.
   - All 5 OSD module families are migrated in the repository.
-  - Open findings from the `2026-12-29` camera smoke test (see
-    `docs/i18n_phase3_physical_validation_2026-12-29.md`):
-    1. Small WB status card is **persistent** with no way to close it.
-    2. Enabling live-view waveforms + WB menu together caused UI glitches and
-       brief stalls when pressing `MENU` to return to live view; disabling
-       live-view luma + waveform improved smoothness, though still not as smooth
-       as stock.
-    3. Quick pass saw no remaining Chinese strings; some English labels in Tab 7
-       were awkwardly shortened despite available room (11 updated in `05d4b01`,
-       `MSG_T7_288` expanded in `6e8bfb0`).
-  - Not yet final Phase 3 acceptance (rebuilt `.so` on-camera re-test, `zh_CN`
-    switching check, LCD/EVF edge checks, and fixes above are still pending).
-  - Post-smoke-test updates committed on branch (`05d4b01`, `6e8bfb0`) and rebuilt,
-    not yet re-tested on camera:
-    - Moved `Language / 语言` (`PROC_ID_EXT_UI_LANG`) from `Save & Reset` row 4
-      (`g_grp_cfg_nodes[3]`) to **Tab 7 Page 3 row 6** (`g_p3_nodes[5]`,
-      directly below `USB RAW Out`).
-    - Updated 11 English strings plus `MSG_T7_288` (`Double Exposure`) in
-      `tools/i18n/en_US.json` and `src/core/a7r3_i18n_table.h`.
+  - **Milestone dispositions recorded (`2026-12-29`):**
+    1. **Persistent WB status card:** Accepted for now. Not a blocker for this development milestone or `main` integration.
+    2. **WB + live-view waveform stuttering:** Known resource trade-off. Not a Phase 3 acceptance blocker, particularly with separate build flavors available (`full_no_ptp_raw`, `photo_no_ptp_raw`, `video`, `lite`).
+    3. **English terminology:** Corrected and polished (`05d4b01`, `6e8bfb0`).
+    4. **EN/ZH LCD & EVF inspection:** Maintainer physical inspection provides evidence for English rendering. This camera does **not** have Chinese fonts, so Chinese characters appear as rectangles — recorded as a **camera-firmware font limitation**, not a new renderer defect.
+    5. **Font licensing & provenance:** Adobe Source Sans Pro (`Regular`, `Semibold`, `Bold`, FreeType `2.13.3`) under **SIL Open Font License 1.1 (OFL-1.1)** recorded in `CREDITS.md` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8. Source `.otf` files remain untracked and are not redistributed.
+    6. **Docs reconciled:** `docs/PHASE3_BRANCH_RECONCILIATION.md` and `docs/PHASE3_TRANSLATION_INVENTORY.md` updated to clear all stale pre-implementation assessments.
+  - **Ready for `main` integration transition** (`integration/phase3-localization-baseline` supersedes pre-v3.3 `origin/main` at `a155242`).
 - Phase 4: deferred.
 
 ## Authoritative Phase 2 Evidence
@@ -173,17 +163,15 @@ range (`U+0020`–`U+007E`) plus `U+00B1` (`±`).
 
 ## Immediate Next Steps
 
-1. Add a close/toggle path (or auto-hide option) for the persistent small WB
-   status card.
-2. Investigate UI glitches / `MENU`-return stutter when live-view waveforms and
-   the WB menu are active together (and general overhead vs. stock).
-3. Re-test the rebuilt `full_no_ptp_raw` artifact (`6896AC60...`) on camera:
-   Tab 7 Page 3 `Language / 语言` placement, expanded English labels for LCD
-   clipping, `zh_CN` switching, and LCD/EVF edges.
-4. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
-   generation and verification are finalized (do NOT commit them).
-5. Reconcile the `origin/main` divergence before any merge to `main` (see
+1. Integrate `integration/phase3-localization-baseline` into `main` so `main` is
+   up to date with this v3.4-based runtime i18n + Phase 3 development line (do
+   **not** merge obsolete pre-v3.3 `origin/main` code into this branch; see
    `docs/PHASE3_BRANCH_RECONCILIATION.md`).
+2. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once local atlas
+   regeneration is no longer needed (do NOT commit them).
+3. Optional post-integration polish (non-blocking): close/toggle option for the
+   persistent WB status card, WB + waveform resource optimization, and verifying
+   `A7R3EXT\CONFIG.CFG` language persistence / Reset All on hardware.
 
 ## Safety and Validation Boundaries
 

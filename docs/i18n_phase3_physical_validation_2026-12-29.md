@@ -4,7 +4,7 @@
 **Branch:** `integration/phase3-localization-baseline` (uncommitted working tree on base commit `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
 **Camera:** Sony ILCE-7RM3 (firmware build `37113_08.2019110603`)
 **Deployed artifact:** `build/demo_native_tab7_full_no_ptp_raw.so` (`--with-lut`)
-**Status:** Build-validated and quick physical-camera smoke test performed (not yet final Phase 3 acceptance; follow-up defects recorded below).
+**Status:** Phase 3 milestone accepted for integration into `main` (build-validated, ELF regression audit passed, physical camera inspection recorded with accepted trade-offs below).
 
 ---
 
@@ -48,23 +48,28 @@ python tools/deploy_ram.py deploy --so build/demo_native_tab7_full_no_ptp_raw.so
 
 ---
 
-## 4. Physical-Camera Observations (Maintainer Smoke Test)
+## 4. Physical-Camera Observations & Milestone Disposition
 
-1. **Persistent WB status card:** The small white-balance card (showing current WB and opening the WB side menu on tap) remains **persistent** on screen with no way to close/dismiss it.
+1. **Persistent WB status card:** The small white-balance card (showing current WB and opening the WB side menu on tap) remains persistent on screen with no way to close/dismiss it.
+   - **Disposition (`2026-12-29`):** **Accepted for now.** Not a blocker for this development milestone / `main` integration.
 2. **UI glitches / stutter with live-view waveforms + WB menu:** Enabling both live-view waveforms and the WB menu together caused UI glitches and brief stalls/freezes when pressing `MENU` to return to live view. Disabling live-view luma + waveform made the camera noticeably smoother, though still not as smooth as stock firmware.
-3. **General localization check & wording polish:**
-   - Everything else looked normal on a quick pass.
-   - No remaining Chinese strings were spotted during the quick check.
-   - Some English strings in the 7th menu tab are awkwardly abbreviated/shortened despite having room for fuller text (example noted: `DISP Enh.`).
+   - **Disposition (`2026-12-29`):** **Known resource trade-off.** Not a Phase 3 acceptance blocker, particularly with separate build flavors (`full_no_ptp_raw`, `photo_no_ptp_raw`, `video`, `lite`) available.
+3. **English terminology & localization check:**
+   - Everything else looked normal on the physical camera inspection; no remaining Chinese strings were spotted on the English path.
+   - Awkwardly shortened English labels noted during the initial smoke test (e.g. `DISP Enh.`) were **corrected** in commits `05d4b01` and `6e8bfb0`.
+4. **EN/ZH LCD & EVF inspection:**
+   - Maintainer physical inspection provides evidence for English rendering on the camera.
+   - **Camera firmware font limitation:** This camera does **not** include Chinese fonts, so Chinese characters render as **rectangles** when the Chinese UI is selected. This is an **expected camera-firmware font limitation**, not a new Phase 3 renderer defect.
+5. **Font licensing & provenance:**
+   - Shared Latin4 rasterized bitmaps in `src/core/a7r3_latin4_font.h` are generated from **Adobe Source Sans Pro** (`Regular`, `Semibold`, `Bold`, FreeType `2.13.3`) under the **SIL Open Font License 1.1 (OFL-1.1)**. Attribution and license terms are recorded in `CREDITS.md` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8.
 
 ---
 
-## 5. Validation Boundaries (Not Yet Tested in Phase 3)
+## 5. Validation Boundaries
 
-- Switching back to `zh_CN` and verifying preserved Chinese bitmap rendering.
-- Dedicated per-surface verification of all 5 OSD module families on both LCD and EVF, including sampling overlay states and min/max numeric ranges.
-- `A7R3EXT\CONFIG.CFG` language persistence and Reset All behavior.
-- Note: `full_no_ptp_raw` and `photo_no_ptp_raw` are custom feature builds without `ptp_raw`, not official `full`/`photo` profile builds.
+- **Chinese font rendering:** This camera lacks system Chinese fonts, so `zh_CN` characters appear as rectangles on hardware; this is recorded accurately as a camera-firmware limitation rather than a new renderer defect.
+- **Unperformed dedicated checks:** `A7R3EXT\CONFIG.CFG` language persistence and Reset All behavior were not separately re-verified in this Phase 3 session.
+- **Profile classification:** `full_no_ptp_raw` and `photo_no_ptp_raw` are custom feature builds without `ptp_raw`, not official `full`/`photo` profile builds (which require the private `a7r3_dma_abi.h` header).
 
 ---
 

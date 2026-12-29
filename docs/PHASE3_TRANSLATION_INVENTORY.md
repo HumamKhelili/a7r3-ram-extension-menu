@@ -1,5 +1,7 @@
 # Phase 3 UI Translation Inventory (Source-Code Audit)
 
+> **Phase 3 Implementation Status Update (`2026-12-29`):** This inventory started as the pre-implementation source audit at `a2f32b4`. All Phase 3 OSD translations and migrations are now **implemented** on `integration/phase3-localization-baseline` (using `src/core/a7r3_draw_latin4.{c,h}` + `src/core/a7r3_latin4_font.h`, Adobe Source Sans Pro under **SIL Open Font License 1.1**, FreeType `2.13.3`, mode `ss2`, packed 4-bit alpha 2 px/byte, `U+0020`–`U+007E` + `U+00B1`). All 5 OSD module families are migrated — including `a7r3_lut_view.c` runtime EN/ZH switching (`a7r3_lut_view_font_en.h` remains dormant/unwired for reference). English terminology was polished in `05d4b01` and `6e8bfb0`; `tests/test_i18n.c` and `tests/test_draw_latin4.c` (653 checks) passed; all 4 `.so` profiles passed the ELF regression audit against Phase 2 (`docs/i18n_phase3_physical_validation_2026-12-29.md` Section 7). Physical inspection found English rendering acceptable; Chinese characters render as rectangles because this camera firmware lacks Chinese system fonts (recorded as a camera-firmware limitation, not a renderer defect). Entries below are preserved as the historical source-audit record.
+
 ## A. Audit Metadata
 
 | Field | Value |
@@ -406,12 +408,12 @@ Based directly on `src/core/a7r3_draw.c` and the four target modules:
 
 ---
 
-## H. Open Questions and Unresolved Findings
+## H. Open Questions and Resolution Status (Updated `2026-12-29`)
 
-1. **Missing `feat/english-localization` (`14108e6`) files on current branch**: `src/modules/a7r3_ui_locale.h`, `src/modules/a7r3_lut_view_font_en.h`, and `src/modules/a7r3_display_cal_font_en.h` exist on local branch `feat/english-localization` (`14108e6`) but are **not** present on `docs/i18n-phase3-roadmap-v34` (`a2f32b4`). Clarify whether Phase 3 should cherry-pick/port those assets, treat Live LUT view as already localized on a separate PR/branch, or supersede them with the new shared Latin renderer.
-2. **PR #17 URL vs local Git metadata**: Local Git history does not explicitly label `14108e6` as `PR #17`. Confirm remotely if needed that `14108e6` is indeed the exact revision of PR #17.
-3. **Final English wording review**: Every Chinese visible string in Section C is marked `TRANSLATION REVIEW REQUIRED` so wording (especially compact labels inside the 80px WB sampling box header, 74px WB HUD pill, and 216×216 radial ring sectors) is reviewed and locked before asset generation.
-4. **Radial menu stale comments**: `a7r3_radial_menu.c` comments on lines 24 and 480 mention `176x176`, whereas the actual compiled ring size is `216x216` (`RAD_W`, `RAD_H`). Do not resize during Phase 3; update comments only if separately requested.
-5. **WB sampling box failure header wording**: In `wb_ovl_render()` (`a7r3_wb_ext.c:1122`), any failure (`!g_ovl_flash_ok`) displays `WB_G_BX_DARK` (`画面过暗`), whereas the toast at line 2096 distinguishes `-2` (`WB TOO DARK`) vs other errors (`WB SAMPLE ERR`). Decide whether English localization should preserve that behavior or align both.
-6. **Shared renderer font asset source & licensing**: Adobe Source Sans font file, version, and license text are not yet present in the repository for these four modules.
-7. **Font encoding/packing format**: Decide between unpacked 1-byte-per-pixel alpha4 (compatible with `a7r3_draw_alpha4_s`) vs nibble-packed 4-bit alpha, and ASCII-only vs UTF-8 decoding.
+1. **Missing `feat/english-localization` (`14108e6`) files — RESOLVED:** `src/modules/a7r3_lut_view_font_en.h` was preserved byte-exact (dormant/unwired). All 5 OSD module families (including `a7r3_lut_view.c` runtime EN/ZH switching) now use the shared Latin4 renderer/atlas (`a7r3_draw_latin4.{c,h}` + `a7r3_latin4_font.h`). `a7r3_ui_locale.h` and `a7r3_display_cal_font_en.h` were intentionally not ported.
+2. **PR #17 URL vs local Git metadata — RESOLVED:** Verified via `gh pr view 17` that upstream PR #17 HEAD matches `14108e6af05f4d2362d2b538cb6fdc114e3b24c3` (see `docs/PHASE3_BRANCH_RECONCILIATION.md` Section 4).
+3. **Final English wording review — RESOLVED:** Provisionally approved `2026-12-28`, implemented across all 5 OSD families, and polished in commits `05d4b01` (11 strings) and `6e8bfb0` (`MSG_T7_288` -> `Double Exposure`).
+4. **Radial menu stale comments — NOTED (non-blocking):** `a7r3_radial_menu.c` comments mention `176x176`, whereas compiled `RAD_W`/`RAD_H` remain `216x216`. Geometry was preserved unchanged.
+5. **WB sampling box failure header wording — RESOLVED:** `a7r3_wb_ext.c` now distinguishes `-2` (too dark) from general sampling errors via `g_ovl_flash_rc` / `MSG_WB_BX_ERR`.
+6. **Shared renderer font asset source & licensing — RESOLVED:** Adobe Source Sans Pro (`Regular`, `Semibold`, `Bold`; SHA-256 recorded in `src/core/a7r3_latin4_font.h` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8), licensed under **SIL Open Font License 1.1 (OFL-1.1)** with attribution recorded in `CREDITS.md`. Source `.otf` files remain untracked and are not redistributed in the repository.
+7. **Font encoding/packing format — RESOLVED:** Row-major nibble-packed 4-bit alpha (2 px/byte, high nibble first) with UTF-8 decoder covering `U+0020`–`U+007E` + `U+00B1` (`96` glyphs).

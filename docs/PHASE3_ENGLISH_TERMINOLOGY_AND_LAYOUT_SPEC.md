@@ -296,13 +296,13 @@ Existing generator scripts (`tools/gen_dcal_font.py`, `tools/gen_fb_view_font.py
 
 > **Mandatory Cleanup Reminder:** Do **NOT** commit any `tools/i18n/SourceSansPro-*.otf` files to Git. They are staged in `tools/i18n/` **temporarily only** and **must be deleted** after the shared Latin atlas header is generated and verified.
 
-### Remaining Font / Atlas Technical Items
+### Font / Atlas Technical Record (Implemented)
 
-1. **License & redistribution:** Confirm/include SIL Open Font License 1.1 notice for embedded rasterized Adobe Source Sans Pro bitmaps if redistributed.
-2. **Pin rasterizer version:** Record Pillow/FreeType version used when generating the atlas.
-3. **Required glyph repertoire:** Locked to `U+0020`–`U+007E` + `U+00B1` (plain ASCII alternatives used instead of `U+00B7` and `U+2192`).
-4. **Target pixel sizes & baseline metrics:** Define sizes per surface (sidebar title, row label, numeric value, HUD pill, 80px WB box header, 216×216 radial ring sector) with consistent `ascent`, `bearing_x/y`, and `advance`.
-5. **Fallback behavior:** Explicit glyph substitution policy for any code point missing from the atlas (e.g. `'?'` or blank, tested in host-side checks).
+1. **License & attribution (SIL Open Font License 1.1):** The embedded rasterized bitmaps in `src/core/a7r3_latin4_font.h` are derived from **Adobe Source Sans Pro** (© Adobe / Paul D. Hunt), licensed under the **SIL Open Font License 1.1 (OFL-1.1)**. No raw `.otf` font files are committed or redistributed in this repository. Attribution and OFL-1.1 terms are preserved in `CREDITS.md` and this document; the font data retains its OFL-1.1 terms and is not relicensed under GPL-3.0.
+2. **Rasterizer version pinned:** Generated with `tools/gen_latin4_atlas.py`, FreeType `2.13.3`, mode `ss2`, row-major 4-bit alpha packed 2 px/byte (high nibble first).
+3. **Required glyph repertoire:** Locked to `U+0020`–`U+007E` + `U+00B1` (96 glyphs; plain ASCII alternatives used instead of `U+00B7` and `U+2192`).
+4. **Embedded faces & sizes:** `g_a7r3_l4_title_15b` (`Bold @ 15 px`), `g_a7r3_l4_body_13r` (`Regular @ 13 px`), `g_a7r3_l4_num_13b` (`Bold @ 13 px`), `g_a7r3_l4_ui_11s` (`Semibold @ 11 px`) — `16,363 B` estimated `.rodata`.
+5. **Fallback behavior:** Deterministic fallback glyph for unsupported/invalid UTF-8 sequences, host-tested in `tests/test_draw_latin4.c` (653 checks passing).
 
 ---
 
@@ -325,8 +325,9 @@ Existing generator scripts (`tools/gen_dcal_font.py`, `tools/gen_fb_view_font.py
 - [x] Tight layout choices provisionally accepted (`DCAL-014`, `FBV-008`..`011`, radial sector labels, `WB-001`, `WB-037`..`040`; `WB-043` `15000K` fit to be solved in the Source Sans atlas).
 - [x] Repertoire locked (`U+0020`–`U+007E` + `U+00B1`, with no unapproved `·` or `→`).
 - [x] Font family decided: **Adobe Source Sans Pro** (temporary local files in `tools/i18n/` — SHA-256 recorded for `Regular`, `Semibold`, `Bold`).
-- [ ] **Mandatory follow-up:** Delete all temporary `tools/i18n/SourceSansPro-*.otf` files after generating the shared atlas (do **not** commit them).
-- [ ] Final post-implementation English UI review & fix list by maintainer.
+- [x] **Font license & attribution recorded:** Adobe Source Sans Pro under SIL Open Font License 1.1 (recorded in `CREDITS.md` and Section 8 above).
+- [ ] **Mandatory follow-up:** Delete all temporary `tools/i18n/SourceSansPro-*.otf` files after atlas generation is finalized (do **not** commit them).
+- [x] **English terminology corrected & polished:** Updated in commits `05d4b01` (11 strings) and `6e8bfb0` (`MSG_T7_288` -> `Double Exposure`).
 - [x] Native focus-bracketing menu confirmed out of scope for Phase 3 OSD.
 - [x] Zero production code, font assets, or geometry modified during this milestone.
 
