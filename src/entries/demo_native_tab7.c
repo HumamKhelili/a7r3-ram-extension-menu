@@ -20,6 +20,7 @@
 #include "a7r3_staple_track.h"
 #include "a7r3_liro.h"
 #include "a7r3_gyro_log.h"
+#include "a7r3_vis_trig.h"
 #include "a7r3_wifi5g.h"
 #include "a7r3_focus_bracket.h"
 #include "a7r3_focus_bracket_view.h"
@@ -89,6 +90,7 @@ static void *native_tab7_worker(void *arg)
     a7r3_staple_track_install();
     a7r3_liro_install();             /* Liro frame probe / filter, no-op without a gate */
     a7r3_gyro_log_install();         /* 60 Hz Bonobo Gyroflow .GCSV logger (off until enabled) */
+    a7r3_vis_trig_install();         /* Photo-mode visual auto-trigger (off until enabled) */
     a7r3_wifi5g_install();
     a7r3_focus_bracket_install();
     a7r3_video_mod_install();
@@ -159,6 +161,8 @@ static void *native_tab7_worker(void *arg)
                 a7r3_staple_track_remove();
                 a7r3_gyro_log_set_enabled(0);
                 a7r3_gyro_log_remove();
+                a7r3_vis_trig_set_mode(0);
+                a7r3_vis_trig_remove();
                 a7r3_liro_remove();
                 a7r3_bulb14_remove();
                 a7r3_lut_remove();

@@ -12,6 +12,7 @@
 #include "a7r3_input.h"
 #include "a7r3_liro.h"
 #include "a7r3_gyro_log.h"
+#include "a7r3_vis_trig.h"
 #include "a7r3_long_exp.h"
 #include "a7r3_lut.h"
 #include "a7r3_lut_view.h"
@@ -33,7 +34,7 @@
 #define CFG_BUILTIN_SFX     "__builtin__"
 
 #define CFG_BUF_CAP         4096u
-#define CFG_MAX_ENTRIES     64u
+#define CFG_MAX_ENTRIES     80u
 #define CFG_RAW_VAL_CAP     48u
 #define CFG_DEBOUNCE_MS     1500u
 
@@ -516,6 +517,8 @@ static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("long_exp.preset",  0, A7R3_LEXP_PRESET_COUNT - 1, a7r3_long_exp_is_ready, a7r3_long_exp_get_preset, a7r3_long_exp_set_preset),
     CFG_INT("liro.menu",        0, 1,  NULL, a7r3_liro_menu_enabled, cfg_liro_menu_set),
     CFG_INT("gyro_log",         0, 1,  a7r3_gyro_log_is_ready, a7r3_gyro_log_get_enabled, a7r3_gyro_log_set_enabled),
+    /* Persist sensitivity only; visual trigger always boots OFF to avoid unexpected shots on startup. */
+    CFG_INT("vis_trig.sens",    0, A7R3_VTRIG_SENS_COUNT - 1, a7r3_vis_trig_is_ready, a7r3_vis_trig_get_sens, a7r3_vis_trig_set_sens),
 };
 
 #define CFG_TABLE_COUNT ((unsigned)(sizeof(g_cfg_table) / sizeof(g_cfg_table[0])))

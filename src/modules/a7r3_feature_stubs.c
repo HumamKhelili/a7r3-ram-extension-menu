@@ -459,3 +459,15 @@ int  a7r3_gyro_log_is_ready(void) { return 0; }
 int  a7r3_gyro_log_get_enabled(void) { return 0; }
 void a7r3_gyro_log_set_enabled(int on) { (void)on; }
 #endif
+
+#if !A7R3_FEAT_VIS_TRIG
+#include "a7r3_vis_trig.h"
+int  a7r3_vis_trig_install(void) { return 0; }
+void a7r3_vis_trig_remove(void) {}
+int  a7r3_vis_trig_is_ready(void) { return 0; }
+int  a7r3_vis_trig_get_mode(void) { return 0; }
+void a7r3_vis_trig_set_mode(int mode) { (void)mode; }
+int  a7r3_vis_trig_get_sens(void) { return 1; }
+void a7r3_vis_trig_set_sens(int sens) { (void)sens; }
+void a7r3_vis_trig_reset(void) {}
+#endif
