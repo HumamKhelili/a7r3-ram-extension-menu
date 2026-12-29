@@ -37,7 +37,7 @@ The names below are in the order of the menu, which follows the language set in 
 | Bypass all RAW (astro) | switches the five below together |
 | 133/128 gain bypass (PGA) | no 133/128 digital gain; with it, stock RAWs never contain certain values |
 | Star eater bypass (Lim28) | no spatial clamp: small stars are kept, **and so are hot pixels**. The clamp is strong at about 4 s and longer; at shorter exposures it only removes differences of 1 to 2 values |
-| Lens shading bypass (SHD) | no lens shading correction in the RAW. With some lenses (e.g. Samyang AF 14mm F2.8) that correction leaves colored rings that flats don't remove |
+| Lens shading bypass (SHD) | no lens shading correction in the RAW. With some lenses (e.g. Samyang AF 14mm F2.8) that correction leaves colored polygonal rings that flats don't remove |
 | L/R half gain bypass (LGA) | no row-by-row gain correction between the left and right half |
 | PDAF pixel bypass (MXCM) | no correction of the green pixels next to the phase-detection pixels |
 
@@ -150,7 +150,7 @@ Changing the long bytes in T from `0x11` to `0x31` should give the short-exposur
 | 1 | menu "Auto" | lens vignetting curve times the color curves of mode 4 |
 | 4 | menu "Off" with a recognized lens | color curves only |
 
-In mode 4, a Tamron 28-75 mm and a Sony 200-600 mm had flat curves. A Samyang AF 14 mm F2.8 had steps of 1/128, with up to +3.1 % in red, +0.8 % in green, none in blue. Each step shows as a ring. On that lens, the rings were circles to within about 1 %.
+In mode 4, a Tamron 28-75 mm and a Sony 200-600 mm had flat curves. A Samyang AF 14 mm F2.8 had steps of 1/128, with up to +3.1 % in red, +0.8 % in green, none in blue. Each step shows as a ring. The rings are polygons with 16 corners, not circles: seen from the frame center, the corners lie on the axes, on the diagonals and at slopes of 1/2 and 2 (measured: 26.6 ± 0.1 degrees; slope 1/2 is 26.57). So the hardware most likely approximates the distance with straight-line segments.
 
 ### LGA: row gains
 
