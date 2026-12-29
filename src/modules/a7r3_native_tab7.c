@@ -2390,11 +2390,20 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     static const char *const vtrig_mode_labels[A7R3_VTRIG_MODE_COUNT] = {
         "关", "雷电 / 烟花", "运动物体 (beta)"
     };
+    static const char *const vtrig_mode_labels_en[A7R3_VTRIG_MODE_COUNT] = {
+        "Off", "Lightning / Fireworks", "Motion (beta)"
+    };
     static const char *const vtrig_sens_labels[A7R3_VTRIG_SENS_COUNT] = {
         "低敏 (抗误触)", "中敏 (推荐)", "高敏 (微弱变化)"
     };
+    static const char *const vtrig_sens_labels_en[A7R3_VTRIG_SENS_COUNT] = {
+        "Low (Anti-false)", "Medium (Rec.)", "High (Subtle)"
+    };
     static const char *const vtrig_zone_labels[A7R3_VTRIG_ZONE_COUNT] = {
         "全屏检测", "中心 50% (抗边缘误触)"
+    };
+    static const char *const vtrig_zone_labels_en[A7R3_VTRIG_ZONE_COUNT] = {
+        "Full Frame", "Center 50% (Edge-safe)"
     };
 
     if (res_id >= STR_SYN_SFX_ITEM_BASE &&
@@ -2442,8 +2451,12 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         res_id < STR_SYN_VID_CODEC_BASE + (unsigned)A7R3_VID_CODEC_OPT_COUNT)
         return a7r3_i18n_text_ref_get(&vid_codec_labels[res_id - STR_SYN_VID_CODEC_BASE]);
     if (res_id >= STR_SYN_DCAL_OPT_BASE &&
-        res_id < STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_COUNT)
-        return a7r3_i18n_text_ref_get(&dcal_opt_labels[res_id - STR_SYN_DCAL_OPT_BASE]);
+        res_id < STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_COUNT) {
+        unsigned idx = res_id - STR_SYN_DCAL_OPT_BASE;
+        if (idx == (unsigned)A7R3_DCAL_PRESET_COUNT - 1u)
+            return A7R3_TR("天文红屏", "Astro Red Screen");
+        return a7r3_i18n_text_ref_get(&dcal_opt_labels[idx]);
+    }
     if (res_id >= STR_SYN_DCAL_LVL_BASE &&
         res_id < STR_SYN_DCAL_LVL_BASE + (unsigned)A7R3_DCAL_SLIDER_STEPS)
         return dcal_lvl_labels[res_id - STR_SYN_DCAL_LVL_BASE];
@@ -2558,14 +2571,23 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     if (res_id >= STR_SYN_LANG_OPT_BASE && res_id < STR_SYN_LANG_OPT_BASE + 2u)
         return a7r3_tr((res_id == STR_SYN_LANG_OPT_BASE) ? MSG_LANG_OPT_ZH : MSG_LANG_OPT_EN);
     if (res_id >= STR_SYN_VTRIG_MODE_BASE &&
-        res_id < STR_SYN_VTRIG_MODE_BASE + (unsigned)A7R3_VTRIG_MODE_COUNT)
-        return vtrig_mode_labels[res_id - STR_SYN_VTRIG_MODE_BASE];
+        res_id < STR_SYN_VTRIG_MODE_BASE + (unsigned)A7R3_VTRIG_MODE_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_MODE_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_mode_labels_en[idx] : vtrig_mode_labels[idx];
+    }
     if (res_id >= STR_SYN_VTRIG_SENS_BASE &&
-        res_id < STR_SYN_VTRIG_SENS_BASE + (unsigned)A7R3_VTRIG_SENS_COUNT)
-        return vtrig_sens_labels[res_id - STR_SYN_VTRIG_SENS_BASE];
+        res_id < STR_SYN_VTRIG_SENS_BASE + (unsigned)A7R3_VTRIG_SENS_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_SENS_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_sens_labels_en[idx] : vtrig_sens_labels[idx];
+    }
     if (res_id >= STR_SYN_VTRIG_ZONE_BASE &&
-        res_id < STR_SYN_VTRIG_ZONE_BASE + (unsigned)A7R3_VTRIG_ZONE_COUNT)
-        return vtrig_zone_labels[res_id - STR_SYN_VTRIG_ZONE_BASE];
+        res_id < STR_SYN_VTRIG_ZONE_BASE + (unsigned)A7R3_VTRIG_ZONE_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_ZONE_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_zone_labels_en[idx] : vtrig_zone_labels[idx];
+    }
 
     switch (res_id) {
     case STR_SYN_LANG_TITLE: return a7r3_tr(MSG_LANG_TITLE);

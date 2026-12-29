@@ -1430,8 +1430,10 @@ static void ftp_hud_render(void)
         return;
     }
 
-    is_err = (g_ftp_state && (f_streq(g_ftp_state, A7R3_TR("失败待重试", "Retry")) ||
-                              f_streq(g_ftp_state, A7R3_TR("Wi-Fi未就绪", "No Wi-Fi")))) ? 1u : 0u;
+    is_err = (g_ftp_state && (f_streq(g_ftp_state, "失败待重试") ||
+                              f_streq(g_ftp_state, "Retry") ||
+                              f_streq(g_ftp_state, "Wi-Fi未就绪") ||
+                              f_streq(g_ftp_state, "No Wi-Fi"))) ? 1u : 0u;
     digest = (g_wifi_up ? 1u : 0u) |
              (is_err << 1) |
              (((unsigned)g_upload_mode & 3u) << 2) |
@@ -1447,7 +1449,7 @@ static void ftp_hud_render(void)
 
     /* Status dot: green=connected, red=error, amber=busy/connecting */
     dot = g_wifi_up ? c_ok : (g_pend_cnt > 0u ? c_accent : c_dim);
-    if (g_ftp_state && (f_streq(g_ftp_state, A7R3_TR("失败待重试", "Retry")) || f_streq(g_ftp_state, A7R3_TR("Wi-Fi未就绪", "No Wi-Fi"))))
+    if (is_err)
         dot = c_err;
     a7r3_draw_fill_rect_s(g_ftp_hud_img, W, W, H, W - 11, 5, 6, 6, dot);
 

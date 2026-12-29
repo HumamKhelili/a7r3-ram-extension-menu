@@ -508,6 +508,14 @@
     "MSG_LV_FADE": "Fade",
     "MSG_LV_HINT": "OK Save  MENU Exit",
     "MSG_GYRO_LOG_T": "Gyroflow Gyro Log",
-    "MSG_GYRO_LOG_G": "On: auto-save 60 Hz GYRO\\Cxxxx.AGYR (zoom/IBIS hall) + .GCSV + .gyroflow for Gyroflow"
+    "MSG_GYRO_LOG_G": "On: auto-save 60 Hz GYRO\\Cxxxx.AGYR (zoom/IBIS hall) + .GCSV + .gyroflow for Gyroflow",
+    "MSG_DCAL_GAMMA": "Gamma",
+    "MSG_DCAL_CONTRAST": "Contrast",
+    "MSG_DCAL_BRIGHT": "Brightness",
+    "MSG_DCAL_BLACK": "Black",
+    "MSG_DCAL_WHITE": "White",
+    "MSG_DCAL_RGAMMA": "R Gamma",
+    "MSG_DCAL_GGAMMA": "G Gamma",
+    "MSG_DCAL_BGAMMA": "B Gamma"
   }
 }
