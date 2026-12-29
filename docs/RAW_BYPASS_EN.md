@@ -26,7 +26,7 @@ Through tracing the firmware, we found that each of these steps is controlled by
 
 We add a "RAW correction bypass" row on page 4 of the extension menu, which opens a submenu with overrides for each correction, and a toggle for all five corrections together.
 
-**On = the correction is skipped. Off = stock.** It needs `a7r3_fl4.ko`; if it isn't available the row is grey and its description says why.
+**On = the correction is skipped. Off = stock.** It needs `a7r3_fl4.ko`; if it isn't available the row is gray and its description says why.
 
 ### The rows
 
@@ -37,7 +37,7 @@ The names below are in the order of the menu, which follows the language set in 
 | Bypass all RAW (astro) | switches the five below together |
 | 133/128 gain bypass (PGA) | no 133/128 digital gain; with it, stock RAWs never contain certain values |
 | Star eater bypass (Lim28) | no spatial clamp: small stars are kept, **and so are hot pixels**. The clamp is strong at about 4 s and longer; at shorter exposures it only removes differences of 1 to 2 values |
-| Lens shading bypass (SHD) | no lens shading correction in the RAW. With some lenses (e.g. Samyang AF 14mm F2.8) that correction leaves coloured rings that flats don't remove |
+| Lens shading bypass (SHD) | no lens shading correction in the RAW. With some lenses (e.g. Samyang AF 14mm F2.8) that correction leaves colored rings that flats don't remove |
 | L/R half gain bypass (LGA) | no row-by-row gain correction between the left and right half |
 | PDAF pixel bypass (MXCM) | no correction of the green pixels next to the phase-detection pixels |
 
