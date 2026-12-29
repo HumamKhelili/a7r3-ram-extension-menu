@@ -285,14 +285,22 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 
 ## 18. 固化入口与 SD 卡部署 (`tools/export_sd_pack.py`)
 
-`export_sd_pack.py --clean` 生成可直接拷贝到卡根目录的 `sd_card/`（已 gitignore）：`A7R3EXT/PLUGIN.SO`、`A7R3EXT/FL4.KO`、`A7R3EXT/LUT_PRB.KO`、`A7R3EXT/DUALHUD.BIN`、`A7R3EXT/DUALHUD2.BIN`、`A7R3EXT/README.txt`、`LUT/default-18.bin`。固化入口由用户**开机后手动触发注入**，不会开机自动执行，因此无开机死循环风险。同一 `demo_native_tab7_ram.so` 同时支持 USB 注入与 SD 自加载（成功时弹出 `"EXT LOADED"` 提示）。
+`export_sd_pack.py --clean` 生成可直接拷贝到卡根目录的 `sd_card/`（已 gitignore，发货包通过白名单跟踪）：`A7R3EXT/PLUGIN.SO`、`A7R3EXT/FL4.KO`、`A7R3EXT/LUT_PRB.KO`、`A7R3EXT/A7R3_DMA.KO`、`A7R3EXT/DUALHUD.BIN`、`A7R3EXT/DUALHUD2.BIN`、`A7R3EXT/README.txt`、`LUT/default-18.bin`。固化入口由用户**开机后手动触发注入**，不会开机自动执行，因此无开机死循环风险。同一 `demo_native_tab7_ram.so` 同时支持 USB 注入与 SD 自加载（成功时弹出 `"EXT LOADED"` 提示）。
 
 ## 19. 主循环与初始化顺序 (`src/entries/demo_native_tab7.c`)
 
-`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → aspect43 → staple_track → liro → gyro_log → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → double_exp → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `liro` / `ev_dial` / `dexp`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
+`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → aspect43 → staple_track → liro → gyro_log → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → dexp → wb_ext → ptp_raw → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `liro` / `ev_dial` / `dexp` / `wb_ext` / `ptp_raw`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
 
-## 20. Gyroflow 60 Hz 陀螺仪伴随日志 (`a7r3_gyro_log.c`)
+## 20. USB 3.0 PC Remote cRAW 直出 (`a7r3_ptp_raw.c` / `a7r3_kmod_ensure_dma`)
+
+- **开关与持久化**：位于拓展菜单第 3 页第 5 行 **「USB RAW直出」**（`PROC_ID_EXT_PTP_RAW = 0x7f7e`，配置键 `ptp_raw`，**默认关闭**，避免干扰原厂 PC 遥控 / Imaging Edge / 服务模式）。
+- **按需加载 `a7r3_dma.ko`**：开启时由 `a7r3_kmod_ensure_dma()` 从 SD 卡 `A7R3EXT\A7R3_DMA.KO`（`prebuilt/a7r3_dma.ko`）纯 RAM `init_module` 加载；因 `a7r3_dma` 为 `misc` 设备（主设备号 `10`），函数解析 `/proc/misc` 获取动态次设备号并自动 `mknod /tmp_bt/a7r3_dma`。
+- **零额外动态依赖**：`a7r3_ptp_raw.c` 直接复用 `a7r3_mod_base()` 和 `libInfraPtpControl.so` 的已验证偏移，不引入 `libdl.so.2` 的 `VERNEED`，保持最终 `PLUGIN.SO` 仅依赖 `memcpy` 与 `pthread_create`。
+- **协议与性能**（详见 `experiments/phase1c_ptp_raw/ACCEPTANCE.md`）：修改 `libInfraUsbCmn.so` `remotepc_desc_tbl` Bulk EP `0x81`/`0x02` `bMaxBurst=15` 并钩 `libptp.so` 4 个 GOT 槽位，支持 `0x9F01 INFO`、`0x9F02 BENCH`（`395.15 MB/s`）、`0x9F03 PULL_PA`（`1 MiB×2` 双缓冲，峰值 `323.31 MB/s`）、`0x9F04 SLOTS`、`0x9F05 FAST_DRAIN`（零传输清 `0xffffc001` 队列，89 张连拍 0 漏帧）；关闭或卸载时对称还原 GOT 与 `sscomp` 指针。
+- **PC 端工具**：`tools/pc_ptp_raw.py` 与 `tools/arw_dng.py`；临时桌面 GUI 保留在 `experiments/phase1c_ptp_raw/dist/A7R3_PTP_Raw_GUI.exe`（Release 打包来源，不入库）。
+
+## 21. Gyroflow 60 Hz 陀螺仪伴随日志 (`a7r3_gyro_log.c`)
 
 - **零 Hook 独立只读采集线程**：不修改任何索尼代码段、GOT 或虚表，仅以 `O_RDONLY` + `PROT_READ` 映射 `PA 0x0460C780`（Bonobo 16 槽 60.00 Hz 三轴陀螺仪环）与 `PA 0x040C35F0`（`BNB1` 三轴加速度计）；开关关闭时线程经 `futex_wait` 挂起（零 CPU、零录音缓冲内存）。
 - **录像监听与防首尾裁切**：复用 `viewUnified2.so` `WrapperSettingUtil::isMovieRecording` + `m00b` 录影状态机，开启后按需映射匿名内存缓冲（最高 30 分钟），提供 **0.50 s 预录 + 0.50 s 后录** 与静止态动态零偏跟踪（Q8 定点，零浮点/零 `libgcc` 除法）。
-- **SD 卡同名落盘与零手填预设**：停录后扫描 `PRIVATE\M4ROOT\CLIP\Cxxxx.MP4` 获取最新编号，并结合只读读取的实时镜头名（`PA 0x04655C81`）、0.1 mm 焦距（`PA 0x046117AE`）及 `cam_ctx`（`PA 0x045F7FF0` 分辨率 / FF-Super35 / IBIS 状态），经严格 `/dev/mmc` 守卫的 `libInfraFsys.so` / `libInfraMediaCommon.so` 接口流式写入 `GYRO\Cxxxx.GCSV`（标准 Gyroflow IMU LOG v1.3，`orientation=yxz`）与伴生预设 `GYRO\Cxxxx.gyroflow`（含精准果冻读出时间与解析针孔内参矩阵）；Tab7 第 5 页第 2 项提供开关并接入 `A7R3EXT\CONFIG.CFG`（键 `gyro_log`）。
+- **SD 卡同名落盘与零手填预设**：停录后扫描 `PRIVATE\M4ROOT\CLIP\Cxxxx.MP4` 获取最新编号，并结合只读读取的实时镜头名（`PA 0x04655C81`）、0.1 mm 焦距（`PA 0x046117AE`）及 `cam_ctx`（`PA 0x045F7FF0` 分辨率 / FF-Super35 / IBIS 状态），经严格 `/dev/mmc` 守卫的 `libInfraFsys.so` / `libInfraMediaCommon.so` 接口流式写入 `GYRO\Cxxxx.GCSV`（标准 Gyroflow IMU LOG v1.3，`orientation=yxz`）与伴生预设 `GYRO\Cxxxx.gyroflow`（含精准果冻读出时间与解析针孔内参矩阵）；接入 `A7R3EXT\CONFIG.CFG`（键 `gyro_log`）。
