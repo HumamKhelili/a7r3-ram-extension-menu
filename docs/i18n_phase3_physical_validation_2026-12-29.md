@@ -65,3 +65,32 @@ python tools/deploy_ram.py deploy --so build/demo_native_tab7_full_no_ptp_raw.so
 - Dedicated per-surface verification of all 5 OSD module families on both LCD and EVF, including sampling overlay states and min/max numeric ranges.
 - `A7R3EXT\CONFIG.CFG` language persistence, Reset All behavior, and full ELF section/symbol regression audit.
 - Note: `full_no_ptp_raw` and `photo_no_ptp_raw` are custom feature builds without `ptp_raw`, not official `full`/`photo` profile builds.
+
+---
+
+## 6. Post-Smoke-Test Updates (Unbuilt)
+
+### Menu Layout Update
+- In `src/modules/a7r3_native_tab7.c`, moved `Language / 语言` (`PROC_ID_EXT_UI_LANG`, `g_p4_ui_lang_props`) from inside `Save & Reset` (`g_grp_cfg_nodes[3]`) to **Tab 7 Page 3, row 6** (`g_p3_nodes[5]`, directly below `USB RAW Out`).
+- Updated `g_p3_nodes`/`g_p3_ptrs`/`g_page_nodes[2]` count from `5` to `6`, and `g_grp_cfg_nodes`/`g_grp_cfg_ptrs`/`g_grp_cfg_page` count from `4` to `3`.
+- Not yet rebuilt into `.so` payloads or re-validated on-camera.
+
+### English Wording Updates (`tools/i18n/en_US.json` & `src/core/a7r3_i18n_table.h`)
+
+Updated and synced 11 English strings across `src/core/a7r3_i18n_table.h` and `tools/i18n/en_US.json`:
+
+| Key | Previous EN | Updated EN |
+| --- | --- | --- |
+| `MSG_T7_062` | `Rel. + DRO` | `Relative + DRO` |
+| `MSG_T7_099` | `Rel. Key` | `Key Release` |
+| `MSG_T7_100` | `Rel. Stick` | `Release Stick` |
+| `MSG_T7_309` | `DISP Enh.` | `Display Enhancements` |
+| `MSG_T7_311` | `Shooting Enh.` | `Shooting Enhancements` |
+| `MSG_T7_319` | `Flash Exp. Sim` | `Flash Exposure Simulation` |
+| `MSG_T7_321` | `AWB Enh.` | `AWB Enhancements` |
+| `MSG_T7_334` | `Mid G/M` | `Mixed G/M` |
+| `MSG_T7_348` | `Cap. Ref Gain` | `Capture Ref Gain` |
+| `MSG_T7_353` | `Flash R Bias` | `Flash Red Bias` |
+| `MSG_T7_355` | `Flash B Bias` | `Flash Blue Bias` |
+
+> **Follow-up note:** `MSG_WB_MID_GM` (WB sidebar) is still `Mid G/M`. Check `Flash Exposure Simulation`, `Display Enhancements`, and `Shooting Enhancements` for LCD clipping on-camera.

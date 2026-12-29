@@ -78,6 +78,15 @@ The two older audit drafts were superseded and removed.
        are awkwardly shortened despite available room (e.g. `DISP Enh.`).
   - Not yet final Phase 3 acceptance (ELF regression diff, `zh_CN` switching
     check, LCD/EVF edge checks, and fixes above are still pending).
+  - Uncommitted follow-up (`2026-12-29`):
+    - Moved `Language / 语言` (`PROC_ID_EXT_UI_LANG`) from `Save & Reset` row 4
+      (`g_grp_cfg_nodes[3]`) to **Tab 7 Page 3 row 6** (`g_p3_nodes[5]`,
+      directly below `USB RAW Out`).
+    - Updated 11 English strings in `tools/i18n/en_US.json` and
+      `src/core/a7r3_i18n_table.h` (see
+      `docs/i18n_phase3_physical_validation_2026-12-29.md` Section 6); verified
+      in sync with `gen_i18n.py --check`.
+    - Not yet rebuilt or re-tested on camera.
 - Phase 4: deferred.
 
 ## Authoritative Phase 2 Evidence

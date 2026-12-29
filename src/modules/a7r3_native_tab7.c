@@ -1148,7 +1148,7 @@ static void *g_lut_scan_opt_ptrs[2] = { &g_lut_scan_opt_nodes[0], &g_lut_scan_op
 static struct cmn_setting_node g_vol_nodes[3];
 static void *g_vol_ptrs[3] = { &g_vol_nodes[0], &g_vol_nodes[1], &g_vol_nodes[2] };
 
-/* Tab 7 pure native Level-2 layout: 3 pages (6 + 6 + 4 = 16 items) */
+/* Tab 7 pure native Level-2 layout: 3 pages (6 + 6 + 6 = 18 items) */
 static struct cmn_setting_node g_p1_nodes[6];
 static void *g_p1_ptrs[6] = {
     &g_p1_nodes[0], &g_p1_nodes[1], &g_p1_nodes[2],
@@ -1161,10 +1161,10 @@ static void *g_p2_ptrs[6] = {
     &g_p2_nodes[3], &g_p2_nodes[4], &g_p2_nodes[5]
 };
 
-static struct cmn_setting_node g_p3_nodes[5];
-static void *g_p3_ptrs[5] = {
+static struct cmn_setting_node g_p3_nodes[6];
+static void *g_p3_ptrs[6] = {
     &g_p3_nodes[0], &g_p3_nodes[1], &g_p3_nodes[2],
-    &g_p3_nodes[3], &g_p3_nodes[4]
+    &g_p3_nodes[3], &g_p3_nodes[4], &g_p3_nodes[5]
 };
 
 /* Group 1: DISP增强 (5 items) */
@@ -1191,10 +1191,10 @@ static struct cmn_setting_props g_lang_opt_props[2];
 static struct cmn_setting_node g_lang_opt_nodes[2];
 static void *g_lang_opt_ptrs[2];
 
-/* Group 3: 设定保存与重置 (4 items) */
-static struct cmn_setting_node g_grp_cfg_nodes[4];
-static void *g_grp_cfg_ptrs[4] = {
-    &g_grp_cfg_nodes[0], &g_grp_cfg_nodes[1], &g_grp_cfg_nodes[2], &g_grp_cfg_nodes[3]
+/* Group 3: 设定保存与重置 (3 items) */
+static struct cmn_setting_node g_grp_cfg_nodes[3];
+static void *g_grp_cfg_ptrs[3] = {
+    &g_grp_cfg_nodes[0], &g_grp_cfg_nodes[1], &g_grp_cfg_nodes[2]
 };
 static struct cmn_setting_node g_grp_cfg_page;
 static void *g_grp_cfg_page_ptrs[1] = { &g_grp_cfg_page };
@@ -1719,12 +1719,11 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_grp_shoot_nodes[4], node_vptr, g_liro_opt_ptrs,     2,                      &g_p4_liro_props);
     zero_node(&g_grp_shoot_page,     node_vptr, g_grp_shoot_ptrs,    5,                      &g_subpage_props);
 
-    /* Group 3: 设定保存与重置 (1 page, 4 items) */
+    /* Group 3: 设定保存与重置 (1 page, 3 items) */
     zero_node(&g_grp_cfg_nodes[0], node_vptr, g_cfg_auto_opt_ptrs, 2, &g_p4_cfg_auto_props);
     zero_node(&g_grp_cfg_nodes[1], node_vptr, NULL,                0, &g_p4_cfg_save_props);
     zero_node(&g_grp_cfg_nodes[2], node_vptr, NULL,                0, &g_p2_rst_props);
-    zero_node(&g_grp_cfg_nodes[3], node_vptr, g_lang_opt_ptrs,     2, &g_p4_ui_lang_props);
-    zero_node(&g_grp_cfg_page,     node_vptr, g_grp_cfg_ptrs,      4, &g_subpage_props);
+    zero_node(&g_grp_cfg_page,     node_vptr, g_grp_cfg_ptrs,      3, &g_subpage_props);
 
     /* Radial menu submenu */
     zero_node(&g_sub_rad_nodes[0], node_vptr, g_radial_key_ptrs,   A7R3_RADIAL_SHORTCUT_COUNT, &g_p4_radial_key_props);
@@ -1748,12 +1747,13 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_p2_nodes[4], node_vptr, g_sub_ev_page_ptrs,  1,                      &g_sub_ev_root_props);
     zero_node(&g_p2_nodes[5], node_vptr, g_wifi5g_opt_ptrs,   A7R3_WIFI5G_MODE_COUNT, &g_p4_wifi5g_props);
 
-    /* Top-level Page 3 (5 items): 机背屏60fps, 机背屏幕校色, 圆环菜单, 设定保存与重置, USB RAW直出 */
+    /* Top-level Page 3 (6 items): 机背屏60fps, 机背屏幕校色, 圆环菜单, 设定保存与重置, USB RAW直出, 语言切换 */
     zero_node(&g_p3_nodes[0], node_vptr, g_rlcd60_opt_ptrs,    2, &g_p4_rlcd60_props);
     zero_node(&g_p3_nodes[1], node_vptr, g_sub_dcal_page_ptrs, 3, &g_sub_dcal_root_props);
     zero_node(&g_p3_nodes[2], node_vptr, g_sub_rad_page_ptrs,  1, &g_sub_rad_root_props);
     zero_node(&g_p3_nodes[3], node_vptr, g_grp_cfg_page_ptrs,  1, &g_grp_cfg_root_props);
     zero_node(&g_p3_nodes[4], node_vptr, g_ptp_raw_opt_ptrs,   2, &g_p4_ptp_raw_props);
+    zero_node(&g_p3_nodes[5], node_vptr, g_lang_opt_ptrs,      2, &g_p4_ui_lang_props);
 
     /* Sub-menu: In-camera double exposure (JPEG-only pure-C codec) */
     zero_node(&g_sub_dexp_nodes[0], node_vptr, g_dexp_en_ptrs,    2,                     &g_dexp_en_props);
@@ -1904,7 +1904,7 @@ static void build_native_tree_nodes(unsigned node_vptr)
 
     zero_node(&g_page_nodes[0], node_vptr, g_p1_ptrs, 6, &g_page1_props);
     zero_node(&g_page_nodes[1], node_vptr, g_p2_ptrs, 6, &g_page2_props);
-    zero_node(&g_page_nodes[2], node_vptr, g_p3_ptrs, 5, &g_page3_props);
+    zero_node(&g_page_nodes[2], node_vptr, g_p3_ptrs, 6, &g_page3_props);
 
     zero_node(&g_tab7_node, node_vptr, g_tab7_page_ptrs, 3, &g_tab7_props);
 }
