@@ -45,7 +45,7 @@ body {
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow: hidden;
+  overflow-y: auto;
 }
 .brand { display: flex; gap: 11px; align-items: center; padding: 0 4px; }
 .brand-mark {
@@ -394,10 +394,23 @@ details.advanced summary:hover { color: var(--accent); }
 
 @media (max-width: 980px) {
   .layout { grid-template-columns: 1fr; }
-  .sidebar { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .nav { flex-direction: row; flex-wrap: wrap; }
-  .nav-item { width: auto; }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    overflow: visible;
+  }
+  .brand-sub { display: none; }
+  .nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; margin-left: auto; }
+  .nav-item { width: auto; white-space: nowrap; }
   .sidebar-foot { display: none; }
+  .failure-card { top: 70px; }
   .cards, .cards-4, .overview { grid-template-columns: 1fr; }
   .log-drawer { left: 0; }
   .main { padding: 18px 16px 84px; }
