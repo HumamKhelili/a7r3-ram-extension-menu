@@ -254,8 +254,9 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 ## 13. 机背屏幕校色 (`a7r3_display_cal.c`)
 
 - 写入 CXD90045 **VPH 输出端 3×3 CCM** MMIO（机背 LCD 与 OLED EVF 共用），**仅作用于机背屏**：通过读取 RTOS RAM 中当前活动显示设备编号，`dev >= 3`（EVF）一律跳过。
-- **7 轴手动调节**：`色温 / 色调 / 饱和度 / 色相 / R / G / B` 各 `-10..+10`，在用户态合成为 Q2.9 定点 CCM；另有 6 档预设（原厂 / 去绿 / 暖 / 冷 / 鲜艳 / 手动自定义）。
-- **实时浮窗与对比**：复用 `a7r3_fb_panel_*` 的 1/4 屏侧边栏，`Fn` 一键对比原厂（恢复单位矩阵），字模来自 `tools/gen_dcal_font.py`。
+- **15 轴手动调节（两页）**：基础 7 轴（`色温/色调/饱和度/色相/R/G/B 增益`，各 `-30..+30`，合成 Q2.9 CCM，饱和度/色相亮度保持、灰轴行和 512）；TONE 页 8 轴（主伽马、对比度、亮度、黑位、白位、R/G/B 分通道伽马），通过 `a7r3_display_cal_math.h` 的纯整数 Q16 log2/exp2 查表实现 `u^e`、S 曲线与黑/白电平，逐点重映射 VPH 3×33 Gamma LUT（`0xF3445400`，同页 `reg+0x40`，每 bank 17 word，偶节点 bits[10:0]、奇节点 bits[26:16]）。VPH 输出端没有逐像素 3D-LUT/HSL 分色单元，故不提供 8 色相带独立分色；另有 6 档预设。
+- **快照与恢复**：`/tmp_bt/vph_lcd_stock3.bin`（`VPH3`：magic + 6 CCM word + 57 LUT word），兼容读取旧 `VPH2`（仅 CCM，首次机背 LCD 活跃时补抓 LUT）；仅 `dev<=2` 写入，EVF 跳过；`tick` 同时校验 CCM 与 51 个 LUT bank word 并被原厂改写时重写；原厂预设/对比/移除时同时还原 CCM 与 LUT。
+- **实时浮窗与对比**：复用 `a7r3_fb_panel_*` 的 1/4 屏侧边栏，2 页（`BASIC/TONE`，每页最多 8 行，`UP` 到顶进入页签行后 `LEFT/RIGHT` 切页），`Fn` 一键对比原厂（恢复 CCM+LUT 原厂值），字模来自 `tools/gen_dcal_font.py`。
 - **SD 持久化**：`a7r3_shutter_sfx_write_sd_file` 在 `/dev/mmc` 守卫下写入统一配置 `A7R3EXT\CONFIG.CFG`（FAT32 `pf2_*` / exFAT `mcmn_drv_tntfs_*`，由 `a7r3_config.c` 管理），启动时自动读取；找不到时回退读取旧版 `A7R3EXT\DCAL.CFG` 迁移。仅写 SD 卡，不写机内 Flash。
 
 ## 14. 包围对焦 (`a7r3_focus_bracket.c` / `a7r3_focus_bracket_view.c`)

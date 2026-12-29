@@ -475,6 +475,14 @@ DECL_DCAL_PARAM_WRAPPERS(hue,   A7R3_DCAL_PARAM_HUE)
 DECL_DCAL_PARAM_WRAPPERS(rgain, A7R3_DCAL_PARAM_RGAIN)
 DECL_DCAL_PARAM_WRAPPERS(ggain, A7R3_DCAL_PARAM_GGAIN)
 DECL_DCAL_PARAM_WRAPPERS(bgain, A7R3_DCAL_PARAM_BGAIN)
+DECL_DCAL_PARAM_WRAPPERS(gamma,    A7R3_DCAL_PARAM_GAMMA)
+DECL_DCAL_PARAM_WRAPPERS(contrast, A7R3_DCAL_PARAM_CONTRAST)
+DECL_DCAL_PARAM_WRAPPERS(bright,   A7R3_DCAL_PARAM_BRIGHT)
+DECL_DCAL_PARAM_WRAPPERS(black,    A7R3_DCAL_PARAM_BLACK)
+DECL_DCAL_PARAM_WRAPPERS(white,    A7R3_DCAL_PARAM_WHITE)
+DECL_DCAL_PARAM_WRAPPERS(gamma_r,  A7R3_DCAL_PARAM_GAMMA_R)
+DECL_DCAL_PARAM_WRAPPERS(gamma_g,  A7R3_DCAL_PARAM_GAMMA_G)
+DECL_DCAL_PARAM_WRAPPERS(gamma_b,  A7R3_DCAL_PARAM_GAMMA_B)
 
 /* CONFIG.CFG load applies liro.menu without implying a flash is mounted;
  * only the menu toggle itself latches physical flash presence. */
@@ -542,14 +550,22 @@ static const struct a7r3_cfg_entry g_cfg_table[] = {
     CFG_INT("lut.side",         0, 1,  cfg_lut_view_ready,            a7r3_lut_view_get_side,            a7r3_lut_view_set_side),
     CFG_INT("lut.s1_exit",      0, 1,  cfg_lut_view_ready,            a7r3_lut_view_get_s1_exit,         a7r3_lut_view_set_s1_exit),
 
-    /* DisplayCal: sliders without VPH write first -> sidebar prefs -> preset (applies matrix) */
-    CFG_INT("dcal.temp",      -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_temp_get,                 cfg_dcal_temp_set),
-    CFG_INT("dcal.tint",      -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_tint_get,                 cfg_dcal_tint_set),
-    CFG_INT("dcal.sat",       -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_sat_get,                  cfg_dcal_sat_set),
-    CFG_INT("dcal.hue",       -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_hue_get,                  cfg_dcal_hue_set),
-    CFG_INT("dcal.r_gain",    -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_rgain_get,                cfg_dcal_rgain_set),
-    CFG_INT("dcal.g_gain",    -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_ggain_get,                cfg_dcal_ggain_set),
-    CFG_INT("dcal.b_gain",    -10, 10, a7r3_display_cal_is_ready,     cfg_dcal_bgain_get,                cfg_dcal_bgain_set),
+    /* DisplayCal: sliders without VPH write first -> sidebar prefs -> preset (applies matrix/LUT) */
+    CFG_INT("dcal.temp",      -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_temp_get,                 cfg_dcal_temp_set),
+    CFG_INT("dcal.tint",      -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_tint_get,                 cfg_dcal_tint_set),
+    CFG_INT("dcal.sat",       -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_sat_get,                  cfg_dcal_sat_set),
+    CFG_INT("dcal.hue",       -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_hue_get,                  cfg_dcal_hue_set),
+    CFG_INT("dcal.r_gain",    -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_rgain_get,                cfg_dcal_rgain_set),
+    CFG_INT("dcal.g_gain",    -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_ggain_get,                cfg_dcal_ggain_set),
+    CFG_INT("dcal.b_gain",    -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_bgain_get,                cfg_dcal_bgain_set),
+    CFG_INT("dcal.gamma",     -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_gamma_get,                cfg_dcal_gamma_set),
+    CFG_INT("dcal.contrast",  -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_contrast_get,             cfg_dcal_contrast_set),
+    CFG_INT("dcal.bright",    -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_bright_get,               cfg_dcal_bright_set),
+    CFG_INT("dcal.black",     -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_black_get,                cfg_dcal_black_set),
+    CFG_INT("dcal.white",     -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_white_get,                cfg_dcal_white_set),
+    CFG_INT("dcal.gamma_r",   -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_gamma_r_get,              cfg_dcal_gamma_r_set),
+    CFG_INT("dcal.gamma_g",   -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_gamma_g_get,              cfg_dcal_gamma_g_set),
+    CFG_INT("dcal.gamma_b",   -30, 30, a7r3_display_cal_is_ready,     cfg_dcal_gamma_b_get,              cfg_dcal_gamma_b_set),
     CFG_INT("dcal.side",        0, 1,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_side,         a7r3_display_cal_set_side),
     CFG_INT("dcal.s1_exit",     0, 1,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_s1_exit,      a7r3_display_cal_set_s1_exit),
     CFG_INT("dcal.shortcut",    0, 6,  a7r3_display_cal_is_ready,     a7r3_display_cal_get_shortcut,     cfg_dcal_shortcut_set),

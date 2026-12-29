@@ -158,6 +158,8 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define PROC_ID_EXT_DCAL_SHORTCUT    0x7f3a
 #define PROC_ID_EXT_DCAL_SIDE        0x7f3b
 #define PROC_ID_EXT_DCAL_S1_EXIT     0x7f3c
+#define PROC_ID_EXT_DCAL_OPEN_TONE   0x7f94
+#define PROC_ID_EXT_DCAL_OPEN_BASIC  0x7f95
 #define PROC_ID_EXT_STAPLE           0x7f3d
 #define PROC_ID_EXT_CFG_AUTOSAVE     0x7f3e
 #define PROC_ID_EXT_CFG_SAVE         0x7f3f
@@ -234,7 +236,7 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define PROC_ID_EXT_GRP_BODY         0x7f7c
 #define PROC_ID_EXT_GRP_CFG          0x7f7d
 #define PROC_ID_EXT_GYRO_LOG         0x7f7f
-#define PROC_ID_EXT_MAX              0x7f93
+#define PROC_ID_EXT_MAX              0x7f95
 
 /* Custom synthetic string resource IDs */
 #define STR_SYN_BASE              0x7f010000u
@@ -596,6 +598,10 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define STR_SYN_VTRIG_ZONE_T      0x7f010760u
 #define STR_SYN_VTRIG_ZONE_G      0x7f010761u
 #define STR_SYN_VTRIG_ZONE_BASE   0x7f010762u /* 2 items: 全屏检测/中心50% */
+#define STR_SYN_DCAL_OPEN_TONE_T  0x7f010770u
+#define STR_SYN_DCAL_OPEN_TONE_G  0x7f010771u
+#define STR_SYN_DCAL_OPEN_BASIC_T 0x7f010772u
+#define STR_SYN_DCAL_OPEN_BASIC_G 0x7f010773u
 
 /* Exact 40-byte A7R3 CmnViewSettingNode layout */
 struct cmn_setting_prop_rec {
@@ -907,6 +913,8 @@ DECL_EXEC_ITEM  (g_dcal_reset,  STR_SYN_DCAL_RESET_T,  STR_SYN_DCAL_RESET_G,  PR
 DECL_TOGGLE_ITEM(g_dcal_key,    STR_SYN_DCAL_KEY_T,    STR_SYN_DCAL_KEY_G,    PROC_ID_EXT_DCAL_SHORTCUT)
 DECL_TOGGLE_ITEM(g_dcal_side,   STR_SYN_DCAL_SIDE_T,   STR_SYN_DCAL_SIDE_G,   PROC_ID_EXT_DCAL_SIDE)
 DECL_TOGGLE_ITEM(g_dcal_s1,     STR_SYN_DCAL_S1_T,     STR_SYN_DCAL_S1_G,     PROC_ID_EXT_DCAL_S1_EXIT)
+DECL_EXEC_ITEM  (g_dcal_open_tone,  STR_SYN_DCAL_OPEN_TONE_T,  STR_SYN_DCAL_OPEN_TONE_G,  PROC_ID_EXT_DCAL_OPEN_TONE)
+DECL_EXEC_ITEM  (g_dcal_open_basic, STR_SYN_DCAL_OPEN_BASIC_T, STR_SYN_DCAL_OPEN_BASIC_G, PROC_ID_EXT_DCAL_OPEN_BASIC)
 DECL_TOGGLE_ITEM(g_p3_perf,     STR_SYN_PERF_T,        STR_SYN_PERF_G,        PROC_ID_EXT_PERF_FIX)
 DECL_EXEC_ITEM  (g_p4_lut_open, STR_SYN_LUTVIEW_OPEN_T,STR_SYN_LUTVIEW_OPEN_G,PROC_ID_EXT_LUT_LIVE_PICK)
 DECL_TOGGLE_ITEM(g_p4_lut_key,  STR_SYN_LUTVIEW_KEY_T, STR_SYN_LUTVIEW_KEY_G, PROC_ID_EXT_LUT_SHORTCUT)
@@ -1135,16 +1143,17 @@ static struct cmn_setting_props g_vid_chroma_opt_props[A7R3_VID_CHROMA_OPT_COUNT
 static struct cmn_setting_node g_vid_chroma_opt_nodes[A7R3_VID_CHROMA_OPT_COUNT];
 static void *g_vid_chroma_ptrs[A7R3_VID_CHROMA_OPT_COUNT];
 
-/* DisplayCal preset options (0..5) and 7 manual slider options (0..20 -> -10..+10) */
+/* DisplayCal preset options (0..5) and 7 coarse basic slider options (0..20 -> -30..+30 step 3) */
+#define DCAL_NATIVE_PARAMS 7
 static struct cmn_setting_prop_rec g_dcal_opt_recs[A7R3_DCAL_PRESET_COUNT][8];
 static struct cmn_setting_props g_dcal_opt_props[A7R3_DCAL_PRESET_COUNT];
 static struct cmn_setting_node g_dcal_opt_nodes[A7R3_DCAL_PRESET_COUNT];
 static void *g_dcal_opt_ptrs[A7R3_DCAL_PRESET_COUNT];
 
-static struct cmn_setting_prop_rec g_dcal_lvl_opt_recs[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS][8];
-static struct cmn_setting_props g_dcal_lvl_opt_props[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
-static struct cmn_setting_node g_dcal_lvl_opt_nodes[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
-static void *g_dcal_lvl_opt_ptrs[A7R3_DCAL_PARAM_COUNT][A7R3_DCAL_SLIDER_STEPS];
+static struct cmn_setting_prop_rec g_dcal_lvl_opt_recs[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS][8];
+static struct cmn_setting_props g_dcal_lvl_opt_props[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
+static struct cmn_setting_node g_dcal_lvl_opt_nodes[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
+static void *g_dcal_lvl_opt_ptrs[DCAL_NATIVE_PARAMS][A7R3_DCAL_SLIDER_STEPS];
 
 /* Live-view LUT & DisplayCal shortcut options (0..6) and sidebar position (0..1) */
 static struct cmn_setting_prop_rec g_lutview_key_recs[A7R3_LUTVIEW_SHORTCUT_COUNT][8];
@@ -1582,9 +1591,13 @@ static void *g_sub_dcal_p3_ptrs[5] = {
     &g_sub_dcal_p3_nodes[0], &g_sub_dcal_p3_nodes[1], &g_sub_dcal_p3_nodes[2],
     &g_sub_dcal_p3_nodes[3], &g_sub_dcal_p3_nodes[4]
 };
-static struct cmn_setting_node g_sub_dcal_pages[3];
-static void *g_sub_dcal_page_ptrs[3] = {
-    &g_sub_dcal_pages[0], &g_sub_dcal_pages[1], &g_sub_dcal_pages[2]
+static struct cmn_setting_node g_sub_dcal_p4_nodes[2];
+static void *g_sub_dcal_p4_ptrs[2] = {
+    &g_sub_dcal_p4_nodes[0], &g_sub_dcal_p4_nodes[1]
+};
+static struct cmn_setting_node g_sub_dcal_pages[4];
+static void *g_sub_dcal_page_ptrs[4] = {
+    &g_sub_dcal_pages[0], &g_sub_dcal_pages[1], &g_sub_dcal_pages[2], &g_sub_dcal_pages[3]
 };
 
 #define NODE_LUT_SEL   (&g_sub_lut_p1_nodes[0])
@@ -1782,12 +1795,12 @@ static void build_native_tree_nodes(unsigned node_vptr)
                        g_dcal_opt_nodes, g_dcal_opt_ptrs,
                        A7R3_DCAL_PRESET_COUNT, STR_SYN_DCAL_OPT_BASE, STR_SYN_DCAL_G);
     {
-        static const unsigned dcal_guides[A7R3_DCAL_PARAM_COUNT] = {
+        static const unsigned dcal_guides[DCAL_NATIVE_PARAMS] = {
             STR_SYN_DCAL_TEMP_G,  STR_SYN_DCAL_TINT_G, STR_SYN_DCAL_SAT_G,
             STR_SYN_DCAL_HUE_G,   STR_SYN_DCAL_RGAIN_G, STR_SYN_DCAL_GGAIN_G,
             STR_SYN_DCAL_BGAIN_G
         };
-        for (i = 0u; i < (unsigned)A7R3_DCAL_PARAM_COUNT; i++) {
+        for (i = 0u; i < (unsigned)DCAL_NATIVE_PARAMS; i++) {
             init_seq_opt_table(node_vptr,
                                g_dcal_lvl_opt_recs[i], g_dcal_lvl_opt_props[i],
                                g_dcal_lvl_opt_nodes[i], g_dcal_lvl_opt_ptrs[i],
@@ -1923,7 +1936,7 @@ static void build_native_tree_nodes(unsigned node_vptr)
 
     /* Top-level Page 3 (6 items): 机背屏60fps, 机背屏幕校色, 圆环菜单, 设定保存与重置, USB RAW直出, 语言切换 */
     zero_node(&g_p3_nodes[0], node_vptr, g_rlcd60_opt_ptrs,    2, &g_p4_rlcd60_props);
-    zero_node(&g_p3_nodes[1], node_vptr, g_sub_dcal_page_ptrs, 3, &g_sub_dcal_root_props);
+    zero_node(&g_p3_nodes[1], node_vptr, g_sub_dcal_page_ptrs, 4, &g_sub_dcal_root_props);
     zero_node(&g_p3_nodes[2], node_vptr, g_sub_rad_page_ptrs,  1, &g_sub_rad_root_props);
     zero_node(&g_p3_nodes[3], node_vptr, g_grp_cfg_page_ptrs,  1, &g_grp_cfg_root_props);
     zero_node(&g_sub_ver_nodes[0], node_vptr, NULL, 0, &g_ver_row_ver_props);
@@ -2107,6 +2120,10 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_sub_wb_p4_nodes[1], node_vptr, NULL,            0,                   &g_wb_load_props);
     zero_node(&g_sub_wb_pages[3],    node_vptr, g_sub_wb_p4_ptrs, 2, &g_subpage_props);
 
+    zero_node(&g_sub_dcal_p4_nodes[0], node_vptr, NULL, 0, &g_dcal_open_tone_props);
+    zero_node(&g_sub_dcal_p4_nodes[1], node_vptr, NULL, 0, &g_dcal_open_basic_props);
+    zero_node(&g_sub_dcal_pages[3], node_vptr, g_sub_dcal_p4_ptrs, 2, &g_subpage_props);
+
     zero_node(&g_page_nodes[0], node_vptr, g_p1_ptrs, 6, &g_page1_props);
     zero_node(&g_page_nodes[1], node_vptr, g_p2_ptrs, 6, &g_page2_props);
     zero_node(&g_page_nodes[2], node_vptr, g_p3_ptrs, 6, &g_page3_props);
@@ -2262,9 +2279,9 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         { "天文红屏", 0u }
     };
     static const char *const dcal_lvl_labels[A7R3_DCAL_SLIDER_STEPS] = {
-        "-10", "-9", "-8", "-7", "-6", "-5", "-4", "-3", "-2", "-1",
+        "-30", "-27", "-24", "-21", "-18", "-15", "-12", "-9", "-6", "-3",
         "0",
-        "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10"
+        "+3", "+6", "+9", "+12", "+15", "+18", "+21", "+24", "+27", "+30"
     };
     static const struct a7r3_i18n_text_ref lutview_key_labels[A7R3_LUTVIEW_SHORTCUT_COUNT] = {
         { NULL, (uint16_t)MSG_COMMON_OFF },
@@ -2836,6 +2853,16 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     case STR_SYN_DCAL_RESET_T: return a7r3_tr(MSG_T7_251);
     case STR_SYN_DCAL_RESET_G: return a7r3_tr(MSG_T7_252);
     case STR_SYN_DCAL_KEY_T:   return a7r3_tr(MSG_T7_253);
+    case STR_SYN_DCAL_OPEN_TONE_T: return A7R3_TR("打开浮窗: 伽马/层次", "Live: Gamma/Tone");
+    case STR_SYN_DCAL_OPEN_TONE_G:
+        return a7r3_display_cal_is_ready()
+            ? A7R3_TR("打开浮窗第2页：伽马/对比度/亮度/黑位/白位/RGB分通道伽马 (VPH 3x33 LUT)", "Open live sidebar page 2: Gamma/Contrast/Luma/Black/White/RGB Gamma")
+            : a7r3_tr(MSG_T7_230);
+    case STR_SYN_DCAL_OPEN_BASIC_T: return A7R3_TR("打开浮窗: 基础校色页", "Live: Basic Cal");
+    case STR_SYN_DCAL_OPEN_BASIC_G:
+        return a7r3_display_cal_is_ready()
+            ? A7R3_TR("打开浮窗第1页：色温/色调/饱和度/色相/RGB增益", "Open live sidebar page 1: Temp/Tint/Sat/Hue/RGB Gains")
+            : a7r3_tr(MSG_T7_230);
     case STR_SYN_DCAL_KEY_G:
         return a7r3_display_cal_is_ready()
             ? a7r3_tr(MSG_T7_254)
@@ -3471,7 +3498,12 @@ static int mgr_get_value_hook(void *mgr, int proc_id, int *out_val)
             return 1;
         default:
             if (proc_id >= PROC_ID_EXT_DCAL_TEMP && proc_id <= PROC_ID_EXT_DCAL_BGAIN) {
-                *out_val = a7r3_display_cal_get_param(proc_id - PROC_ID_EXT_DCAL_TEMP) + 10;
+                int v = a7r3_display_cal_get_param(proc_id - PROC_ID_EXT_DCAL_TEMP);
+                int idx = (v >= 0) ? ((v + 1) / 3) : ((v - 1) / 3);
+                idx += 10;
+                if (idx < 0) idx = 0;
+                if (idx >= A7R3_DCAL_SLIDER_STEPS) idx = A7R3_DCAL_SLIDER_STEPS - 1;
+                *out_val = idx;
                 return 1;
             }
             *out_val = 0;
@@ -3841,7 +3873,8 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
             break;
         default:
             if (proc_id >= PROC_ID_EXT_DCAL_TEMP && proc_id <= PROC_ID_EXT_DCAL_BGAIN) {
-                a7r3_display_cal_set_param(proc_id - PROC_ID_EXT_DCAL_TEMP, val - 10);
+                a7r3_display_cal_set_param(proc_id - PROC_ID_EXT_DCAL_TEMP,
+                                           (val - 10) * A7R3_DCAL_NATIVE_STEP);
                 break;
             }
             return 1;
@@ -3858,7 +3891,9 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
 static int is_dcal_proc(int proc_id)
 {
     return (proc_id == PROC_ID_EXT_DISPLAY_CAL ||
-            (proc_id >= PROC_ID_EXT_DCAL_SUBMENU && proc_id <= PROC_ID_EXT_DCAL_S1_EXIT));
+            (proc_id >= PROC_ID_EXT_DCAL_SUBMENU && proc_id <= PROC_ID_EXT_DCAL_S1_EXIT) ||
+            proc_id == PROC_ID_EXT_DCAL_OPEN_TONE ||
+            proc_id == PROC_ID_EXT_DCAL_OPEN_BASIC);
 }
 
 static int is_lutview_proc(int proc_id)
@@ -4060,6 +4095,12 @@ static int mgr_exec_hook(void *mgr, int proc_id)
             return 1;
         case PROC_ID_EXT_DCAL_LIVE:
             a7r3_display_cal_request_open_from_menu();
+            return 1;
+        case PROC_ID_EXT_DCAL_OPEN_TONE:
+            a7r3_display_cal_request_open_from_menu_page(A7R3_DCAL_PAGE_TONE);
+            return 1;
+        case PROC_ID_EXT_DCAL_OPEN_BASIC:
+            a7r3_display_cal_request_open_from_menu_page(A7R3_DCAL_PAGE_BASIC);
             return 1;
         case PROC_ID_EXT_DEXP_CLEAR:
             a7r3_dexp_cancel_shot1();
