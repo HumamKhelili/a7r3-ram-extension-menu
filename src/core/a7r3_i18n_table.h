@@ -1032,7 +1032,7 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_FADE] = "褪色",
         [MSG_LV_HINT] = "OK确认  MENU取消",
         [MSG_GYRO_LOG_T] = "Gyroflow 陀螺仪日志",
-        [MSG_GYRO_LOG_G] = "开:录影时以60Hz自动将三轴陀螺仪保存至卡根目录 GYRO\\Cxxxx.GCSV 供Gyroflow增稳(建议关机身防抖)",
+        [MSG_GYRO_LOG_G] = "开:录影时以60Hz自动保存 GYRO\\Cxxxx.AGYR(含变焦/防抖霍尔)+.GCSV+.gyroflow 供Gyroflow增稳",
     },
     [A7R3_LANG_EN] = {
         [MSG_LANG_TITLE] = "Language / 语言",
@@ -1542,7 +1542,7 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_FADE] = "Fade",
         [MSG_LV_HINT] = "OK Save  MENU Exit",
         [MSG_GYRO_LOG_T] = "Gyroflow Gyro Log",
-        [MSG_GYRO_LOG_G] = "On: auto-save 60 Hz 3-axis gyro log to GYRO\\Cxxxx.GCSV during video recording (turn IBIS off)",
+        [MSG_GYRO_LOG_G] = "On: auto-save 60 Hz GYRO\\Cxxxx.AGYR (zoom/IBIS hall) + .GCSV + .gyroflow for Gyroflow",
     },
 };
 #endif /* A7R3_I18N_DEFINE_TABLES */

@@ -18,16 +18,16 @@
 
 ---
 
-## 2. Built `.so` Artifacts (Latest Post-`gyro_log` Sync, `2026-12-29 16:44–16:46`)
+## 2. Built `.so` Artifacts (Latest Post-Gyroflow v2.0 Sync, `2026-12-29 17:24–17:28`)
 
 | Artifact | Size (bytes) | SHA-256 | Notes |
 | --- | ---: | --- | --- |
-| `build/demo_native_tab7_full_no_ptp_raw.so` | `948,740` | `347B5CA453898B19458D443F5C54522316C4C4BA2EAF024E482F1CB52BCCB8E1` | **Deployed & verified on camera** (with `gyro_log`, without `ptp_raw`) |
-| `build/demo_native_tab7_photo_no_ptp_raw.so` | `864,228` | `4B2171665B52713CC7C41C23C3ED32B7C02FA869C7312CB657BF9593CAC0AB13` | Custom profile without `ptp_raw` (`gyro_log` not in `photo`) |
-| `build/demo_native_tab7_video.so` | `687,504` | `0DFA68BCC65F53A0596D9CB2659F2A6F7CC0184546A0A8550FC4097C13808B23` | `--profile video` (with `gyro_log`) |
-| `build/demo_native_tab7_lite.so` | `596,008` | `DFCA573D7DB4F61B6D17B67BB1D2E3DB6FD03EE0D7F4BF5A802AECEFAF78D39D` | `--profile lite` (with `gyro_log`) |
+| `build/demo_native_tab7_full_no_ptp_raw.so` | `950,848` | `C9AF667635D1A85C4559665A5B1F09E73B78A37C9CEA1ACD8FBCBAA4D05AA3E9` | Custom profile (with `gyro_log` v2.0 `.AGYR`, without `ptp_raw`) |
+| `build/demo_native_tab7_photo_no_ptp_raw.so` | `864,212` | `04CAF059341E9CF84C5306ECBDE4256C193800D2409EF77275A4B7DFC6999064` | Custom profile without `ptp_raw` (`gyro_log` not in `photo`) |
+| `build/demo_native_tab7_video.so` | `689,612` | `A32A459E277CD82F54AAE1C8F97131F4F75F468C8FBBF0CB71FA0EF13F8BAD18` | `--profile video` (with `gyro_log` v2.0 `.AGYR`) |
+| `build/demo_native_tab7_lite.so` | `598,116` | `3FE30C825B945D4CA837F3E0069A14437FBE55421E9D3EAB5FB66470DE03C78C` | `--profile lite` (with `gyro_log` v2.0 `.AGYR`) |
 
-*(Historical note: Section 7 preserves the pre-`gyro_log` Phase 3 vs. Phase 2 ELF regression comparison from `14:43–14:45` (`full_no_ptp_raw` `924,024 B` / `6896AC60...`). The initial smoke-test deployment in Section 3 used the earlier `923,624 B` / `d8286d6d...` build.)*
+*(Historical note: the earlier Gyroflow v1.3 build (`16:44–16:46`, `full_no_ptp_raw` `948,740 B` / `347B5CA4...`) was physically verified on camera; Section 7 preserves the pre-`gyro_log` Phase 3 vs. Phase 2 ELF regression comparison from `14:43–14:45` (`full_no_ptp_raw` `924,024 B` / `6896AC60...`); Section 3 used `923,624 B` / `d8286d6d...`.)*
 
 ---
 
@@ -179,4 +179,5 @@ Synced `upstream/main` (`a990445`, including `gyro-log` #31 and desktop updates)
 - **Tab 7 placement & IDs:** Wired `gyro_log` into **Tab 7 → Video submenu, Page 2, row 5** (`g_sub_vid_p2_nodes[4]`) with collision-free IDs `PROC_ID_EXT_GYRO_LOG = 0x7f7f` and `STR_SYN_GYRO_LOG_T/G = 0x7f010710u/0x7f010711u`.
 - **i18n catalog entries:** Added `MSG_GYRO_LOG_T` and `MSG_GYRO_LOG_G` to `tools/i18n/en_US.json` and `tools/i18n/zh_CN.json`, regenerated `src/core/a7r3_i18n_table.h` (`gen_i18n.py --check` passing; `19/19` Python unit tests passing).
 - **ELF checks (post-sync rebuilds in Section 2):** All four flavors (`full_no_ptp_raw` `948,740 B`, `photo_no_ptp_raw` `864,228 B`, `video` `687,504 B`, `lite` `596,008 B`) retain `DT_NEEDED` = `{libc.so.6, libdl.so.2, libpthread.so.0}`, absent `DT_RELCOUNT`, zero unresolved external symbols (`memcpy@GLIBC_2.4` GLOBAL, `pthread_create@GLIBC_2.4` WEAK; `video` only has `pthread_create@GLIBC_2.4` WEAK), and fit comfortably under the `2,097,151 B` (`2 MiB - 1`) upgraded loader limit (`1,148,411 B` to `1,501,143 B` headroom).
-- **Physical-camera check (ILCE-7RM3 `37113_08.2019110603`):** Rebuilt `full_no_ptp_raw` (`347B5CA4...`) deployed cleanly; maintainer confirmed the UI rendered properly on-camera (including the new English `gyro_log` entry) and captured screen photos to attach to the upstream PR. *(Note: actual `.GCSV` movie recording output was not separately runtime-tested in this pass.)*
+- **Physical-camera check (ILCE-7RM3 `37113_08.2019110603`):** The Gyroflow v1.3 `full_no_ptp_raw` build (`347B5CA4...`) deployed cleanly; maintainer confirmed the UI rendered properly on-camera (including the new English `gyro_log` entry) and captured screen photos to attach to the upstream PR. *(Note: actual `.GCSV`/`.AGYR` movie recording output was not separately runtime-tested in this pass.)*
+- **Gyroflow v2.0 follow-up sync (`0586279`, #32):** Merged upstream `0586279` (`.AGYR` lossless telemetry + `pread64`), kept `a7r3_tr(...)` in `a7r3_native_tab7.c`, updated `MSG_GYRO_LOG_G` in both `en_US.json` and `zh_CN.json` to include `.AGYR` (zoom/IBIS hall) + `.GCSV` + `.gyroflow`, and regenerated `src/core/a7r3_i18n_table.h` (`gen_i18n.py --check` passing; `19/19` Python tests passing). All four post-sync `.so` artifacts (`17:24–17:28`, listed in Section 2) passed `DT_NEEDED`, absent `DT_RELCOUNT`, zero unresolved symbols, and `2 MiB - 1` loader headroom checks (`1,146,303 B` to `1,499,035 B`).
