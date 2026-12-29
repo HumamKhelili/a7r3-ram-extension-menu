@@ -289,7 +289,7 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 
 ## 19. 主循环与初始化顺序 (`src/entries/demo_native_tab7.c`)
 
-`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → aspect43 → staple_track → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → dexp → wb_ext → ptp_raw → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `ev_dial` / `dexp` / `wb_ext` / `ptp_raw`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
+`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → aspect43 → staple_track → liro → gyro_log → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → dexp → wb_ext → ptp_raw → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `liro` / `ev_dial` / `dexp` / `wb_ext` / `ptp_raw`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
 
 ## 20. USB 3.0 PC Remote cRAW 直出 (`a7r3_ptp_raw.c` / `a7r3_kmod_ensure_dma`)
 
@@ -298,3 +298,9 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 - **零额外动态依赖**：`a7r3_ptp_raw.c` 直接复用 `a7r3_mod_base()` 和 `libInfraPtpControl.so` 的已验证偏移，不引入 `libdl.so.2` 的 `VERNEED`，保持最终 `PLUGIN.SO` 仅依赖 `memcpy` 与 `pthread_create`。
 - **协议与性能**（详见 `experiments/phase1c_ptp_raw/ACCEPTANCE.md`）：修改 `libInfraUsbCmn.so` `remotepc_desc_tbl` Bulk EP `0x81`/`0x02` `bMaxBurst=15` 并钩 `libptp.so` 4 个 GOT 槽位，支持 `0x9F01 INFO`、`0x9F02 BENCH`（`395.15 MB/s`）、`0x9F03 PULL_PA`（`1 MiB×2` 双缓冲，峰值 `323.31 MB/s`）、`0x9F04 SLOTS`、`0x9F05 FAST_DRAIN`（零传输清 `0xffffc001` 队列，89 张连拍 0 漏帧）；关闭或卸载时对称还原 GOT 与 `sscomp` 指针。
 - **PC 端工具**：`tools/pc_ptp_raw.py` 与 `tools/arw_dng.py`；临时桌面 GUI 保留在 `experiments/phase1c_ptp_raw/dist/A7R3_PTP_Raw_GUI.exe`（Release 打包来源，不入库）。
+
+## 21. Gyroflow 60 Hz 陀螺仪伴随日志 (`a7r3_gyro_log.c`)
+
+- **零 Hook 独立只读采集线程**：不修改任何索尼代码段、GOT 或虚表，仅以 `O_RDONLY` + `PROT_READ` 映射 `PA 0x0460C780`（Bonobo 16 槽 60.00 Hz 三轴陀螺仪环）与 `PA 0x040C35F0`（`BNB1` 三轴加速度计）；开关关闭时线程经 `futex_wait` 挂起（零 CPU、零录音缓冲内存）。
+- **录像监听与防首尾裁切**：复用 `viewUnified2.so` `WrapperSettingUtil::isMovieRecording` + `m00b` 录影状态机，开启后按需映射匿名内存缓冲（最高 30 分钟），提供 **0.50 s 预录 + 0.50 s 后录** 与静止态动态零偏跟踪（Q8 定点，零浮点/零 `libgcc` 除法）。
+- **SD 卡同名落盘与零手填预设**：停录后扫描 `PRIVATE\M4ROOT\CLIP\Cxxxx.MP4` 获取最新编号，并结合只读读取的实时镜头名（`PA 0x04655C81`）、0.1 mm 焦距（`PA 0x046117AE`）及 `cam_ctx`（`PA 0x045F7FF0` 分辨率 / FF-Super35 / IBIS 状态），经严格 `/dev/mmc` 守卫的 `libInfraFsys.so` / `libInfraMediaCommon.so` 接口流式写入 `GYRO\Cxxxx.GCSV`（标准 Gyroflow IMU LOG v1.3，`orientation=yxz`）与伴生预设 `GYRO\Cxxxx.gyroflow`（含精准果冻读出时间与解析针孔内参矩阵）；接入 `A7R3EXT\CONFIG.CFG`（键 `gyro_log`）。

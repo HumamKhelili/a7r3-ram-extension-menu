@@ -506,6 +506,8 @@
     "MSG_LV_HIGHLIGHT": "高光",
     "MSG_LV_SHADOW": "阴影",
     "MSG_LV_FADE": "褪色",
-    "MSG_LV_HINT": "OK确认  MENU取消"
+    "MSG_LV_HINT": "OK确认  MENU取消",
+    "MSG_GYRO_LOG_T": "Gyroflow 陀螺仪日志",
+    "MSG_GYRO_LOG_G": "开:录影时以60Hz自动将三轴陀螺仪保存至卡根目录 GYRO\\Cxxxx.GCSV 供Gyroflow增稳(建议关机身防抖)"
   }
 }

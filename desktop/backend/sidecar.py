@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 import wave
 
-EXPECTED_SO_SHA256 = "99f161da868d29569943b519b3bf35dea1d2d871ec1d2988647a2cb461d4078f"
+EXPECTED_SO_SHA256 = "d7686e4da932355482edccf08b61281bbd3cfbf6182ea091f8fc0d92356c7f10"
 # Persistent-entry (Beta) loader pinned by tools/camera_dump/preload_write.py LIB_SHA.
 EXPECTED_LOADER_SHA256 = "bdc0cf60c7b85d07c12e551f2ba77e5b4c2486701d29fc65025edeb64f4d99b4"
 
@@ -266,6 +266,10 @@ FAILURE_PATTERNS = [
      "相机未进入服务模式",
      "相机当前仍在大容量存储模式下使用原厂驱动，程序无法发送进入服务模式的控制指令，已在写入闪存前中止，未修改相机闪存内容。",
      "请点击「重新尝试」：程序会自动临时切换驱动并进入服务模式，请保持相机开机与数据线连接、不要中途拔线；若反复失败，请先执行一次「真机一键注入」后再执行固化。"),
+    (r"Camera not found|0x0c33|PC Remote|ptp.*(?:not found|no device)",
+     "未检测到 PC Remote 相机",
+     "未找到处于 PC Remote（USB3）模式的相机（设备 054C:0C33），照片接收需要相机先开启 PC 遥控并以 USB3 数据线直连。",
+     "请在相机上开启 PC Remote/PC 遥控功能，用 USB3 数据线直连电脑，然后点「检测相机」重试。"),
     (r"urlopen error|HTTP Error|rate limit|WinError 10060|WinError 10054|Name or service not known|Temporary failure in name resolution|Failed to establish a new connection|检查更新失败|更新失败",
      "无法连接 GitHub，更新下载失败",
      "当前计算机无法访问 GitHub 以下载最新注入文件，可能是网络未连接或访问频率受限。",
@@ -376,6 +380,7 @@ class Sidecar:
     def __init__(self, root: pathlib.Path):
         self.root = root.resolve()
         self._update_cache = None  # (monotonic_ts, result_dict) for update_check
+        self._receivers = {}  # "ptp"/"ftp" -> {"proc": Popen, "info": {...}}
 
     # ---------- helpers ----------
     def run_streaming_collect(self, argv, timeout=1800):
@@ -974,6 +979,198 @@ class Sidecar:
             result["failure"] = explain_failure("\n".join(lines))
         return result
 
+    # ---------- camera probe / PTP & FTP receivers ----------
+    def m_camera_probe(self, params):
+        """Read-only PnP probe: plugged Sony device, mode and bound driver.
+
+        Never changes drivers; used by the homepage connection card.
+        """
+        ps_cmd = (
+            "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+            "Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue "
+            "| Where-Object { $_.InstanceId -match '^USB\\\\VID_054C&PID_' } "
+            "| Select-Object Present,Status,Class,FriendlyName,InstanceId,Service "
+            "| ConvertTo-Json -Compress"
+        )
+        try:
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+            )
+            parsed = json.loads(res.stdout.strip() or "null")
+        except Exception as exc:
+            return {"exit_code": 1, "connected": False, "devices": [], "primary": None,
+                    "output_tail": f"相机连接检测失败：{exc}"}
+        items = [parsed] if isinstance(parsed, dict) else (parsed or [])
+        devices = []
+        for item in items:
+            inst = str(item.get("InstanceId") or "")
+            m = re.search(r"VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})", inst)
+            if not m:
+                continue
+            pid = int(m.group(2), 16)
+            service = str(item.get("Service") or "")
+            low = service.lower()
+            if low == "libusb0":
+                driver_label = "临时驱动 (libusb-win32)"
+            elif not service:
+                driver_label = "无驱动"
+            elif low == "usbstor":
+                driver_label = "原厂驱动 (USBSTOR)"
+            elif "mtp" in low:
+                driver_label = "原厂驱动 (MTP)"
+            else:
+                driver_label = service
+            mode = {0x0336: "service", 0x02A9: "service", 0x0BFF: "msc", 0x0C33: "ptp"}.get(pid, "unknown")
+            devices.append({
+                "pid": pid, "mode": mode, "service": service,
+                "driver_is_temp": low == "libusb0", "driver_label": driver_label,
+                "status": str(item.get("Status") or ""),
+                "friendly_name": str(item.get("FriendlyName") or ""),
+            })
+        rank = {"service": 0, "msc": 1, "ptp": 2, "unknown": 3}
+        devices.sort(key=lambda d: rank.get(d["mode"], 9))
+        return {"exit_code": 0, "connected": bool(devices), "devices": devices,
+                "primary": devices[0] if devices else None}
+
+    def _receiver_status(self, name):
+        st = self._receivers.get(name)
+        if not st:
+            return {"running": False}
+        proc = st["proc"]
+        info = dict(st["info"])
+        info["pid"] = proc.pid
+        info["running"] = proc.poll() is None
+        if not info["running"]:
+            info["exit_code"] = proc.returncode
+        return info
+
+    def _spawn_receiver(self, name, argv, info):
+        existing = self._receiver_status(name)
+        if existing.get("running"):
+            return existing
+        proc = subprocess.Popen(
+            argv, cwd=str(self.root), stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+            errors="replace", bufsize=1,
+        )
+        self._receivers[name] = {"proc": proc, "info": dict(info)}
+
+        def _forward(_proc=proc):
+            try:
+                for line in _proc.stdout:
+                    log(line)
+            except Exception:
+                pass
+
+        threading.Thread(target=_forward, daemon=True).start()
+        # Brief grace period: a receiver that dies instantly (e.g. port in
+        # use) should report failure now instead of a false "running".
+        deadline = time.time() + 3.0
+        while time.time() < deadline:
+            if proc.poll() is not None:
+                break
+            time.sleep(0.1)
+        return self._receiver_status(name)
+
+    def _stop_receiver(self, name):
+        st = self._receivers.get(name)
+        if not st:
+            return {"running": False}
+        proc = st["proc"]
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=6)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        return self._receiver_status(name)
+
+    def m_ptp(self, params):
+        """Manage tools/pc_ptp_raw.py (USB3 PC Remote cRAW receiver)."""
+        action = str(params.get("action") or "status")
+        script = str(self.root / "tools" / "pc_ptp_raw.py")
+        if action == "info":
+            code, output = self.run_capture([sys.executable, script, "info"], timeout=90)
+            result = {"exit_code": code,
+                      "output_tail": "\n".join(output.splitlines()[-40:])}
+            if code != 0:
+                result["failure"] = explain_failure(output)
+            return result
+        if action == "start":
+            out_dir = pathlib.Path(params.get("out_dir") or (self.root / "build" / "ptp_out"))
+            if not out_dir.is_absolute():
+                out_dir = self.root / out_dir
+            argv = [sys.executable, script, "watch", "--out-dir", str(out_dir)]
+            if params.get("watch_arw"):
+                argv.append("--watch-arw")
+            if params.get("watch_dng"):
+                argv.append("--watch-dng")
+            if params.get("watch_preview"):
+                argv.append("--watch-preview")
+            info = self._spawn_receiver("ptp", argv, {"out_dir": str(out_dir)})
+            return {"exit_code": 0, **info}
+        if action == "stop":
+            return {**self._stop_receiver("ptp"), "exit_code": 0}
+        return {"exit_code": 0, **self._receiver_status("ptp")}
+
+    @staticmethod
+    def _lan_ip() -> str:
+        import socket
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            s.close()
+            return ip
+        except Exception:
+            try:
+                return socket.gethostbyname(socket.gethostname())
+            except Exception:
+                return "127.0.0.1"
+
+    def m_ftp(self, params):
+        """Manage tools/ftp_receiver.py (built-in FTP receive server)."""
+        action = str(params.get("action") or "status")
+        script = str(self.root / "tools" / "ftp_receiver.py")
+        try:
+            port = max(1, min(65535, int(params.get("port") or 2121)))
+        except (TypeError, ValueError):
+            port = 2121
+        user = str(params.get("user") or "")
+        password = str(params.get("pass") or "")
+        if action == "start":
+            recv_dir = pathlib.Path(params.get("dir") or (self.root / "build" / "ftp_uploads"))
+            if not recv_dir.is_absolute():
+                recv_dir = self.root / recv_dir
+            recv_dir.mkdir(parents=True, exist_ok=True)
+            argv = [sys.executable, script, "--port", str(port), "--root", str(recv_dir)]
+            if user:
+                argv += ["--user", user]
+            if password:
+                argv += ["--pass", password]
+            info = self._spawn_receiver(
+                "ftp", argv, {"port": port, "dir": str(recv_dir), "lan_ip": self._lan_ip()})
+            if not info.get("running"):
+                return {"exit_code": 1, **info}
+            return {"exit_code": 0, **info}
+        if action == "stop":
+            return {**self._stop_receiver("ftp"), "exit_code": 0}
+        if action == "gen_config":
+            host = str(params.get("host") or self._lan_ip())
+            subdir = str(params.get("subdir") or "/a7r3_uploads")
+            cfg = (f"host={host}\nport={port}\nuser={user or 'camera'}\n"
+                   f"pass={password or 'secret'}\ndir={subdir}\npoll_ms=2000\n")
+            target = self.root / "sd_card" / "A7R3EXT" / "FTP.CFG"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(cfg, encoding="utf-8")
+            log(f"[FTP] 已生成相机配置：{target}（host={host}, port={port}）")
+            return {"exit_code": 0, "written": str(target), "host": host,
+                    "port": port, "config": cfg}
+        st = self._receiver_status("ftp")
+        st.setdefault("lan_ip", self._lan_ip())
+        return {"exit_code": 0, **st}
+
     def m_persistent(self, params):
         """Beta: wrap tools/install_persistent_entry.py (persistent entry Flash install).
 
@@ -1054,6 +1251,9 @@ class Sidecar:
             "quit_plugin": self.m_quit_plugin,
             "persistent_entry": self.m_persistent,
             "sd_card": self.m_sd_card,
+            "camera_probe": self.m_camera_probe,
+            "ptp": self.m_ptp,
+            "ftp": self.m_ftp,
             "update_check": self.m_update_check,
             "update_apply": self.m_update_apply,
         }
@@ -1124,7 +1324,8 @@ def main():
     emit("ready", {"methods": ["ping", "check_env", "demo", "lut_scan", "lut_convert",
                                 "sfx_probe", "sfx_convert", "one_click",
                                 "status", "lut_stat", "restore_driver", "quit_plugin",
-                                "persistent_entry", "sd_card",
+                                "persistent_entry", "sd_card", "camera_probe",
+                                "ptp", "ftp",
                                 "update_check", "update_apply"]})
     for line in sys.stdin:
         line = line.strip()

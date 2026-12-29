@@ -506,6 +506,8 @@
     "MSG_LV_HIGHLIGHT": "Highlights",
     "MSG_LV_SHADOW": "Shadows",
     "MSG_LV_FADE": "Fade",
-    "MSG_LV_HINT": "OK Save  MENU Exit"
+    "MSG_LV_HINT": "OK Save  MENU Exit",
+    "MSG_GYRO_LOG_T": "Gyroflow Gyro Log",
+    "MSG_GYRO_LOG_G": "On: auto-save 60 Hz 3-axis gyro log to GYRO\\Cxxxx.GCSV during video recording (turn IBIS off)"
   }
 }

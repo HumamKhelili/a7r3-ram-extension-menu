@@ -524,3 +524,12 @@ int      a7r3_ptp_raw_get_enabled(void) { return 0; }
 void     a7r3_ptp_raw_set_enabled(int on) { (void)on; }
 unsigned a7r3_ptp_raw_get_status(void) { return 0u; }
 #endif
+
+#if !A7R3_FEAT_GYRO_LOG
+#include "a7r3_gyro_log.h"
+int  a7r3_gyro_log_install(void) { return 0; }
+void a7r3_gyro_log_remove(void) {}
+int  a7r3_gyro_log_is_ready(void) { return 0; }
+int  a7r3_gyro_log_get_enabled(void) { return 0; }
+void a7r3_gyro_log_set_enabled(int on) { (void)on; }
+#endif

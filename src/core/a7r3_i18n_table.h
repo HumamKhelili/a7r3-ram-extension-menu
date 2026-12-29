@@ -517,6 +517,8 @@ enum a7r3_msg_id {
     MSG_LV_SHADOW = 503,
     MSG_LV_FADE = 504,
     MSG_LV_HINT = 505,
+    MSG_GYRO_LOG_T = 506,
+    MSG_GYRO_LOG_G = 507,
     A7R3_MSG_COUNT
 };
 
@@ -1029,6 +1031,8 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_SHADOW] = "阴影",
         [MSG_LV_FADE] = "褪色",
         [MSG_LV_HINT] = "OK确认  MENU取消",
+        [MSG_GYRO_LOG_T] = "Gyroflow 陀螺仪日志",
+        [MSG_GYRO_LOG_G] = "开:录影时以60Hz自动将三轴陀螺仪保存至卡根目录 GYRO\\Cxxxx.GCSV 供Gyroflow增稳(建议关机身防抖)",
     },
     [A7R3_LANG_EN] = {
         [MSG_LANG_TITLE] = "Language / 语言",
@@ -1537,6 +1541,8 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_SHADOW] = "Shadows",
         [MSG_LV_FADE] = "Fade",
         [MSG_LV_HINT] = "OK Save  MENU Exit",
+        [MSG_GYRO_LOG_T] = "Gyroflow Gyro Log",
+        [MSG_GYRO_LOG_G] = "On: auto-save 60 Hz 3-axis gyro log to GYRO\\Cxxxx.GCSV during video recording (turn IBIS off)",
     },
 };
 #endif /* A7R3_I18N_DEFINE_TABLES */

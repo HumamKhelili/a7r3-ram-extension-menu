@@ -90,5 +90,8 @@
 #ifndef A7R3_FEAT_PTP_RAW
 #define A7R3_FEAT_PTP_RAW 1
 #endif
+#ifndef A7R3_FEAT_GYRO_LOG
+#define A7R3_FEAT_GYRO_LOG 1
+#endif
 
 #endif /* A7R3_FEATURES_H */
