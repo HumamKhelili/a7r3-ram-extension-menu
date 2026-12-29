@@ -165,7 +165,8 @@
 #define PROC_ID_EXT_VIS_TRIG_MODE    0x7f62
 #define PROC_ID_EXT_VIS_TRIG_SENS    0x7f63
 #define PROC_ID_EXT_VIS_TRIG_SUBMENU 0x7f64
-#define PROC_ID_EXT_MAX              0x7f64
+#define PROC_ID_EXT_VIS_TRIG_ZONE    0x7f65
+#define PROC_ID_EXT_MAX              0x7f65
 
 /* Custom synthetic string resource IDs */
 #define STR_SYN_BASE              0x7f010000u
@@ -413,6 +414,9 @@
 #define STR_SYN_VTRIG_SENS_T      0x7f010550u
 #define STR_SYN_VTRIG_SENS_G      0x7f010551u
 #define STR_SYN_VTRIG_SENS_BASE   0x7f010554u /* 3 items: 低敏/中敏/高敏 */
+#define STR_SYN_VTRIG_ZONE_T      0x7f010558u
+#define STR_SYN_VTRIG_ZONE_G      0x7f010559u
+#define STR_SYN_VTRIG_ZONE_BASE   0x7f01055au /* 2 items: 全屏检测/中心50% */
 
 /* Exact 40-byte A7R3 CmnViewSettingNode layout */
 struct cmn_setting_prop_rec {
@@ -647,6 +651,7 @@ DECL_TOGGLE_ITEM(g_p4_liro,     STR_SYN_LIRO_MENU_T, STR_SYN_LIRO_MENU_G, PROC_I
 DECL_TOGGLE_ITEM(g_p5_gyro_log, STR_SYN_GYRO_LOG_T,  STR_SYN_GYRO_LOG_G,  PROC_ID_EXT_GYRO_LOG)
 DECL_TOGGLE_ITEM(g_p5_vtrig_mode, STR_SYN_VTRIG_MODE_T, STR_SYN_VTRIG_MODE_G, PROC_ID_EXT_VIS_TRIG_MODE)
 DECL_TOGGLE_ITEM(g_p5_vtrig_sens, STR_SYN_VTRIG_SENS_T, STR_SYN_VTRIG_SENS_G, PROC_ID_EXT_VIS_TRIG_SENS)
+DECL_TOGGLE_ITEM(g_p5_vtrig_zone, STR_SYN_VTRIG_ZONE_T, STR_SYN_VTRIG_ZONE_G, PROC_ID_EXT_VIS_TRIG_ZONE)
 DECL_TOGGLE_ITEM(g_p4_wifi5g,   STR_SYN_WIFI5G_T,   STR_SYN_WIFI5G_G,   PROC_ID_EXT_WIFI5G)
 DECL_TOGGLE_ITEM(g_p4_lut_hl,   STR_SYN_LUT_HL_T,   STR_SYN_LUT_HL_G,   PROC_ID_EXT_LUT_HIGHLIGHTS)
 DECL_TOGGLE_ITEM(g_p4_lut_sh,   STR_SYN_LUT_SH_T,   STR_SYN_LUT_SH_G,   PROC_ID_EXT_LUT_SHADOWS)
@@ -1082,9 +1087,16 @@ static struct cmn_setting_props    g_vtrig_sens_opt_props[A7R3_VTRIG_SENS_COUNT]
 static struct cmn_setting_node     g_vtrig_sens_nodes[A7R3_VTRIG_SENS_COUNT];
 static void *g_vtrig_sens_ptrs[A7R3_VTRIG_SENS_COUNT];
 
-/* 视觉自动抓拍二级菜单：抓拍模式 + 抓拍灵敏度 */
-static struct cmn_setting_node g_sub_vtrig_nodes[2];
-static void *g_sub_vtrig_ptrs[2] = { &g_sub_vtrig_nodes[0], &g_sub_vtrig_nodes[1] };
+static struct cmn_setting_prop_rec g_vtrig_zone_opt_recs[A7R3_VTRIG_ZONE_COUNT][8];
+static struct cmn_setting_props    g_vtrig_zone_opt_props[A7R3_VTRIG_ZONE_COUNT];
+static struct cmn_setting_node     g_vtrig_zone_nodes[A7R3_VTRIG_ZONE_COUNT];
+static void *g_vtrig_zone_ptrs[A7R3_VTRIG_ZONE_COUNT];
+
+/* 视觉自动抓拍二级菜单：抓拍模式 + 抓拍灵敏度 + 检测区域 */
+static struct cmn_setting_node g_sub_vtrig_nodes[3];
+static void *g_sub_vtrig_ptrs[3] = {
+    &g_sub_vtrig_nodes[0], &g_sub_vtrig_nodes[1], &g_sub_vtrig_nodes[2]
+};
 static struct cmn_setting_node g_sub_vtrig_page;
 static void *g_sub_vtrig_page_ptrs[1] = { &g_sub_vtrig_page };
 
@@ -1431,6 +1443,9 @@ static void build_native_tree_nodes(unsigned node_vptr)
     init_seq_opt_table(node_vptr, g_vtrig_sens_opt_recs, g_vtrig_sens_opt_props,
                        g_vtrig_sens_nodes, g_vtrig_sens_ptrs,
                        A7R3_VTRIG_SENS_COUNT, STR_SYN_VTRIG_SENS_BASE, STR_SYN_VTRIG_SENS_G);
+    init_seq_opt_table(node_vptr, g_vtrig_zone_opt_recs, g_vtrig_zone_opt_props,
+                       g_vtrig_zone_nodes, g_vtrig_zone_ptrs,
+                       A7R3_VTRIG_ZONE_COUNT, STR_SYN_VTRIG_ZONE_BASE, STR_SYN_VTRIG_ZONE_G);
 
     /* Page 1: Live-view, playback, and input enhancements */
     zero_node(&g_p1_nodes[0], node_vptr, g_dh_opt_ptrs,       2,                  &g_p1_dual_props);
@@ -1469,10 +1484,11 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_p5_nodes[1], node_vptr, g_gyro_log_opt_ptrs,   2, &g_p5_gyro_log_props);
     zero_node(&g_p5_nodes[2], node_vptr, g_sub_vtrig_page_ptrs, 1, &g_sub_vtrig_root_props);
 
-    /* Sub-menu: 视觉自动抓拍（抓拍模式 + 抓拍灵敏度，1 个子页 2 项） */
+    /* Sub-menu: 视觉自动抓拍（抓拍模式 + 抓拍灵敏度 + 检测区域，1 个子页 3 项） */
     zero_node(&g_sub_vtrig_nodes[0], node_vptr, g_vtrig_mode_ptrs, A7R3_VTRIG_MODE_COUNT, &g_p5_vtrig_mode_props);
     zero_node(&g_sub_vtrig_nodes[1], node_vptr, g_vtrig_sens_ptrs, A7R3_VTRIG_SENS_COUNT, &g_p5_vtrig_sens_props);
-    zero_node(&g_sub_vtrig_page,     node_vptr, g_sub_vtrig_ptrs,  2,                     &g_subpage_props);
+    zero_node(&g_sub_vtrig_nodes[2], node_vptr, g_vtrig_zone_ptrs, A7R3_VTRIG_ZONE_COUNT, &g_p5_vtrig_zone_props);
+    zero_node(&g_sub_vtrig_page,     node_vptr, g_sub_vtrig_ptrs,  3,                     &g_subpage_props);
 
     /* Sub-menu: In-camera double exposure (JPEG-only pure-C codec) */
     zero_node(&g_sub_dexp_nodes[0], node_vptr, g_dexp_en_ptrs,    2,                     &g_dexp_en_props);
@@ -1759,6 +1775,9 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     static const char *const vtrig_sens_labels[A7R3_VTRIG_SENS_COUNT] = {
         "低敏 (抗误触)", "中敏 (推荐)", "高敏 (微弱变化)"
     };
+    static const char *const vtrig_zone_labels[A7R3_VTRIG_ZONE_COUNT] = {
+        "全屏检测", "中心 50% (抗边缘误触)"
+    };
 
     if (res_id >= STR_SYN_SFX_ITEM_BASE &&
         res_id < STR_SYN_SFX_ITEM_BASE + A7R3_SFX_MAX_TOTAL) {
@@ -1856,6 +1875,9 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     if (res_id >= STR_SYN_VTRIG_SENS_BASE &&
         res_id < STR_SYN_VTRIG_SENS_BASE + (unsigned)A7R3_VTRIG_SENS_COUNT)
         return vtrig_sens_labels[res_id - STR_SYN_VTRIG_SENS_BASE];
+    if (res_id >= STR_SYN_VTRIG_ZONE_BASE &&
+        res_id < STR_SYN_VTRIG_ZONE_BASE + (unsigned)A7R3_VTRIG_ZONE_COUNT)
+        return vtrig_zone_labels[res_id - STR_SYN_VTRIG_ZONE_BASE];
 
     switch (res_id) {
     case STR_SYN_TAB_TITLE:   return "拓展菜单";
@@ -2187,6 +2209,9 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     case STR_SYN_VTRIG_SENS_T:  return "抓拍灵敏度";
     case STR_SYN_VTRIG_SENS_G:
         return "调节视觉自动抓拍触发阈值:低敏抗误触、中敏均衡(推荐)、高敏捕捉微弱亮变或细小移动";
+    case STR_SYN_VTRIG_ZONE_T:  return "检测区域";
+    case STR_SYN_VTRIG_ZONE_G:
+        return "选择画面监测范围:全屏检测覆盖完整取景框,中心50%忽略边缘树叶/路人干扰";
     case STR_SYN_LEXP_T:       return "扩展长曝档位";
     case STR_SYN_LEXP_G:
         return a7r3_long_exp_is_ready()
@@ -2555,6 +2580,9 @@ static int mgr_get_value_hook(void *mgr, int proc_id, int *out_val)
         case PROC_ID_EXT_VIS_TRIG_SENS:
             *out_val = a7r3_vis_trig_get_sens();
             return 1;
+        case PROC_ID_EXT_VIS_TRIG_ZONE:
+            *out_val = a7r3_vis_trig_get_zone();
+            return 1;
         default:
             if (proc_id >= PROC_ID_EXT_DCAL_TEMP && proc_id <= PROC_ID_EXT_DCAL_BGAIN) {
                 *out_val = a7r3_display_cal_get_param(proc_id - PROC_ID_EXT_DCAL_TEMP) + 10;
@@ -2617,6 +2645,10 @@ static int mgr_set_value_hook(void *mgr, int proc_id, int val)
             break;
         case PROC_ID_EXT_VIS_TRIG_SENS:
             a7r3_vis_trig_set_sens(val);
+            a7r3_config_mark_dirty();
+            break;
+        case PROC_ID_EXT_VIS_TRIG_ZONE:
+            a7r3_vis_trig_set_zone(val);
             a7r3_config_mark_dirty();
             break;
         case PROC_ID_EXT_DEXP_ENABLE:
@@ -2891,7 +2923,8 @@ static int mgr_is_grayout_hook(void *mgr, int proc_id)
         return 1;
     if ((proc_id == PROC_ID_EXT_VIS_TRIG_SUBMENU ||
          proc_id == PROC_ID_EXT_VIS_TRIG_MODE ||
-         proc_id == PROC_ID_EXT_VIS_TRIG_SENS) &&
+         proc_id == PROC_ID_EXT_VIS_TRIG_SENS ||
+         proc_id == PROC_ID_EXT_VIS_TRIG_ZONE) &&
         !a7r3_vis_trig_is_ready())
         return 1;
     if (proc_id == PROC_ID_EXT_EV_HOLD_KEY &&
@@ -2942,7 +2975,8 @@ static int mgr_is_grayout_val_hook(void *mgr, int proc_id, int val)
         return 1;
     if ((proc_id == PROC_ID_EXT_VIS_TRIG_SUBMENU ||
          proc_id == PROC_ID_EXT_VIS_TRIG_MODE ||
-         proc_id == PROC_ID_EXT_VIS_TRIG_SENS) &&
+         proc_id == PROC_ID_EXT_VIS_TRIG_SENS ||
+         proc_id == PROC_ID_EXT_VIS_TRIG_ZONE) &&
         !a7r3_vis_trig_is_ready())
         return 1;
     if (proc_id == PROC_ID_EXT_EV_HOLD_KEY &&

@@ -57,6 +57,7 @@ typedef void (*vu2_stop_fn)(int);
 
 struct vtrig_algo {
     int32_t  mode;
+    int32_t  zone;
     uint32_t cooldown_ms;
     uint32_t last_fire_ms;
     int      has_fired_once;
@@ -83,6 +84,7 @@ static volatile int g_stop;
 static volatile int g_thread_running;
 static volatile int g_mode = A7R3_VTRIG_MODE_OFF;
 static volatile int g_sens = A7R3_VTRIG_SENS_MID;
+static volatile int g_zone = A7R3_VTRIG_ZONE_FULL;
 static volatile unsigned g_wake_seq;
 static volatile unsigned g_cfg_seq;
 
@@ -177,9 +179,10 @@ static void algo_apply_sens(struct vtrig_algo *vt, int sens)
     }
 }
 
-static void algo_init(struct vtrig_algo *vt, int mode, int sens)
+static void algo_init(struct vtrig_algo *vt, int mode, int sens, int zone)
 {
     vt->mode = mode;
+    vt->zone = zone;
     vt->cooldown_ms = 800u;
     vt->last_fire_ms = 0u;
     vt->has_fired_once = 0;
@@ -212,14 +215,28 @@ static int algo_feed(struct vtrig_algo *vt, const uint8_t *y_frame,
             roi_sum[i] = 0u;
             roi_cnt[i] = 0u;
         }
-        for (y = 0u; y < VIS_H; y++) {
-            unsigned ry = (y < 35u) ? 0u : ((y < 71u) ? 1u : 2u);
-            const uint8_t *row = y_frame + y * VIS_W;
-            for (x = 0u; x < VIS_W; x++) {
-                unsigned rx = (x < 40u) ? 0u : ((x < 80u) ? 1u : ((x < 120u) ? 2u : 3u));
-                unsigned idx = ry * VIS_ROI_COLS + rx;
-                roi_sum[idx] += row[x];
-                roi_cnt[idx]++;
+        if (vt->zone == A7R3_VTRIG_ZONE_CENTER) {
+            /* Central 50%x50% window: x in [40..120), y in [26..80) -> 4x3 sub-ROIs */
+            for (y = 26u; y < 80u; y++) {
+                unsigned ry = (y < 44u) ? 0u : ((y < 62u) ? 1u : 2u);
+                const uint8_t *row = y_frame + y * VIS_W;
+                for (x = 40u; x < 120u; x++) {
+                    unsigned rx = (x < 60u) ? 0u : ((x < 80u) ? 1u : ((x < 100u) ? 2u : 3u));
+                    unsigned idx = ry * VIS_ROI_COLS + rx;
+                    roi_sum[idx] += row[x];
+                    roi_cnt[idx]++;
+                }
+            }
+        } else {
+            for (y = 0u; y < VIS_H; y++) {
+                unsigned ry = (y < 35u) ? 0u : ((y < 71u) ? 1u : 2u);
+                const uint8_t *row = y_frame + y * VIS_W;
+                for (x = 0u; x < VIS_W; x++) {
+                    unsigned rx = (x < 40u) ? 0u : ((x < 80u) ? 1u : ((x < 120u) ? 2u : 3u));
+                    unsigned idx = ry * VIS_ROI_COLS + rx;
+                    roi_sum[idx] += row[x];
+                    roi_cnt[idx]++;
+                }
             }
         }
 
@@ -253,15 +270,29 @@ static int algo_feed(struct vtrig_algo *vt, const uint8_t *y_frame,
         int fire = 0;
         if (vt->has_prev) {
             uint32_t hot = 0u;
-            unsigned i;
-            for (i = 0u; i < VIS_PIXELS; i++) {
-                int32_t d = (int32_t)y_frame[i] - (int32_t)vt->prev_y[i];
-                if (d < 0)
-                    d = -d;
-                if ((uint32_t)d > vt->motion_pix_thresh)
-                    hot++;
+            uint32_t total_px = VIS_PIXELS;
+            if (vt->zone == A7R3_VTRIG_ZONE_CENTER) {
+                /* Central 50%x50% window: 80x54 = 4,320 pixels */
+                total_px = 4320u;
+                for (unsigned y = 26u; y < 80u; y++) {
+                    const uint8_t *cur_r = y_frame + y * VIS_W;
+                    const uint8_t *prv_r = vt->prev_y + y * VIS_W;
+                    for (unsigned x = 40u; x < 120u; x++) {
+                        int32_t d = (int32_t)cur_r[x] - (int32_t)prv_r[x];
+                        if (d < 0) d = -d;
+                        if ((uint32_t)d > vt->motion_pix_thresh)
+                            hot++;
+                    }
+                }
+            } else {
+                for (unsigned i = 0u; i < VIS_PIXELS; i++) {
+                    int32_t d = (int32_t)y_frame[i] - (int32_t)vt->prev_y[i];
+                    if (d < 0) d = -d;
+                    if ((uint32_t)d > vt->motion_pix_thresh)
+                        hot++;
+                }
             }
-            if (vt_udiv32(hot * 1000u, VIS_PIXELS) >= vt->motion_pct_x10)
+            if (vt_udiv32(hot * 1000u, total_px) >= vt->motion_pct_x10)
                 vt->motion_streak++;
             else
                 vt->motion_streak = 0u;
@@ -758,6 +789,7 @@ static void *vis_trig_worker(void *arg)
     while (!g_stop) {
         int cur_mode = g_mode;
         int cur_sens = g_sens;
+        int cur_zone = g_zone;
 
         if (cur_mode == A7R3_VTRIG_MODE_OFF) {
             unsigned w;
@@ -828,15 +860,21 @@ static void *vis_trig_worker(void *arg)
 
         if (active_mode != cur_mode || applied_cfg_seq != g_cfg_seq) {
             int mode_changed = (active_mode != cur_mode);
+            int zone_changed = (g_algo.zone != cur_zone);
             applied_cfg_seq = g_cfg_seq;
             active_mode = cur_mode;
             if (mode_changed) {
                 g_fire_count = 0u;
                 last_fire_banner_ms = 0u;
                 warmup_frames = 0u;
-                algo_init(&g_algo, cur_mode, cur_sens);
+                algo_init(&g_algo, cur_mode, cur_sens, cur_zone);
             } else {
                 algo_apply_sens(&g_algo, cur_sens);
+                if (zone_changed) {
+                    g_algo.zone = cur_zone;
+                    warmup_frames = 0u;
+                    algo_reset_state(&g_algo);
+                }
             }
         }
 
@@ -961,6 +999,7 @@ int a7r3_vis_trig_install(void)
     g_stop = 0;
     g_mode = A7R3_VTRIG_MODE_OFF;
     g_sens = A7R3_VTRIG_SENS_MID;
+    g_zone = A7R3_VTRIG_ZONE_FULL;
     g_ready = 0;
     g_vu2_ready = 0;
     g_pill_visible = 0;
@@ -1040,8 +1079,26 @@ void a7r3_vis_trig_set_sens(int sens)
     a7r3_log_hex("SDK_VTRIG_SENS=", (unsigned long)v);
 }
 
+int a7r3_vis_trig_get_zone(void)
+{
+    return g_zone;
+}
+
+void a7r3_vis_trig_set_zone(int zone)
+{
+    int v = (zone >= A7R3_VTRIG_ZONE_FULL && zone < A7R3_VTRIG_ZONE_COUNT)
+            ? zone : A7R3_VTRIG_ZONE_FULL;
+    if (v == g_zone)
+        return;
+    g_zone = v;
+    g_cfg_seq++;
+    wake_worker();
+    a7r3_log_hex("SDK_VTRIG_ZONE=", (unsigned long)v);
+}
+
 void a7r3_vis_trig_reset(void)
 {
     a7r3_vis_trig_set_mode(A7R3_VTRIG_MODE_OFF);
     a7r3_vis_trig_set_sens(A7R3_VTRIG_SENS_MID);
+    a7r3_vis_trig_set_zone(A7R3_VTRIG_ZONE_FULL);
 }

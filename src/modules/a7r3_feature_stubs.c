@@ -469,5 +469,7 @@ int  a7r3_vis_trig_get_mode(void) { return 0; }
 void a7r3_vis_trig_set_mode(int mode) { (void)mode; }
 int  a7r3_vis_trig_get_sens(void) { return 1; }
 void a7r3_vis_trig_set_sens(int sens) { (void)sens; }
+int  a7r3_vis_trig_get_zone(void) { return 0; }
+void a7r3_vis_trig_set_zone(int zone) { (void)zone; }
 void a7r3_vis_trig_reset(void) {}
 #endif

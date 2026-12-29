@@ -23,6 +23,10 @@
 #define A7R3_VTRIG_SENS_HIGH   2
 #define A7R3_VTRIG_SENS_COUNT  3
 
+#define A7R3_VTRIG_ZONE_FULL   0
+#define A7R3_VTRIG_ZONE_CENTER 1
+#define A7R3_VTRIG_ZONE_COUNT  2
+
 int  a7r3_vis_trig_install(void);
 void a7r3_vis_trig_remove(void);
 
@@ -31,6 +35,8 @@ int  a7r3_vis_trig_get_mode(void);
 void a7r3_vis_trig_set_mode(int mode);
 int  a7r3_vis_trig_get_sens(void);
 void a7r3_vis_trig_set_sens(int sens);
+int  a7r3_vis_trig_get_zone(void);
+void a7r3_vis_trig_set_zone(int zone);
 void a7r3_vis_trig_reset(void);
 
 #endif /* A7R3_VIS_TRIG_H */
