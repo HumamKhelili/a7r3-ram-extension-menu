@@ -313,6 +313,11 @@ select.input option { color: #16222f; }
 .failure-body h3 { margin: 2px 0 6px; font-size: 15.5px; color: #ffb3a7; }
 .failure-body p { margin: 4px 0; color: #c9d4e4; font-size: 14px; line-height: 1.65; }
 .failure-body .failure-suggestion { color: var(--text); }
+.failure-detail {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12.5px !important; color: var(--muted) !important;
+  word-break: break-all;
+}
 .failure-body .hero-actions { margin-top: 10px; }
 
 /* ---------- advanced (details) ---------- */

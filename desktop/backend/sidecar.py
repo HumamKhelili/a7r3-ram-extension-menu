@@ -334,10 +334,18 @@ FAILURE_PATTERNS = [
      "权限不足",
      "此步骤需要管理员权限方可完成，例如更换驱动等操作。",
      "请在权限确认对话框中点击「是」；若未弹出对话框，请右键以管理员身份运行本应用后重试。"),
+    (r"枚举 Sony 设备失败|枚举.*设备失败|enumerate Sony.*(?:fail|error)",
+     "设备枚举失败",
+     "系统在枚举 USB 设备时出错，未能确认当前连接的相机。",
+     "请拔下数据线重新直连插入，等待设备管理器识别到 Sony 设备后重试；仍失败请把日志中的「USB 诊断」行一并发来。"),
     (r"USB.*断开|设备已断开|Broken pipe|bulk.*timeout|传输超时|IOError|USBError",
      "与相机连接中断",
      "传输过程中连接中断，通常由数据线松动、使用扩展坞或相机电量不足引起。",
      "请改用直连数据线，确认电量充足，操作过程中勿移动数据线，然后重试。"),
+    (r"TimeoutExpired|timed out|命令超时|操作超时",
+     "操作超时",
+     "某个步骤在规定时间内未完成就被中止，常见原因是连接不稳定、相机正忙或单步传输过慢。",
+     "请保持相机开机与数据线连接、不要操作相机，然后点「重新尝试」；若总在同一步超时，请把日志发来定位到具体步骤。"),
     (r"start offset.*beyond|起始.*超过|音频.*太短|segment is too short",
      "所选音频片段不存在或过短",
      "设置的起始时间已超过音频长度，或剩余片段过短。",
@@ -345,16 +353,31 @@ FAILURE_PATTERNS = [
 ]
 
 
+def _error_detail(output: str) -> str | None:
+    """Last meaningful error line from child output, for the failure card."""
+    skip_prefixes = ("$ ", "Using drivers", "Looking for Sony",
+                     "Querying mass storage", "Sony DSC is a camera",
+                     "[*]", "[+] ")
+    for raw in reversed((output or "").splitlines()):
+        ln = raw.strip()
+        if not ln or ln.startswith(skip_prefixes):
+            continue
+        ln = re.sub(r"^([\w.]*(?:Error|Exception|TimeoutExpired)):\s*", "", ln)
+        return ln[:300] if ln else None
+    return None
+
+
 def explain_failure(output: str) -> dict:
     text = output or ""
+    detail = _error_detail(text)
     for pattern, title, reason, suggestion in FAILURE_PATTERNS:
         if re.search(pattern, text, flags=re.IGNORECASE):
             return {"title": title, "reason": reason, "suggestion": suggestion,
-                    "step": _detect_step(text)}
+                    "step": _detect_step(text), "detail": detail}
     return {"title": "操作未成功",
             "reason": "具体原因见下方运行日志，通常与连接、驱动或相机状态有关。",
             "suggestion": "请保持相机开机并勿断开数据线后重试；仍失败时，请将日志提供给开发者排查。",
-            "step": _detect_step(text)}
+            "step": _detect_step(text), "detail": detail}
 
 
 def parse_lut_output(text: str) -> dict:

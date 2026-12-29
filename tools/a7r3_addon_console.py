@@ -280,7 +280,25 @@ def format_error(exc: Exception) -> str:
             f"     原始信息: {msg}\n"
             "     请拔下数据线重新插入（直连，不要经扩展坞），等设备重新识别后再重试；若反复失败，先点「恢复驱动」再重新注入。"
         )
-    if "timed out waiting for service mode" in low or "timeout" in low or "libusb" in low:
+    if "access denied" in low:
+        return (
+            "[!] 相机驱动不匹配，访问被拒绝：当前设备驱动的打开方式不适用于本工具。\n"
+            f"     原始信息: {msg}\n"
+            "     请先点「恢复驱动」还原一次，再执行「真机一键注入」重新开始（程序会自动使用正确的临时驱动）。"
+        )
+    if "no backend available" in low or "无法扫描 libusb" in msg:
+        return (
+            "[!] 暂时无法与相机通信：临时驱动尚未绑好或刚被恢复为原厂驱动。\n"
+            f"     原始信息: {msg}\n"
+            "     请保持相机开机、数据线别动，稍等几秒后重试；再次查询时会自动重新绑定。"
+        )
+    if "timed out waiting for service mode" in low:
+        return (
+            "[!] 等待相机进入服务模式超时：相机未在规定时间内切换到服务模式。\n"
+            f"     原始信息: {msg}\n"
+            "     请确认 USB 连接为「大容量存储」，保持连接不要操作相机开关与菜单，然后重试。"
+        )
+    if "timed out" in low or "timeout" in low:
         return f"[!] USB 通信超时或断开，请检查数据线或重新插拔后再试。\n     原始信息: {msg}"
     return f"[!] 操作失败: {msg}"
 

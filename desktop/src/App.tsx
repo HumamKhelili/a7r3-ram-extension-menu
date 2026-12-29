@@ -4,9 +4,20 @@ import { backendCall, isTauri, onBackendEvent, pickFile, pickFolder } from "./ap
 type LogLine = { id: number; time: string; text: string; kind: "log" | "ok" | "err" };
 type EnvItem = { name: string; ok: boolean; detail: string };
 type StepState = "pending" | "active" | "done" | "error";
-type FailureInfo = { title: string; reason: string; suggestion: string; step?: number | null };
+type FailureInfo = { title: string; reason: string; suggestion: string; step?: number | null; detail?: string | null };
 
-function explainText(text: string): FailureInfo {
+function errorDetail(text: string): string | null {
+  const lines = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const ln = lines[i];
+    if (/^\$ |^Using drivers|^Looking for Sony|^Querying mass storage|^Sony DSC is a camera/.test(ln)) continue;
+    if (ln.startsWith("[*]") || ln.startsWith("[+]")) continue;
+    return ln.replace(/^(\w*?(Error|Exception)):\s*/, "").slice(0, 220) || null;
+  }
+  return null;
+}
+
+function explainTextInner(text: string): FailureInfo {
   if (/ffmpeg/i.test(text)) {
     return { title: "缺少音频解码组件（FFmpeg）",
       reason: "MP3 解码需要 FFmpeg 组件，当前计算机未找到该组件；WAV 文件则无需此组件。",
@@ -31,6 +42,11 @@ function explainText(text: string): FailureInfo {
     reason: "具体原因见下方运行日志。",
     suggestion: "请保持相机开机并勿断开数据线后重试；仍失败时，请将日志提供给开发者排查。" };
 }
+function explainText(text: string): FailureInfo {
+  const f = explainTextInner(text);
+  return { ...f, detail: f.detail ?? errorDetail(text) };
+}
+
 type View = "inject" | "lut" | "sfx" | "receive" | "status" | "update" | "manual";
 
 const UPDATE_LABELS: Record<string, string> = {
@@ -1136,6 +1152,10 @@ export default function App() {
               <h3>操作未成功：{failure.title}</h3>
               <p>{failure.reason}</p>
               <p className="failure-suggestion"><b>处理建议：</b>{failure.suggestion}</p>
+              {failure.detail && <p className="failure-detail">日志关键行：{failure.detail}</p>}
+              {lastRetry?.kind === "run" && typeof failure.step === "number" && failure.step >= 0 && STEPS[failure.step] && (
+                <p className="failure-detail">出错步骤：{STEPS[failure.step]}</p>
+              )}
               <div className="hero-actions">
                 {lastRetry && (
                   <button type="button" className="btn primary" disabled={running || statusBusy || lutBusy || sfxBusy || ptpBusy || ftpBusy} onClick={retryFailure}>
