@@ -457,7 +457,7 @@ class Sidecar:
 
     # ---------- methods ----------
     def m_ping(self, params):
-        return {"pong": True, "version": "0.1.6", "root": str(self.root)}
+        return {"pong": True, "version": "0.1.7", "root": str(self.root)}
 
     def m_check_env(self, params):
         items = []
