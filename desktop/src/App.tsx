@@ -175,6 +175,20 @@ export default function App() {
   const [noticeAck, setNoticeAck] = useState(false);
   const [noticeNoShow, setNoticeNoShow] = useState(false);
   const promptedUpdateSha = useRef<string | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    message: string; okText: string; cancelText: string;
+    resolve: (v: boolean) => void;
+  } | null>(null);
+
+  function confirmDialog(message: string, okText = "确定", cancelText = "取消"): Promise<boolean> {
+    return new Promise((resolve) => setConfirmState({ message, okText, cancelText, resolve }));
+  }
+  function settleConfirm(v: boolean) {
+    if (!confirmState) return;
+    const resolve = confirmState.resolve;
+    setConfirmState(null);
+    resolve(v);
+  }
 
   // Photo receive workbench (PTP watch + built-in FTP server)
   const [ptpOutDir, setPtpOutDir] = useState("");
@@ -270,7 +284,7 @@ export default function App() {
     }
   }
 
-  function maybeOfferUpdate(r: any, forceOffer = false) {
+  async function maybeOfferUpdate(r: any, forceOffer = false) {
     if (!r?.changed?.length) return;
     const sha = String(r.latest_sha ?? "");
     if (!forceOffer && promptedUpdateSha.current === sha) return;
@@ -280,7 +294,7 @@ export default function App() {
       .map((c) => UPDATE_LABELS[c.path] ?? c.path)
       .join("、");
     const more = r.changed.length > 6 ? " 等" : "";
-    if (window.confirm(
+    if (await confirmDialog(
       `发现注入文件新版：${r.changed.length} 个文件（GitHub 提交 ${sha}）。\n\n${names}${more}。\n\n现在下载更新吗？将先全部下载并校验，再统一替换；失败自动恢复旧版本。`,
     )) {
       void applyUpdateCore();
@@ -288,7 +302,7 @@ export default function App() {
   }
 
   async function applyUpdate() {
-    if (!window.confirm("即将从 GitHub 下载最新注入文件并替换本机旧文件（替换前自动备份，失败自动恢复）。是否继续？")) return;
+    if (!(await confirmDialog("即将从 GitHub 下载最新注入文件并替换本机旧文件（替换前自动备份，失败自动恢复）。是否继续？"))) return;
     return applyUpdateCore();
   }
 
@@ -364,7 +378,7 @@ export default function App() {
   }, [checkEnv, pushLog]);
 
   async function run(method: string, label: string, opts?: { confirmText?: string; resetSteps?: boolean; params?: any }) {
-    if (opts?.confirmText && !window.confirm(opts.confirmText)) return;
+    if (opts?.confirmText && !(await confirmDialog(opts.confirmText))) return;
     clearFailure();
     if (opts?.resetSteps) setSteps(STEPS.map(() => "pending"));
     setRunning(true);
@@ -638,9 +652,11 @@ export default function App() {
     if (r.kind === "run") return run(r.method, r.label, r.opts);
   }
 
-  function askRestoreAfter(): boolean {
-    return window.confirm(
-      "是否在执行完成后还原为原厂 USB 驱动？\n\n点击「确定」：完成后自动还原原厂驱动。\n点击「取消」：不还原，继续执行并保持临时驱动连接（之后可手动点击「恢复驱动」）。",
+  async function askRestoreAfter(): Promise<boolean> {
+    return confirmDialog(
+      "是否在执行完成后还原为原厂 USB 驱动？\n\n点击「完成后还原」：执行完自动还原原厂驱动。\n点击「不还原」：继续执行并保持临时驱动连接（之后可手动点击「恢复驱动」）。",
+      "完成后还原",
+      "不还原",
     );
   }
 
@@ -651,12 +667,12 @@ export default function App() {
       pushLog("固化操作需要先完成风险确认。", "err");
       return;
     }
-    if (writeActions && !window.confirm(
+    if (writeActions && !(await confirmDialog(
       action === "restore"
         ? "即将回滚固化入口：删除相机 /etc/ld.so.preload 与 /etc/A7R3PRE.SO（闪存写入操作）。请确认电量充足、数据线连接稳定。是否继续？"
         : "即将执行固化安装：将向相机闪存写入入口库、启用开机预加载并清零 nflasha5 头部 64 字节。安装前会自动备份，前置自检失败将中止写入。固化后仍需冷重启生效。请确认电量充足（建议 50% 以上）、数据线连接稳定。是否继续？",
-    )) return;
-    const restoreChosen = action === "install" && (persistRestore || askRestoreAfter());
+    ))) return;
+    const restoreChosen = action === "install" && (persistRestore || (await askRestoreAfter()));
     setPersistBusy(true);
     clearFailure();
     pushLog(`—— ${action === "check" ? "检查固化状态" : action === "install" ? "执行固化安装" : "回滚固化入口"} ——`);
@@ -708,7 +724,7 @@ export default function App() {
       if (!info?.exists) return;
       const names = (info.entries ?? []).map((e: any) => e.name).join("、") || "（空）";
       const msg = `固化安装流程已完成。\n\n接下来请将以下文件夹内的所有文件复制到 SD 卡根目录：\n${info.path}\n\n文件夹包含：${names}。\n\n是否立即打开该文件夹？`;
-      if (window.confirm(msg)) await openSdCardFolder();
+      if (await confirmDialog(msg)) await openSdCardFolder();
     } catch {
       // Non-fatal: the standalone button remains available in the Beta panel.
     }
@@ -1011,8 +1027,8 @@ export default function App() {
 
   async function startInject() {
     if (running || !envCriticalOk) return;
-    if (!window.confirm("即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。继续前请确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线。是否继续？")) return;
-    const restoreChosen = injectRestore || askRestoreAfter();
+    if (!(await confirmDialog("即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。继续前请确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线。是否继续？"))) return;
+    const restoreChosen = injectRestore || (await askRestoreAfter());
     await run("one_click", "真机一键注入", {
       resetSteps: true,
       params: { keep_driver: !restoreChosen },
@@ -1837,6 +1853,18 @@ export default function App() {
         )}
         {logDrawer}
       </main>
+
+      {confirmState && (
+        <div className="notice-overlay" onClick={() => settleConfirm(false)}>
+          <div className="notice-card confirm-card" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p className="confirm-msg">{confirmState.message}</p>
+            <div className="confirm-actions">
+              <button type="button" className="btn" onClick={() => settleConfirm(false)}>{confirmState.cancelText}</button>
+              <button type="button" className="btn primary" autoFocus onClick={() => settleConfirm(true)}>{confirmState.okText}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {noticeOpen && (
         <div className="notice-overlay">
