@@ -49,10 +49,10 @@ A Pure-RAM dynamic extension framework and automated toolchain for the **Sony α
 
 | Item | Content |
 | --- | --- |
-| Current version | [`v3.3`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.3) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); highlights: **in-camera JPEG Double Exposure** with pure-integer streaming codecs, ~1s MPF ghost, 4-pair FIFO queue, EVF alignment, `DXP_XXXX.JPG`, and instant `APP2("DXP1")` mini browser; **redesigned `176×176` AA radial quick menu** with Double Exposure slot; **manifest-driven modular builds** (`--list-features` / `--profile` / `--features`); **VDF 1:1 live-view scopes with left-bar auto-avoidance**; and **upgraded persistent-entry compatibility** (`2 MiB` mmap loader + `"一键注入"` rename)) |
-| `v3.3` Release plugin | `demo_native_tab7_ram.so` (`671,796 bytes`, SHA-256 `429d68701384f88208c130ffb704572a218e6857b31caa01c1899f7c1bb2b0d7`, on the [`v3.3` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.3)) |
-| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`541,720 bytes`, SHA-256 `99f161da868d29569943b519b3bf35dea1d2d871ec1d2988647a2cb461d4078f`, original code with zero Sony firmware bytes) |
-| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`40,800 bytes`, `bbeb3689...2d08cf2`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`6,380 bytes`, `3346b620...c4f147`) |
+| Current version | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 32/32 features, including single-binary runtime EN/ZH switch with Source Sans Pro atlas, background FTP `2×128KB` double-buffer with boot high-water mark, Visual Auto-Trigger `(beta)`, Display Cal v2.1 Gamma LUT + 15-axis + Astro Red, LA-EA5 AF boost, 2×2 pixel-binned 10MP RAW, Gyroflow v2.0 `.AGYR`, macOS native App v2.5.0 & USB bridge, and 14-bit Bulb / S&Q / scope z-order fixes) |
+| `v3.6.0` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, on the [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)) |
+| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, original code with zero Sony firmware bytes) |
+| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`47,272 bytes`, `fe303b59...d121ee`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`6,380 bytes`, `3346b620...c4f147`) |
 | Bundled LUT style packs | [`prebuilt/default-18.bin`](prebuilt/default-18.bin) (`38,832 bytes`, 18 styles ready to use, `10324993...13484f`, MIT) and [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook) (`18,256 bytes`, 7 S-Log2/S-Log3/HLG-to-Rec.709 restoration looks, `3a812315...3b9eaa`) |
 | Standalone Release mirror | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so) (fallback download only when `prebuilt/` is emptied and no local `build/` exists) |
 
@@ -285,7 +285,7 @@ python tools/build_addon.py            # default full; also supports --list-feat
 python tools/export_sd_pack.py --clean
 ```
 
-> **v3.3 Persistent-entry note**: the full `v3.3` `PLUGIN.SO` is **`671,796 B` (≥ 512 KiB)**, which the legacy 512 KiB loader rejects. Upgrade `/etc/A7R3PRE.SO` using `feat/persistent-entry-flash`'s `一键固化入口.bat` / `tools/install_persistent_entry.py` to **`a7r3_loader_preload.so` (`13,776 B`, SHA-256 `bdc0cf60...`, `2 MiB` transient `mmap` buffer + `"一键注入"` rename, attached to the `v3.3` Release)**, ensure `/dev/nflasha5` first 64 B are zeroed, and perform a **full cold reboot**.
+> **v3.6.0 Persistent-entry note**: the full `v3.6.0` `PLUGIN.SO` is **`1,069,908 B` (~`1.02 MiB`)**, which the legacy 512 KiB loader rejects. Upgrade `/etc/A7R3PRE.SO` to **`a7r3_loader_preload.so` (`13,776 B`, SHA-256 `bdc0cf60...`, `2 MiB` transient `mmap` buffer)**, ensure `/dev/nflasha5` first 64 B are zeroed, and perform a **full cold reboot**.
 > See [`docs/FEATURE_BUILD.md`](docs/FEATURE_BUILD.md) for custom slim builds (e.g. `python tools/build_addon.py --profile lite --out build/demo_native_tab7_ram.so`).
 
 | On-card path | Description |

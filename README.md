@@ -49,10 +49,10 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前版本 | [`v3.3`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.3)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；核心更新：**机内 JPEG 双重曝光**（纯整数流式编解码、MPF ~1s 叠影、4 组 FIFO 队列、EVF 对齐、`DXP_XXXX.JPG`、`APP2("DXP1")` 秒开微型浏览器）、**`176×176` 抗锯齿圆盘快捷菜单重做 + 接入「重曝」**、**模块解耦与可定制构建**（`features_manifest.json` + `--profile`/`--features`）、**实时示波器 VDF 1:1 同步与左栏自动避让（黑底大字页隐藏）**、**固化入口联动升级（`2 MiB` mmap 加载器 + 「一键注入」改名）**） |
-| `v3.3` Release 主插件 | `demo_native_tab7_ram.so`（`671,796 bytes`，SHA-256 `429d68701384f88208c130ffb704572a218e6857b31caa01c1899f7c1bb2b0d7`，见 [`v3.3` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.3)） |
-| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`541,720 bytes`，SHA-256 `99f161da868d29569943b519b3bf35dea1d2d871ec1d2988647a2cb461d4078f`，纯原创零 Sony 固件字节，开箱即用） |
-| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`40,800 bytes`，`bbeb3689...2d08cf2`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`6,380 bytes`，`3346b620...c4f147`） |
+| 当前版本 | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；32/32 全功能，含单二进制运行时中英文切换与 Source Sans Pro 字库、后台 FTP `2×128KB` 双缓冲与水位线归零、视觉自动抓拍 `(beta)`、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏、LA-EA5 增强、2×2 像素合并 10MP RAW、Gyroflow v2.0 `.AGYR`、macOS 原生 App v2.5.0 与 USB 桥接、14-bit B门/S&Q/示波器层级修复） |
+| `v3.6.0` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，见 [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)） |
+| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，纯原创零 Sony 固件字节，开箱即用） |
+| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`47,272 bytes`，`fe303b59...d121ee`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`6,380 bytes`，`3346b620...c4f147`） |
 | 随仓库内置 LUT 风格包 | [`prebuilt/default-18.bin`](prebuilt/default-18.bin)（`38,832 bytes`，18 组风格开箱即用，`10324993...13484f`，MIT）与 [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook)（`18,256 bytes`，7 组 S-Log2/S-Log3/HLG 直出 Rec.709 还原包，`3a812315...3b9eaa`） |
 | 独立 Release 镜像 | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so)（仅当删空 `prebuilt/` 且无本地 `build/` 时兜底拉取） |
 
@@ -286,7 +286,7 @@ python tools/build_addon.py            # 默认 full；也支持 --list-features
 python tools/export_sd_pack.py --clean
 ```
 
-> **v3.3 固化入口重要提示**：`v3.3` 完整版 `PLUGIN.SO` 为 **`671,796 B`（≥ 512 KiB）**，旧版 512 KiB 入口库无法加载。请使用 `feat/persistent-entry-flash` 分支的 **`一键固化入口.bat`** / `tools/install_persistent_entry.py` 将 `/etc/A7R3PRE.SO` 升级为 **`a7r3_loader_preload.so`（`13,776 B`，SHA-256 `bdc0cf60...`，`2 MiB` 匿名 `mmap` 缓冲 + 「一键注入」纯内存改名，已附在 `v3.3` Release）**，并确保 `/dev/nflasha5` 头部 64 字节全零（防 WBI 热启动跳过 `ld.so.preload`）后**彻底冷重启**。
+> **v3.6.0 固化入口重要提示**：`v3.6.0` 完整版 `PLUGIN.SO` 为 **`1,069,908 B`（约 `1.02 MiB`）**，旧版 512 KiB 入口库无法加载。请使用支持 `2 MiB` 匿名 `mmap` 的加载器 **`a7r3_loader_preload.so`（`13,776 B`，SHA-256 `bdc0cf60...`）**，并确保 `/dev/nflasha5` 头部 64 字节全零后**彻底冷重启**。
 > 按需精简构建示例（详见 [`docs/FEATURE_BUILD.md`](docs/FEATURE_BUILD.md)）：`python tools/build_addon.py --profile lite --out build/demo_native_tab7_ram.so`。
 
 | 卡上路径 | 说明 |
