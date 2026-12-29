@@ -3,6 +3,7 @@
 **Branch:** `i18n-phase-4`  
 **Base:** `upstream/main` at `93e65c8` (`v3.6.0` + `desktop-preview-0.1.8` sync)  
 **Plan:** [`docs/i18n_phase4_plan.md`](i18n_phase4_plan.md)  
+**Current status:** **Waiting for physical validation** (A7R III v3.10)  
 **Date:** 2026-12-29
 
 ---
@@ -16,10 +17,10 @@
 | **4.3** | Visual Auto-Trigger OSD | **Done** |
 | **4.4** | Display Calibration v2.1 OSD | **Done** |
 | **4.5** | BG FTP & Wi-Fi status strings | **Done** |
-| **4.6** | Companion apps (`desktop/`, `macos/`) | **Not started** (separate out-of-camera track) |
-| **4.7** | Build, test & camera validation | **Partial** (host + ARMv7 compile-only passed; full link & physical camera check pending) |
+| **4.6** | Companion apps (`desktop/`, `macos/`) | **Skipped** (out of scope per user) |
+| **4.7** | Build, test & camera validation | **Waiting for physical validation** (host + CI ARMv7 checks passed) |
 
-**Current diff (uncommitted code batches 4.2–4.5):** 7 files changed, `+217 / -48` lines.
+**Code commits on `origin/i18n-phase-4`:** `3555c7e` (plan), `162babe` (Batches 4.2–4.5: 7 files, `+217 / -48` lines).
 
 ---
 
@@ -81,18 +82,24 @@ All automated host and ARMv7 compile-only checks passed with zero errors and zer
   - `src/modules/a7r3_ftp_sync.c` — **OK**
   - `src/modules/a7r3_native_tab7.c` — **OK**
 
+- `a7r3_i18n.arm.o` ELF check (`llvm-readelf` + `llvm-size`) — **PASS** (`0` undefined symbols, `.bss = 4` bytes)
+- `python3 tools/ci_compile_modules.py` — **17 / 17 PASS** across `full`, `photo`, `video`, and `lite` profiles (**zero watchlist hits**)
+
 ---
 
-## Remaining to Finish Phase 4
+## Handoff — Waiting for Physical Validation
 
-1. **Commit & push** Batches 4.2–4.5 + this journal to `origin/i18n-phase-4`.
-2. **Batch 4.7 (remaining):**
-   - Full plugin link/build (`PLUGIN.SO`) using the full ARMv7 toolchain/linker (note: private `ptp_raw` ABI header is not in this repo, so build a custom `full_no_ptp_raw` or target profile).
-   - Physical camera validation on A7R III v3.10:
-     - ZH ↔ EN toggle across Tab 7 entries (`Astro Red Screen`, LAEA5, Pixel Bin, Version card, BG FTP & Wi-Fi, Display Cal v2.1, Visual Auto-Trigger).
-     - Visual Auto-Trigger live overlay pill in all 4 states (`Preparing...`, `Switch to MF`, active `Lightning`/`Motion` + sensitivity + tripod icon, `Captured`).
-     - Display Cal v2.1 sidebar Pages 1 & 2 alignment and footer hint.
-     - FTP HUD red error dot persistence across language switch.
-3. **Batch 4.6 (optional, separate PRs):**
-   - `desktop/` Preview 0.1.8 (`App.tsx`, `api.ts`, `sidecar.py`).
-   - `macos/` Swift companion app (~280 CJK lines across 11 files).
+1. **All Phase 4 code changes are committed and pushed** on `origin/i18n-phase-4` (`162babe`).
+2. **Build `PLUGIN.SO` locally** (requires extracted A7R III v3.10 `/lib` directory via `A7R3_FW_LIB_DIR` or `.env.local`; not present in this VM):
+   ```bash
+   python3 tools/build_addon.py --profile full --lang zh --fw-lib-dir <path-to-fw-lib>
+   ```
+   (Adjust `--profile` / `--features` if building without the private `ptp_raw` ABI header.)
+3. **Physical camera checklist (A7R III v3.10):**
+   - **Tab 7 (ZH ↔ EN):** `Astro Red Screen`, Visual Auto-Trigger options (Mode/Sensitivity/Zone), LAEA5 AF+, Pixel Bin 10MP, Version card, BG FTP & Wi-Fi, Display Cal v2.1.
+   - **Visual Auto-Trigger pill:** `Preparing...`, `Switch to MF`, active `Lightning`/`Motion` + `Low`/`Med`/`High` (+ tripod icon if steady), and `Captured #NN` — confirm no clipping.
+   - **Display Cal v2.1 sidebar:** header (`Display Cal`), Page 1 (7 rows) & Page 2 (8 gamma/tone rows) clear of slider values, centered footer hint (`OK Set  Fn Orig  MENU Exit`).
+   - **FTP HUD:** in error state (`Retry` / `No Wi-Fi` or ZH equivalent), toggle language and verify the red status dot stays red.
+4. **Next step after on-camera validation:** record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
+
+> Batch 4.6 (`desktop/` Preview 0.1.8 and `macos/` Swift app) is intentionally skipped / out of scope.
