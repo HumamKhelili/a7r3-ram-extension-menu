@@ -26,6 +26,10 @@
 #define A7R3_LEXP_S2_ON_VA      0x638d1c36u
 #define A7R3_LEXP_S2_ON_ORIG    0xb328u
 #define A7R3_LEXP_S2_ON_PATCH   0xe025u
+#define A7R3_WB_AIM_VA          0x63aea4d0u
+#define A7R3_WB_STRBPRE_VA      0x63d7cafeu
+#define A7R3_WB_LPF_PTR_SLOT_VA 0x64728f9cu
+#define A7R3_WB_LPF_TBL_OFF     0x0e04u
 
 #define NR_WRITE      4u
 #define FD_SEL        A7R3_LUT_FD_SEL
@@ -113,12 +117,29 @@ extern volatile uint32_t a7r3_vid_nrmov_applied;
 extern volatile uint32_t a7r3_vid_nrstl_hits;
 extern volatile uint32_t a7r3_vid_nrstl_applied;
 extern void a7r3_staple_feat_entry(void);
+extern void a7r3_bulb14_entry(void);
+extern volatile uint32_t a7r3_bulb14_enabled;
 extern volatile uint32_t a7r3_staple_human_hits;
 extern volatile uint32_t a7r3_staple_animal_hits;
+
+extern void a7r3_wb_aim_entry(void);
+extern void a7r3_wb_strbpre_entry(void);
+extern volatile A7r3WbConfig a7r3_wb_cfg;
+extern volatile uint32_t a7r3_wb_aim_hits;
+extern volatile uint32_t a7r3_wb_strb_hits;
+extern volatile uint16_t a7r3_wb_obs_r;
+extern volatile uint16_t a7r3_wb_obs_b;
+extern volatile uint16_t a7r3_wb_lock_r;
+extern volatile uint16_t a7r3_wb_lock_b;
+extern volatile uint32_t a7r3_wb_lock_latched;
+extern volatile uint16_t a7r3_wb_obs_strb_r;
+extern volatile uint16_t a7r3_wb_obs_strb_b;
+extern volatile uint8_t  a7r3_wb_obs_strb_amb;
 
 static uint32_t *syscall_table;
 static uint32_t orig_write;
 static volatile int bulb14_state = -1;
+static unsigned char bulb14_patch[A7R3_BULB14_HOOK_LEN];
 volatile uint32_t a7r3_aspect43_enabled;
 volatile uint32_t a7r3_aspect43_bk_hits;
 static volatile int aspect43_state = -1;
@@ -141,6 +162,20 @@ static unsigned char vid_nrstl_patch[12];
 static unsigned char staple_feat_patch[A7R3_STAPLE_FEAT_LEN];
 static volatile int staple_state = -1;
 static int longexp_state = -1;
+static volatile int wb_hooks_state = -1;
+static unsigned char wb_aim_patch[14];
+static unsigned char wb_strbpre_patch[14];
+static uint8_t wb_lpf_orig[6];
+static uint32_t wb_lpf_orig_ptr;
+static int wb_lpf_saved;
+static int wb_lpf_applied;
+
+static const unsigned char wb_aim_orig[14] = {
+    0x33, 0x46, 0x01, 0x99, 0x22, 0x46, 0xa5, 0xf8, 0x54, 0xb0, 0xa5, 0xf8, 0x56, 0x80
+};
+static const unsigned char wb_strbpre_orig[14] = {
+    0x70, 0xb5, 0x0c, 0x46, 0x01, 0xf5, 0x84, 0x71, 0x05, 0x46, 0x5e, 0xf5, 0x96, 0xfd
+};
 
 static const unsigned char vid_enc_orig[12] = {
     0x2d, 0xe9, 0xf0, 0x41, 0x05, 0x46, 0x90, 0xf8, 0x04, 0x38, 0x88, 0xb0
@@ -173,31 +208,45 @@ static void flush_line(unsigned long addr);
 
 static int bulb14_probe_live(void)
 {
-    const unsigned char *live = (const unsigned char *)(uintptr_t)A7R3_BULB14_VA;
-    if (a7r3_bulb14_bytes_eq(live, A7R3_BULB14_ORIG, A7R3_BULB14_LEN))
+    const unsigned char *live = (const unsigned char *)(uintptr_t)A7R3_BULB14_HOOK_VA;
+    if (a7r3_bulb14_bytes_eq(live, A7R3_BULB14_ORIG12, A7R3_BULB14_HOOK_LEN))
         return 0;
-    if (a7r3_bulb14_bytes_eq(live, A7R3_BULB14_PATCH, A7R3_BULB14_LEN))
+    if (a7r3_bulb14_bytes_eq(live, bulb14_patch, A7R3_BULB14_HOOK_LEN))
         return 1;
     return -1;
+}
+
+static void bulb14_write12(const unsigned char *src)
+{
+    volatile unsigned char *dst = (volatile unsigned char *)(uintptr_t)A7R3_BULB14_HOOK_VA;
+    unsigned int i;
+    for (i = 0u; i < A7R3_BULB14_HOOK_LEN; i++)
+        dst[i] = src[i];
+    a7r3_bulb14_flush_hook_caches();
 }
 
 static int do_bulb14_toggle(void *arg)
 {
     int want_on = *(const int *)arg;
-    const unsigned char *live = (const unsigned char *)(uintptr_t)A7R3_BULB14_VA;
-    const unsigned char *target = want_on ? A7R3_BULB14_PATCH : A7R3_BULB14_ORIG;
-    int cur = bulb14_probe_live();
+    const unsigned char *live = (const unsigned char *)(uintptr_t)A7R3_BULB14_HOOK_VA;
+    const unsigned char *tail = (const unsigned char *)(uintptr_t)A7R3_BULB14_VA;
+    const unsigned char *target = want_on ? bulb14_patch : A7R3_BULB14_ORIG12;
+    int cur;
 
+    /* Auto-clean legacy 0x6390bafe patch if present. */
+    if (a7r3_bulb14_bytes_eq(tail, A7R3_BULB14_PATCH, A7R3_BULB14_LEN)) {
+        a7r3_bulb14_write_halfwords(0);
+        a7r3_bulb14_flush_caches();
+    }
+    cur = bulb14_probe_live();
     if (cur < 0)
         return -22;
     if (cur == want_on)
         return 0;
 
-    a7r3_bulb14_write_halfwords(want_on);
-    a7r3_bulb14_flush_caches();
-    if (!a7r3_bulb14_bytes_eq(live, target, A7R3_BULB14_LEN)) {
-        a7r3_bulb14_write_halfwords(cur);
-        a7r3_bulb14_flush_caches();
+    bulb14_write12(target);
+    if (!a7r3_bulb14_bytes_eq(live, target, A7R3_BULB14_HOOK_LEN)) {
+        bulb14_write12(cur ? bulb14_patch : A7R3_BULB14_ORIG12);
         return -5;
     }
     return 0;
@@ -217,12 +266,13 @@ static long bulb14_control(unsigned long cmd)
     if (!fn_capable(21)) /* CAP_SYS_ADMIN */
         return -1L;
     want_on = (cmd == A7R3_BULB14_CMD_ON) ? 1 : 0;
+    a7r3_bulb14_enabled = (uint32_t)want_on;
     ret = stop_machine(do_bulb14_toggle, &want_on, 0);
     if (ret != 0)
         return (long)ret;
     on_each_cpu(invalidate_instructions, 0, 1);
     bulb14_state = want_on;
-    printk("a7r3_fl4: bulb14=%d\n", bulb14_state);
+    printk("a7r3_fl4: bulb14=%d (schemeA @%08x)\n", bulb14_state, A7R3_BULB14_HOOK_VA);
     return (long)bulb14_state;
 }
 
@@ -896,6 +946,214 @@ static long longexp_control(unsigned long cmd)
     return (long)longexp_state;
 }
 
+static void flush_wb_caches(void)
+{
+    flush_line(A7R3_WB_AIM_VA);
+    flush_line(A7R3_WB_AIM_VA + 13u);
+    flush_line(A7R3_WB_STRBPRE_VA);
+    flush_line(A7R3_WB_STRBPRE_VA + 13u);
+    __asm__ volatile(".inst 0xf57ff04f" ::: "memory");
+    __asm__ volatile("mcr p15, 0, %0, c7, c1, 0" :: "r"(0) : "memory");
+    __asm__ volatile(".inst 0xf57ff04f\n\t.inst 0xf57ff06f" ::: "memory");
+}
+
+static int wb_probe_live(void)
+{
+    const unsigned char *a = (const unsigned char *)(uintptr_t)A7R3_WB_AIM_VA;
+    const unsigned char *s = (const unsigned char *)(uintptr_t)A7R3_WB_STRBPRE_VA;
+    int a_orig = bytes_equal(a, wb_aim_orig, 14u);
+    int a_pat  = bytes_equal(a, wb_aim_patch, 14u);
+    int s_orig = bytes_equal(s, wb_strbpre_orig, 14u);
+    int s_pat  = bytes_equal(s, wb_strbpre_patch, 14u);
+    if (a_pat && s_pat)
+        return 1;
+    if (a_orig && s_orig)
+        return 0;
+    return -1;
+}
+
+static int do_wb_toggle(void *arg)
+{
+    int want = *(const int *)arg;
+    int cur = wb_probe_live();
+    volatile unsigned char *da = (volatile unsigned char *)(uintptr_t)A7R3_WB_AIM_VA;
+    volatile unsigned char *ds = (volatile unsigned char *)(uintptr_t)A7R3_WB_STRBPRE_VA;
+    const unsigned char *sa = want ? wb_aim_patch : wb_aim_orig;
+    const unsigned char *ss = want ? wb_strbpre_patch : wb_strbpre_orig;
+    unsigned int i;
+
+    if (cur < 0)
+        return -22;
+    if (cur == want)
+        return 0;
+    for (i = 0u; i < 14u; i++)
+        da[i] = sa[i];
+    if (!bytes_equal((const unsigned char *)(uintptr_t)A7R3_WB_AIM_VA, sa, 14u)) {
+        const unsigned char *rb = want ? wb_aim_orig : wb_aim_patch;
+        for (i = 0u; i < 14u; i++)
+            da[i] = rb[i];
+        flush_wb_caches();
+        return -5;
+    }
+    for (i = 0u; i < 14u; i++)
+        ds[i] = ss[i];
+    if (!bytes_equal((const unsigned char *)(uintptr_t)A7R3_WB_STRBPRE_VA, ss, 14u)) {
+        const unsigned char *rba = want ? wb_aim_orig : wb_aim_patch;
+        const unsigned char *rbs = want ? wb_strbpre_orig : wb_strbpre_patch;
+        for (i = 0u; i < 14u; i++)
+            da[i] = rba[i];
+        for (i = 0u; i < 14u; i++)
+            ds[i] = rbs[i];
+        flush_wb_caches();
+        return -5;
+    }
+    flush_wb_caches();
+    return 0;
+}
+
+static int wb_set_hooked(int want)
+{
+    int ret = stop_machine(do_wb_toggle, &want, 0);
+    if (ret != 0)
+        return ret;
+    on_each_cpu(invalidate_instructions, 0, 1);
+    wb_hooks_state = want;
+    return 0;
+}
+
+static void wb_lpf_restore(void)
+{
+    volatile uint8_t *t;
+    if (!wb_lpf_saved || !wb_lpf_orig_ptr)
+        return;
+    t = (volatile uint8_t *)(uintptr_t)(wb_lpf_orig_ptr + A7R3_WB_LPF_TBL_OFF);
+    t[0] = wb_lpf_orig[0];
+    t[1] = wb_lpf_orig[1];
+    t[2] = wb_lpf_orig[2];
+    t[3] = wb_lpf_orig[3];
+    t[8] = wb_lpf_orig[4]; /* +0xe0c divider */
+    t[9] = wb_lpf_orig[5]; /* +0xe0d offset */
+    flush_line((unsigned long)(uintptr_t)t);
+    wb_lpf_applied = 0;
+}
+
+static void wb_lpf_apply(uint8_t mode)
+{
+    uint32_t ptr = *(const volatile uint32_t *)(uintptr_t)A7R3_WB_LPF_PTR_SLOT_VA;
+    volatile uint8_t *t;
+
+    if (ptr < 0x635c6000u || ptr > 0x65000000u)
+        return;
+    if (!wb_lpf_saved || wb_lpf_orig_ptr != ptr) {
+        t = (volatile uint8_t *)(uintptr_t)(ptr + A7R3_WB_LPF_TBL_OFF);
+        wb_lpf_orig[0] = t[0];
+        wb_lpf_orig[1] = t[1];
+        wb_lpf_orig[2] = t[2];
+        wb_lpf_orig[3] = t[3];
+        wb_lpf_orig[4] = t[8];
+        wb_lpf_orig[5] = t[9];
+        wb_lpf_orig_ptr = ptr;
+        wb_lpf_saved = 1;
+    }
+    if (mode == A7R3_WB_LPF_STOCK) {
+        wb_lpf_restore();
+        return;
+    }
+    t = (volatile uint8_t *)(uintptr_t)(ptr + A7R3_WB_LPF_TBL_OFF);
+    if (mode == A7R3_WB_LPF_FAST) {
+        t[0] = 1u; t[1] = 1u; t[2] = 1u; t[3] = 1u;
+        t[8] = 0u; t[9] = 0u;
+    } else if (mode == A7R3_WB_LPF_SLOW) {
+        t[0] = 4u; t[1] = 4u; t[2] = 4u; t[3] = 4u;
+        t[8] = 0u; t[9] = 0u;
+    } else if (mode == A7R3_WB_LPF_VERY_SLOW) {
+        t[0] = 12u; t[1] = 12u; t[2] = 12u; t[3] = 12u;
+        t[8] = 0u; t[9] = 0u;
+    } else if (mode == A7R3_WB_LPF_FREEZE) {
+        t[0] = 255u; t[1] = 255u; t[2] = 255u; t[3] = 255u;
+        t[8] = 0u; t[9] = 0u;
+    }
+    flush_line((unsigned long)(uintptr_t)t);
+    wb_lpf_applied = 1;
+}
+
+static long wb_control(const void *buf, unsigned long count)
+{
+    if (count == A7R3_WB_CMD_QUERY) {
+        A7r3WbStatus st;
+        st.magic = A7R3_WB_MAGIC;
+        st.hooks_state = (uint32_t)wb_probe_live();
+        st.aim_hits = a7r3_wb_aim_hits;
+        st.strb_hits = a7r3_wb_strb_hits;
+        st.obs_r = a7r3_wb_obs_r;
+        st.obs_b = a7r3_wb_obs_b;
+        st.lock_r = a7r3_wb_lock_r;
+        st.lock_b = a7r3_wb_lock_b;
+        st.obs_strb_r = a7r3_wb_obs_strb_r;
+        st.obs_strb_b = a7r3_wb_obs_strb_b;
+        st.obs_strb_amb = a7r3_wb_obs_strb_amb;
+        st.lpf_applied = (uint8_t)wb_lpf_applied;
+        st.reserved = 0u;
+        if (buf != 0) {
+            unsigned long (*fn_ctu)(void *, const void *, unsigned long) =
+                (void *)kallsyms_lookup_name("arm_copy_to_user");
+            if (!fn_ctu)
+                fn_ctu = (void *)kallsyms_lookup_name("__copy_to_user");
+            if (fn_ctu && fn_ctu((void *)buf, &st, sizeof(st)) != 0ul)
+                return -14L;
+        }
+        return (long)st.hooks_state;
+    }
+    if (count == A7R3_WB_CMD_UNHOOK) {
+        if (!fn_capable(21))
+            return -1L;
+        a7r3_wb_cfg.flags = 0u;
+        a7r3_wb_lock_latched = 0u;
+        wb_lpf_restore();
+        return (long)wb_set_hooked(0);
+    }
+    if (count == A7R3_WB_CMD_SET) {
+        A7r3WbConfig cfg;
+        int ret;
+        if (!fn_capable(21))
+            return -1L;
+        if (!buf || fn_copy_from_user(&cfg, buf, sizeof(cfg)) != 0ul)
+            return -14L;
+        if (cfg.magic != A7R3_WB_MAGIC || cfg.lpf_mode > A7R3_WB_LPF_FREEZE)
+            return -22L;
+        if (cfg.override_r && (cfg.override_r < A7R3_WB_GAIN_MIN || cfg.override_r > A7R3_WB_GAIN_MAX))
+            return -22L;
+        if (cfg.override_b && (cfg.override_b < A7R3_WB_GAIN_MIN || cfg.override_b > A7R3_WB_GAIN_MAX))
+            return -22L;
+        if ((cfg.flags & A7R3_WB_FLAG_ENABLE) && wb_probe_live() == 0) {
+            ret = wb_set_hooked(1);
+            if (ret != 0)
+                return (long)ret;
+        }
+        a7r3_wb_cfg.override_r   = cfg.override_r;
+        a7r3_wb_cfg.override_b   = cfg.override_b;
+        a7r3_wb_cfg.r_scale_q10  = cfg.r_scale_q10;
+        a7r3_wb_cfg.b_scale_q10  = cfg.b_scale_q10;
+        a7r3_wb_cfg.strb_r_q10   = cfg.strb_r_q10;
+        a7r3_wb_cfg.strb_b_q10   = cfg.strb_b_q10;
+        a7r3_wb_cfg.strb_amb_off = cfg.strb_amb_off;
+        a7r3_wb_cfg.lpf_mode     = cfg.lpf_mode;
+        a7r3_wb_cfg.magic        = cfg.magic;
+        data_barrier();
+        a7r3_wb_cfg.flags        = cfg.flags;
+        if (!(cfg.flags & A7R3_WB_FLAG_LOCK))
+            a7r3_wb_lock_latched = 0u;
+        if (cfg.flags & A7R3_WB_FLAG_LPF_SET)
+            wb_lpf_apply(cfg.lpf_mode);
+        else
+            wb_lpf_restore();
+        if (!(cfg.flags & A7R3_WB_FLAG_ENABLE) && wb_probe_live() == 1)
+            (void)wb_set_hooked(0);
+        return 0L;
+    }
+    return -22L;
+}
+
 static long control(unsigned int fd, const void *buf, unsigned long count)
 {
     if (fd == A7R3_LUT_FD_BULB14)
@@ -910,6 +1168,8 @@ static long control(unsigned int fd, const void *buf, unsigned long count)
         return staple_control(count);
     if (fd == A7R3_LUT_FD_LONGEXP)
         return longexp_control(count);
+    if (fd == A7R3_LUT_FD_WB)
+        return wb_control(buf, count);
 
     switch (fd) {
     case FD_SEL:
@@ -1035,7 +1295,7 @@ long a7r3_write_hook(unsigned int fd, const void *buf, unsigned long count)
 {
     long result;
 
-    if (fd < FD_SEL || fd > A7R3_LUT_FD_LONGEXP)
+    if (fd < FD_SEL || fd > A7R3_LUT_FD_WB)
         return ((long (*)(unsigned int, const void *, unsigned long))(uintptr_t)orig_write)(fd, buf, count);
     if (!try_lock_writer())
         return -16;
@@ -1115,6 +1375,13 @@ static void build_all_patches(void)
     build_movwt_jump(vid_nrmov_patch, (uint32_t)(uintptr_t)&video_nrmov_entry, 0);
     build_movwt_jump(vid_nrstl_patch, (uint32_t)(uintptr_t)&video_nrstl_entry, 0);
     a7r3_staple_build_feat_patch(staple_feat_patch, (uint32_t)(uintptr_t)&a7r3_staple_feat_entry);
+    a7r3_bulb14_build_patch(bulb14_patch, (uint32_t)(uintptr_t)&a7r3_bulb14_entry);
+    build_movwt_jump(wb_aim_patch, (uint32_t)(uintptr_t)&a7r3_wb_aim_entry, 0);
+    wb_aim_patch[12] = 0x00;
+    wb_aim_patch[13] = 0xbf;
+    build_movwt_jump(wb_strbpre_patch, (uint32_t)(uintptr_t)&a7r3_wb_strbpre_entry, 0);
+    wb_strbpre_patch[12] = 0x00;
+    wb_strbpre_patch[13] = 0xbf;
     pgamma_patch[12] = 0x00;
     pgamma_patch[13] = 0xbf;
     /* cave at GAMMA_CAVE_VA: ldr.w r12, [pc, #4]; bx r12; nop; .word photo_gamma_entry */
@@ -1242,7 +1509,8 @@ int init_module(void)
     vid_nr_hooks_state = vid_nr_probe_live();
     staple_state = a7r3_staple_probe_live(staple_feat_patch);
     longexp_state = longexp_probe_live();
-    printk("a7r3_fl4: installed 4-pipeline hooks (orig_write=%08x, bulb14=%d, a43=%d, vid=%d, nr=%d, st=%d, lexp=%d)\n",
-           orig_write, bulb14_state, aspect43_state, video_hooks_state, vid_nr_hooks_state, staple_state, longexp_state);
+    wb_hooks_state = wb_probe_live();
+    printk("a7r3_fl4: installed 4-pipeline hooks (orig_write=%08x, bulb14=%d, a43=%d, vid=%d, nr=%d, st=%d, lexp=%d, wb=%d)\n",
+           orig_write, bulb14_state, aspect43_state, video_hooks_state, vid_nr_hooks_state, staple_state, longexp_state, wb_hooks_state);
     return 0;
 }

@@ -29,7 +29,9 @@ CORE_SRCS = [
     CORE_DIR / "a7r3_sys.c",
     CORE_DIR / "a7r3_fb.c",
     CORE_DIR / "a7r3_draw.c",
+    CORE_DIR / "a7r3_draw_latin4.c",
     CORE_DIR / "a7r3_input.c",
+    CORE_DIR / "a7r3_i18n.c",
 ]
 
 # Feature modules layer: each one installs/removes its own hooks symmetrically.
@@ -66,6 +68,7 @@ MODULE_SRCS = [
     MODULES_DIR / "a7r3_double_exp.c",
     MODULES_DIR / "a7r3_liro.c",
     MODULES_DIR / "a7r3_gyro_log.c",
+    MODULES_DIR / "a7r3_vis_trig.c",
     MODULES_DIR / "a7r3_wb_ext.c",
     MODULES_DIR / "a7r3_ptp_raw.c",
     MODULES_DIR / "a7r3_config.c",
@@ -248,8 +251,14 @@ def main() -> int:
     ap.add_argument(
         "--out",
         type=Path,
-        default=BUILD_DIR / "demo_native_tab7_ram.so",
-        help="Output .so path (default: build/demo_native_tab7_ram.so)",
+        default=None,
+        help="Output .so path (default: build/demo_native_tab7_ram.so, or _en.so for --lang en)",
+    )
+    ap.add_argument(
+        "--lang",
+        choices=("zh", "en"),
+        default="zh",
+        help="UI language: zh (default) or en",
     )
     ap.add_argument(
         "--llvm-bin",
@@ -282,6 +291,8 @@ def main() -> int:
         help="Comma-separated feature IDs to enable (dependencies auto-resolved)",
     )
     args = ap.parse_args()
+    if args.out is None:
+        args.out = BUILD_DIR / "demo_native_tab7_ram.so"
 
     manifest = load_manifest()
     if args.list_features:

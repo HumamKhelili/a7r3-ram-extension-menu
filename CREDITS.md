@@ -13,6 +13,7 @@
 | `tools/vendor/pmca/` | [ma1co/Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (`ma1co`) | **MIT** | 按最小闭包精简内置的 USB Service Mode 握手、Senser 终端与 `/tmp_bt` 文件读写子集（去除 APK/商店/固件/TLS 等无关模块）；详见 [tools/vendor/pmca/README.md](tools/vendor/pmca/README.md) 与 [LICENSE-MIT.txt](tools/vendor/pmca/LICENSE-MIT.txt) |
 | `tools/win_driver/wdi-simple.exe` | [pbatard/libwdi](https://github.com/pbatard/libwdi) (`v1.5.1`) & [mcuee/libusb-win32](https://github.com/mcuee/libusb-win32) (`v1.4.0.0`) | **LGPL-3.0** / **GPL-3.0** | Windows 端独立子进程命令行工具，用于为相连 Sony 相机临时安装 `libusb0` 并在注入完成后通过 `pnputil` 卸载还原；详见 [tools/win_driver/README.md](tools/win_driver/README.md) 与 [LICENSE-LGPL-3.0.txt](tools/win_driver/LICENSE-LGPL-3.0.txt) |
 | `prebuilt/default-18.bin` | `dino2048/ZV-E10-Custom-LUT` (`dino2048`) | **MIT** | 内置 18 组默认 `ZVLOOK01` 胶片/风格色彩包（仅含公开数学 LUT 参数），保留上游 MIT 许可声明于 [prebuilt/LICENSE-default-18-MIT.txt](prebuilt/LICENSE-default-18-MIT.txt) |
+| `src/core/a7r3_latin4_font.h` | [adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans) (**Adobe Source Sans Pro**, Paul D. Hunt / Adobe) | **SIL Open Font License 1.1 (OFL-1.1)** | 仅随仓库分发经 `tools/gen_latin4_atlas.py`（FreeType 2.13.3）光栅化并打包的 4-bit 英文/ASCII 点阵图集（`Regular` / `Semibold` / `Bold`，`U+0020`–`U+007E` + `U+00B1`）；原始 `.otf` 字体文件**不**随仓库分发；遵循 SIL OFL 1.1 保留作者归属与许可说明（不含 Reserved Font Name 冲突，独立于主工程源码协议，不将其作为源码重授权） |
 
 ---
 
@@ -57,7 +58,12 @@
 ### 社区 PR 贡献致谢
 
 - **`YN-error`**：提交上游 PR #5（修复屏蔽 EV 拨盘时伪造 `0,0` 事件导致的菜单连跳两行与意外退回取景问题）；
-- **`JamesJiang97`（Jiang Zhongqing）**：提交上游 PR #6 / #7（修复 Clang 12+ `--ld-path=` 链接参数与缺少 `libkeystone` 原生库时的离线检测提示）。
+- **`JamesJiang97`（Jiang Zhongqing）**：提交上游 PR #6 / #7（修复 Clang 12+ `--ld-path=` 链接参数与缺少 `libkeystone` 原生库时的离线检测提示）；
+- **`cautious233`**：提交 PR #19（macOS USB 抓包桥接工具 `tools/macos/`）；
+- **`Hxxx8873`**：提交 PR #28（macOS 原生 Apple Silicon 图形化一键注入 App v2.5.0 `macos/`）；
+- **`W3141592`**：提交 PR #30（`display_cal v2.1` Gamma LUT + 15 轴机背屏校色）；
+- **`xiaojian94xiaojian`（J lin）**：提交 PR #33（拍照模式视觉自动抓拍：雷电/烟花 + 运动检测 beta）；
+- **`HumamKhelili`**：提交 PR #34（单二进制运行时中英文切换 + 共享 4-bit Latin 矢量字库，取代 PR #17）。
 
 向以上所有作者、PR 贡献者与 Sony 开源逆向社区致以诚挚感谢。
 

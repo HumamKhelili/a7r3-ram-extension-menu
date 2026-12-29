@@ -15,6 +15,16 @@
 > - **[小白版操作手册](docs/OPERATION_MANUAL_BEGINNER.md)** — 只讲每个功能怎么打开、怎么用，不讲原理；第一次使用推荐先看这一份。
 
 > [!TIP]
+> ### v3.6.0 主要更新（32/32 全功能 · 纯内存）
+> - **单二进制运行时中英文切换**（PR #34，`@HumamKhelili`）：Tab 7 第 3 页第 6 行 `语言切换 / Language`，集成 **Source Sans Pro** 4-bit Latin 矢量图集（OFL-1.1），无需区分中/英文包。
+> - **后台 FTP 自动同步**（`a7r3_ftp_sync.c`）：`2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」（6+1 分页）、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐。
+> - **视觉自动抓拍**（PR #33，`@xiaojian94xiaojian`）：Tab 7 第 4 页，支持雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（全屏/中心 50% 检测区域）。
+> - **机背屏幕校色 v2.1 Gamma LUT + 15 轴 + 天文红屏**（PR #30，`@W3141592`）：新增 VPH `3×33` Gamma/层次 LUT 页与第 4 页快捷入口，保留**天文红屏**预设。
+> - **LA-EA5 螺丝刀 AF 增强 / 2×2 像素合并 10MP RAW / Gyroflow v2.0 `.AGYR` / 版本信息固定末尾**。
+> - **macOS 工具链**：Apple Silicon 原生图形化一键注入 App v2.5.0（`macos/`，PR #28，`@Hxxx8873`）与 USB 抓包桥接工具（`tools/macos/`，PR #19，`@cautious233`）。
+> - **关键修复**：14-bit B 门写卡卡死（方案 A，`4.000s` 实测真 14-bit）、视频增强切 S&Q 系统错误（`cap_fps <= 60` 门控）、示波器被取景参考线遮挡修复、`aspect43` 启动 UAF 修复。
+
+> [!TIP]
 > ### 桌面端图形界面（Beta 测试）
 > - **[Desktop UI Preview 0.1.1（Beta 测试版 / Pre-release）](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/desktop-preview-0.1.1)** — 图形化向导客户端（已内置 SD 卡包与目录快捷入口），**目前仍处于 Beta 测试阶段**（GitHub 首页右侧栏仅展示 `Latest` 正式版，需从此链接或 Releases 列表页进入）。
 
@@ -82,6 +92,7 @@
 | 第 4 页 | **自动保存设置到卡** | 开关 | 修改拓展菜单任意参数约 `1.5 s` 后自动写入 SD 卡 `A7R3EXT\CONFIG.CFG`（开机注入后自动读取还原） |
 | 第 4 页 | **立即保存全部设置** | 执行 | 立刻将拓展菜单全部当前设置保存至 SD 卡 `A7R3EXT\CONFIG.CFG` |
 | 第 4 页 | **恢复全部默认设置** | 执行 | 一键将拓展菜单内所有增强开关、遮罩、5GHz Wi-Fi、LUT 与浮窗快捷键、包围对焦、视频、屏幕校色、扩展长曝与 STAPLE 追焦恢复为默认状态 |
+| 第 3 页（当前源码） | **USB RAW直出** | 开关 | **默认关闭**；开启后按需加载 `A7R3EXT\A7R3_DMA.KO`（自动创建 `/tmp_bt/a7r3_dma`），解锁 PC 遥控 USB 3.0 `bMaxBurst=15` 与 DMA330 DDR1 42MP cRAW 连拍直出（纯 USB `395.15 MB/s` / 帧拉取峰值 `323.31 MB/s` / 89 张 0 漏帧，配置键 `ptp_raw`）。配套工具：[`tools/pc_ptp_raw.py`](tools/pc_ptp_raw.py) / [`tools/arw_dng.py`](tools/arw_dng.py) |
 
 ### 模块与源码对应关系
 
@@ -93,6 +104,7 @@
 - 扩展长曝档位（M 档 >30" 虚拟定时长曝与跨核 UIPC 收帘）：[`src/modules/a7r3_long_exp.c`](src/modules/a7r3_long_exp.c) / [`src/modules/a7r3_long_exp.h`](src/modules/a7r3_long_exp.h)
 - STAPLE 追踪增强（拍照与视频锁定 AF 引擎切换）：[`src/modules/a7r3_staple_track.c`](src/modules/a7r3_staple_track.c) / [`src/modules/a7r3_staple_track.h`](src/modules/a7r3_staple_track.h)
 - 统一 SD 卡配置持久化（`A7R3EXT\CONFIG.CFG`，含自动防抖保存与 `DCAL.CFG` 迁移）：[`src/modules/a7r3_config.c`](src/modules/a7r3_config.c) / [`src/modules/a7r3_config.h`](src/modules/a7r3_config.h)
+- USB 3.0 PC Remote 42MP cRAW 连拍直出（默认关闭，按需加载 `prebuilt/a7r3_dma.ko`）：[`src/modules/a7r3_ptp_raw.c`](src/modules/a7r3_ptp_raw.c) / [`src/modules/a7r3_ptp_raw.h`](src/modules/a7r3_ptp_raw.h) / PC 接收与解码 [`tools/pc_ptp_raw.py`](tools/pc_ptp_raw.py) / [`tools/arw_dng.py`](tools/arw_dng.py)（验收报告见 [`experiments/phase1c_ptp_raw/ACCEPTANCE.md`](experiments/phase1c_ptp_raw/ACCEPTANCE.md)）
 - 包围对焦与连拍组管理：[`src/modules/a7r3_focus_bracket.c`](src/modules/a7r3_focus_bracket.c) / [`src/modules/a7r3_focus_bracket.h`](src/modules/a7r3_focus_bracket.h)
 - 视频高码率 / 1080p 超采 / H.265 实验性封装：[`src/modules/a7r3_video_mod.c`](src/modules/a7r3_video_mod.c) / [`src/modules/a7r3_hevc_mux.c`](src/modules/a7r3_hevc_mux.c)
 - UI 60fps 与滚动动画加速：[`src/modules/a7r3_perf_fix.c`](src/modules/a7r3_perf_fix.c) / [`src/modules/a7r3_perf_fix.h`](src/modules/a7r3_perf_fix.h)

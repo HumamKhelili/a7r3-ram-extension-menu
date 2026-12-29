@@ -462,7 +462,27 @@ A7R3 的自动白平衡与色彩控制（Color Control, `CC`）全部位于 `av-
 
 ---
 
-## 17. 五轴防抖 Bonobo 60 Hz 三轴陀螺仪、加速度计与镜头元数据（`a7r3_gyro_log.c`）
+## 17. USB 3.0 PC Remote PTP cRAW 直出（Phase 1C，`a7r3_ptp_raw.c` / `a7r3_dma.ko`）
+
+- **`libInfraUsbCmn.so`**（RW 段有 `0x8000` VA/file 偏移差，运行时以 RX 段基址计算）：
+  - `remotepc_desc_tbl`：`+0x1ad38`；指针链 `rpc_tbl+0x28 → cfg_ss+0x04 → intf_ss+0x04 → alt_ss+0x04 → eps_ss`。
+  - `eps_ss` 每项 `20 B`：端点地址位于 **`+0x00`**（`0x81` / `0x02` / `0x83`，非 `+0x02`），`sscomp` 指针位于 `+0x10`（原值指向只读 `+0x10bf0` / `+0x10bf4`，值为 `[00 00 00 00]`；运行时改写可写指针至 `{0x0f, 0, 0, 0}` 即 `bMaxBurst=15`）。
+- **`libptp.so` 4 个 `R_ARM_JUMP_SLOT`**：
+  - `PTPT_get_buffer`：`+0x27b8c`
+  - `PTPT_close`：`+0x27ed8`
+  - `PTPT_recv_data`：`+0x27fdc`
+  - `PTPT_send_data`：`+0x27fec`
+- **`libInfraPtpControl.so` 3 参数 ABI（Thumb 入口偏移，供延迟绑定兜底）**：
+  - `PTPT_close()`：`+0x2e21`
+  - `PTPT_get_buffer(cb)`：`+0x2e59`
+  - `PTPT_send_data(buf, len, cb)`：`+0x2ed1`（注意为 **3 参数**，非 ZV-E10 的 4 参数；回调 `cb(buf, status, 0)`）
+  - `PTPT_recv_data(buf, len, cb)`：`+0x2f21`（回调 `cb(buf, len, status)`）
+- **DMA330 辅助模块（`a7r3_dma.ko`）与菜单项**：
+  - 注册为 `misc` 字符设备（主设备号 `10`，动态次设备号从 `/proc/misc` 读取，节点 `/tmp_bt/a7r3_dma`）。
+  - 42MP ARW2 cRAW DDR1 队列步进 `0x02a00000`，有效帧长 `8000×5320 = 42,560,000 B`。
+  - 拓展菜单第 3 页第 5 行：`PROC_ID_EXT_PTP_RAW = 0x7f7e`（避免与 `PROC_ID_EXT_RADIAL_CFG = 0x7f75` 冲突），配置键 `ptp_raw`。
+
+## 18. 五轴防抖 Bonobo 60 Hz 三轴陀螺仪、加速度计与镜头元数据（`a7r3_gyro_log.c`）
 
 - **纯只读 `/dev/mem` 物理地址（`PA = av-cam VA - 0x60000000`）**：
   - **16 槽 60.00 Hz 三轴陀螺仪环形缓冲**：`PA 0x0460C780`（`VA 0x6460C780`，由 `av-cam.bin` `0x63867f48` 周期写入）：
@@ -476,8 +496,7 @@ A7R3 的自动白平衡与色彩控制（Color Control, `CC`）全部位于 `av-
 - **Gyroflow v1.3 标定参数与零手填预设（ILCE-7RM3 v3.10 实机 + Gyroflow v1.7.1 光流 3×3 交叉验证）**：
   - 精确轴向：`orientation = yxz`；
   - 物理刻度：Pitch/Yaw = `0.001200 rad/s/cnt`（`0.06875 °/s/cnt`，`±130 °/s`），Roll = `0.000394 rad/s/cnt`（`0.02257 °/s/cnt`，`±50 °/s`，`3.05×` 高增益）；统一折算写入 `.GCSV` 时 `gscale = 0.000100 rad/s/cnt`、`tscale = 0.000001`、`ascale = 0.00006104`，头部自带 `frame_readout_time`（4K 全幅 `24.5 ms` / 4K S35 `16.0 ms` / 1080p 全幅 `13.6 ms` / 1080p S35 `6.1 ms`）、`lens_model`、`focal_length`。
-  - 伴生预设：停录时同步在 `GYRO\Cxxxx.gyroflow` 写入解析针孔内参矩阵（`fx = fy = focal_mm / sensor_w_mm * video_w`，纯 32 位整型无 `libgcc` 除法）与自动同步参数；菜单与配置位于 Tab7 第 5 页第 2 项（`PROC_ID_EXT_GYRO_LOG = 0x7f61`，配置键 `"gyro_log"`），严格 `/dev/mmc` 守卫，不触碰 `PRIVATE\M4ROOT\CLIP` 数据库目录。
-
+  - 伴生预设：停录时同步在 `GYRO\Cxxxx.gyroflow` 写入解析针孔内参矩阵（`fx = fy = focal_mm / sensor_w_mm * video_w`，纯 32 位整型无 `libgcc` 除法）与自动同步参数；配置键 `"gyro_log"`（`PROC_ID_EXT_GYRO_LOG = 0x7f7f`），严格 `/dev/mmc` 守卫，不触碰 `PRIVATE\M4ROOT\CLIP` 数据库目录。
 
 
 
