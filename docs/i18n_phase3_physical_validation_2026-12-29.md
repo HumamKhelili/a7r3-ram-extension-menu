@@ -18,16 +18,16 @@
 
 ---
 
-## 2. Built `.so` Artifacts (Latest Rebuilt On Disk, `2026-12-29 14:43–14:45`)
+## 2. Built `.so` Artifacts (Latest Post-`gyro_log` Sync, `2026-12-29 16:44–16:46`)
 
 | Artifact | Size (bytes) | SHA-256 | Notes |
 | --- | ---: | --- | --- |
-| `build/demo_native_tab7_full_no_ptp_raw.so` | `924,024` | `6896AC6035E5B479557EFDE172DD4B8401CA570FE254CF57C0C8666F12ED6C7C` | Custom profile without `ptp_raw` (rebuilt after `05d4b01` and `6e8bfb0`) |
-| `build/demo_native_tab7_photo_no_ptp_raw.so` | `862,784` | `FB5D55DF0B5DABE0576BA0D32726408AABC0E46BC7D05257B2A7E9A6A8FCD6D1` | Custom profile without `ptp_raw` (rebuilt after `05d4b01` and `6e8bfb0`) |
-| `build/demo_native_tab7_video.so` | `662,812` | `FC2E591A17641DF768EDAB341047A541D910EC0A94233B05991AB95FCC0F90DD` | `--profile video` (rebuilt after `05d4b01` and `6e8bfb0`) |
-| `build/demo_native_tab7_lite.so` | `571,300` | `017C89982633A456B23710CB4B64DA7E4039B109F0CFFB2E046264954007C74E` | `--profile lite` (rebuilt after `05d4b01` and `6e8bfb0`) |
+| `build/demo_native_tab7_full_no_ptp_raw.so` | `948,740` | `347B5CA453898B19458D443F5C54522316C4C4BA2EAF024E482F1CB52BCCB8E1` | **Deployed & verified on camera** (with `gyro_log`, without `ptp_raw`) |
+| `build/demo_native_tab7_photo_no_ptp_raw.so` | `864,228` | `4B2171665B52713CC7C41C23C3ED32B7C02FA869C7312CB657BF9593CAC0AB13` | Custom profile without `ptp_raw` (`gyro_log` not in `photo`) |
+| `build/demo_native_tab7_video.so` | `687,504` | `0DFA68BCC65F53A0596D9CB2659F2A6F7CC0184546A0A8550FC4097C13808B23` | `--profile video` (with `gyro_log`) |
+| `build/demo_native_tab7_lite.so` | `596,008` | `DFCA573D7DB4F61B6D17B67BB1D2E3DB6FD03EE0D7F4BF5A802AECEFAF78D39D` | `--profile lite` (with `gyro_log`) |
 
-*(Historical note: the initial smoke-test deployment in Section 3 used the earlier pre-`05d4b01`/`6e8bfb0` `full_no_ptp_raw` build at `923,624 B` / `d8286d6d33ca794b2050340beff766d6cbb0bd5fab55eb9708f72f1cbb5b937a`. See Section 7 below for the ELF regression comparison of the latest rebuilt `.so` artifacts against the accepted Phase 2 baseline.)*
+*(Historical note: Section 7 preserves the pre-`gyro_log` Phase 3 vs. Phase 2 ELF regression comparison from `14:43–14:45` (`full_no_ptp_raw` `924,024 B` / `6896AC60...`). The initial smoke-test deployment in Section 3 used the earlier `923,624 B` / `d8286d6d...` build.)*
 
 ---
 
@@ -169,3 +169,14 @@ All undefined dynamic symbols resolve cleanly in `firmware/lib`. No new undefine
 | `photo_no_ptp_raw` | `0D19609B91BD458CDB70568184ABB1622CAAFC46B0250E8EEAEF6991CD57E719` | `FB5D55DF0B5DABE0576BA0D32726408AABC0E46BC7D05257B2A7E9A6A8FCD6D1` |
 | `video` | `DEE3D8409A4BDF070149F753E4CF9AEC050C21FDAA19338173DB056450BAF94C` | `FC2E591A17641DF768EDAB341047A541D910EC0A94233B05991AB95FCC0F90DD` |
 | `lite` | `3AF0D7FCB0F7D8407F0701133ACBAE6CB924AA72175CE286560462CCE10FD845` | `017C89982633A456B23710CB4B64DA7E4039B109F0CFFB2E046264954007C74E` |
+
+---
+
+## 8. Upstream `gyro_log` Sync & Physical Validation (`2026-12-29`)
+
+Synced `upstream/main` (`a990445`, including `gyro-log` #31 and desktop updates) into PR branch `pr/i18n-runtime-phase3-upstream-sync` (`29543fd`), resolving all 9 merge conflicts cleanly:
+
+- **Tab 7 placement & IDs:** Wired `gyro_log` into **Tab 7 → Video submenu, Page 2, row 5** (`g_sub_vid_p2_nodes[4]`) with collision-free IDs `PROC_ID_EXT_GYRO_LOG = 0x7f7f` and `STR_SYN_GYRO_LOG_T/G = 0x7f010710u/0x7f010711u`.
+- **i18n catalog entries:** Added `MSG_GYRO_LOG_T` and `MSG_GYRO_LOG_G` to `tools/i18n/en_US.json` and `tools/i18n/zh_CN.json`, regenerated `src/core/a7r3_i18n_table.h` (`gen_i18n.py --check` passing; `19/19` Python unit tests passing).
+- **ELF checks (post-sync rebuilds in Section 2):** All four flavors (`full_no_ptp_raw` `948,740 B`, `photo_no_ptp_raw` `864,228 B`, `video` `687,504 B`, `lite` `596,008 B`) retain `DT_NEEDED` = `{libc.so.6, libdl.so.2, libpthread.so.0}`, absent `DT_RELCOUNT`, zero unresolved external symbols (`memcpy@GLIBC_2.4` GLOBAL, `pthread_create@GLIBC_2.4` WEAK; `video` only has `pthread_create@GLIBC_2.4` WEAK), and fit comfortably under the `2,097,151 B` (`2 MiB - 1`) upgraded loader limit (`1,148,411 B` to `1,501,143 B` headroom).
+- **Physical-camera check (ILCE-7RM3 `37113_08.2019110603`):** Rebuilt `full_no_ptp_raw` (`347B5CA4...`) deployed cleanly; maintainer confirmed the UI rendered properly on-camera (including the new English `gyro_log` entry) and captured screen photos to attach to the upstream PR. *(Note: actual `.GCSV` movie recording output was not separately runtime-tested in this pass.)*

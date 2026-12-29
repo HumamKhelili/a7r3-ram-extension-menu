@@ -2,13 +2,23 @@
 
 **Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
-**Branch:** `main` (tracks `origin/main`; `integration/phase3-localization-baseline` promoted via `ee39cc1`)
-**Last verified commit:** ee39cc1 (`merge: promote v3.4 runtime i18n and Phase 3 localization baseline to main`)
+**Branch:** `pr/i18n-runtime-phase3-upstream-sync` (synced with `upstream/main` at `a990445`; `main` remains at `2cb102a`)
+**Last verified commit:** 29543fd (`merge: sync upstream/main (a990445, gyro-log) and localize new UI strings`)
 
 ## Current Git State
 
-Active branch: `main` (tracks `origin/main`).
-`integration/phase3-localization-baseline` was promoted onto `main` via `git merge -s ours origin/main` (`ee39cc1`), keeping 100% of the v3.4 runtime i18n + Phase 3 tree while preserving the old pre-v3.3 `origin/main` (`a155242`) in history as the second parent. Both `main` and `integration/phase3-localization-baseline` point to `ee39cc1`.
+Active branch: `pr/i18n-runtime-phase3-upstream-sync` (upstream-synced PR branch ready to open against `Kevin2651486613/a7r3-ram-extension-menu:main`; `main` at `2cb102a` tracks `origin/main` with the completed `ee39cc1` promotion).
+
+Recent commits on this branch:
+- `ee39cc1` — `merge: promote v3.4 runtime i18n and Phase 3 localization baseline to main`
+- `2cb102a` — `docs: update handoff to reflect ee39cc1 promotion to main`
+- `29543fd` — `merge: sync upstream/main (a990445, gyro-log) and localize new UI strings`
+
+Post-sync builds (`2026-12-29 16:44–16:46`, excluding `ptp_raw`):
+- `full_no_ptp_raw`: `948,740 B` (`347B5CA453898B19458D443F5C54522316C4C4BA2EAF024E482F1CB52BCCB8E1`) — deployed & visually verified on camera (photos captured for PR)
+- `photo_no_ptp_raw`: `864,228 B` (`4B2171665B52713CC7C41C23C3ED32B7C02FA869C7312CB657BF9593CAC0AB13`)
+- `video`: `687,504 B` (`0DFA68BCC65F53A0596D9CB2659F2A6F7CC0184546A0A8550FC4097C13808B23`)
+- `lite`: `596,008 B` (`DFCA573D7DB4F61B6D17B67BB1D2E3DB6FD03EE0D7F4BF5A802AECEFAF78D39D`)
 
 Base commit (`docs/i18n-phase3-roadmap-v34`, untouched):
 `a2f32b470acf3fa07e403ebf65b6feb68b39d238` (`docs: record Phase 2 acceptance and Phase 3 handoff`)
