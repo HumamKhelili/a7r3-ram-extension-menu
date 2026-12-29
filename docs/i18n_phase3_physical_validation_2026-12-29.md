@@ -18,16 +18,16 @@
 
 ---
 
-## 2. Built `.so` Artifacts (Measured on Disk)
+## 2. Built `.so` Artifacts (Latest Rebuilt On Disk, `2026-12-29 14:43–14:45`)
 
 | Artifact | Size (bytes) | SHA-256 | Notes |
 | --- | ---: | --- | --- |
-| `build/demo_native_tab7_full_no_ptp_raw.so` | `923,624` | `d8286d6d33ca794b2050340beff766d6cbb0bd5fab55eb9708f72f1cbb5b937a` | **Deployed & tested on camera** (custom profile without `ptp_raw`) |
-| `build/demo_native_tab7_photo_no_ptp_raw.so` | `862,368` | `a2478c7b4f35c0bf3dfe892f7042a11d813ed8ed1574b855b9f9a97fc47c6e2b` | Built (custom profile without `ptp_raw`) |
-| `build/demo_native_tab7_video.so` | `662,404` | `3eb66a6554947ca52de21ccab10410070a3e1ce4fdbaee5ea77aeb6b8f0c6763` | Built (`--profile video`) |
-| `build/demo_native_tab7_lite.so` | `570,900` | `64852b97bd11b09e07d0434f3d793fad897f4b8859d203448aaa161e86923c16` | Built (`--profile lite`) |
+| `build/demo_native_tab7_full_no_ptp_raw.so` | `924,024` | `6896AC6035E5B479557EFDE172DD4B8401CA570FE254CF57C0C8666F12ED6C7C` | Custom profile without `ptp_raw` (rebuilt after `05d4b01` and `6e8bfb0`) |
+| `build/demo_native_tab7_photo_no_ptp_raw.so` | `862,784` | `FB5D55DF0B5DABE0576BA0D32726408AABC0E46BC7D05257B2A7E9A6A8FCD6D1` | Custom profile without `ptp_raw` (rebuilt after `05d4b01` and `6e8bfb0`) |
+| `build/demo_native_tab7_video.so` | `662,812` | `FC2E591A17641DF768EDAB341047A541D910EC0A94233B05991AB95FCC0F90DD` | `--profile video` (rebuilt after `05d4b01` and `6e8bfb0`) |
+| `build/demo_native_tab7_lite.so` | `571,300` | `017C89982633A456B23710CB4B64DA7E4039B109F0CFFB2E046264954007C74E` | `--profile lite` (rebuilt after `05d4b01` and `6e8bfb0`) |
 
-*(See Section 7 below for the ELF section-by-section regression comparison against the accepted Phase 2 baseline, covering the rebuilt `14:43–14:45` `.so` artifacts after commits `05d4b01` and `6e8bfb0`.)*
+*(Historical note: the initial smoke-test deployment in Section 3 used the earlier pre-`05d4b01`/`6e8bfb0` `full_no_ptp_raw` build at `923,624 B` / `d8286d6d33ca794b2050340beff766d6cbb0bd5fab55eb9708f72f1cbb5b937a`. See Section 7 below for the ELF regression comparison of the latest rebuilt `.so` artifacts against the accepted Phase 2 baseline.)*
 
 ---
 
@@ -106,7 +106,7 @@ Updated and synced 11 English strings across `src/core/a7r3_i18n_table.h` and `t
 
 Compared the rebuilt Phase 3 `.so` artifacts (`build/demo_native_tab7_*.so`, built `2026-12-29 14:43–14:45` after commits `05d4b01` and `6e8bfb0`) against the accepted Phase 2 baselines (`build/i18n_phase2/*/demo_native_tab7_ram.so`) using `llvm-readelf`, `llvm-size`, and the staged ILCE-7RM3 v3.10 libraries in `firmware/lib` (`libc-2.11.2.so`, `libdl-2.11.2.so`, `libpthread-2.11.2.so`).
 
-*(Note: These rebuilt artifacts are ~400–416 B larger with new SHA-256 hashes than the earlier smoke-tested build listed in Section 2.)*
+*(Note: These rebuilt artifacts are the same files listed in Section 2 above — ~400–416 B larger with new SHA-256 hashes than the earlier pre-`05d4b01`/`6e8bfb0` smoke-test build.)*
 
 ### 7.1 Section & Total Binary-Size Differences
 

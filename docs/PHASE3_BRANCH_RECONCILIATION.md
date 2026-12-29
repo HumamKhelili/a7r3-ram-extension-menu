@@ -13,7 +13,7 @@
 | Working Tree at Start | Clean except untracked `docs/PHASE3_TRANSLATION_INVENTORY.md` (preserved and later updated) |
 | Remote Fetch Executed | `git fetch --all --tags` (no pruning; `origin/docs/phase2-acceptance-phase3-handoff` updated `5c92b81..9bb2736`) |
 | Resulting Branch | `integration/phase3-localization-baseline` (committed and pushed to `origin/integration/phase3-localization-baseline`) |
-| Resulting HEAD SHA | `3d47aa7` (builds on `a2f32b4` via `14d1aa4`, `b5604b9`, `05d4b01`, `6e8bfb0`, `3d47aa7`; `docs/i18n-phase3-roadmap-v34` untouched at `a2f32b4`) |
+| Resulting HEAD SHA | `b70fc9a` (builds on `a2f32b4` via `14d1aa4`, `b5604b9`, `05d4b01`, `6e8bfb0`, `3d47aa7`, `b70fc9a`; `docs/i18n-phase3-roadmap-v34` untouched at `a2f32b4`) |
 
 ## 2. Branch and Tag Inventory (Post-Fetch)
 
@@ -22,7 +22,7 @@
 | Branch | SHA | Upstream / Tracking | Subject |
 | --- | --- | --- | --- |
 | `docs/i18n-phase3-roadmap-v34` | `a2f32b4` | `origin/docs/i18n-phase3-roadmap-v34` (in sync) | `docs: record Phase 2 acceptance and Phase 3 handoff` |
-| `integration/phase3-localization-baseline` | `3d47aa7` | `origin/integration/phase3-localization-baseline` (in sync) | `docs(i18n): record Phase 3 ELF regression audit and update handoff` |
+| `integration/phase3-localization-baseline` | `b70fc9a` | `origin/integration/phase3-localization-baseline` (in sync) | `docs(i18n): record Phase 3 milestone dispositions, OFL-1.1 license, and reconcile docs` |
 | `docs/phase2-acceptance-phase3-handoff` | `5c92b81` | `origin/docs/phase2-acceptance-phase3-handoff` (behind 1; remote at `9bb2736`) | `docs: consolidate Phase 2 acceptance and Phase 3 handoff` |
 | `feat/english-localization` | `14108e6` | `origin/feat/english-localization` (in sync) | `i18n(tab7,video): restore full EN labels, shorten overlapping strings, update validation doc` |
 | `feat/runtime-i18n-planning` | `64902c8` | (none) | `docs(readme): add USB RAW burst offload feature and tool links` |
@@ -117,15 +117,15 @@ Verified directly against `Kevin2651486613/a7r3-ram-extension-menu` using `gh pr
 | --- | --- | --- | --- | --- | --- |
 | `src/modules/a7r3_ui_locale.h` | Compile-time `A7R3_LOCALE_EN` / `A7R3_UI_TEXT(zh, en)` macro | Absent; replaced by runtime `src/core/a7r3_i18n.h` (`a7r3_tr`, `a7r3_i18n_get_lang`) | Conflicting compile-time vs runtime locale selection | No | **PRESERVE AS REFERENCE** (do not introduce a second locale mechanism) |
 | `src/modules/a7r3_lut_view_font_en.h` | Unpacked alpha4 EN bitmaps (`struct lv_glyph`, 11 glyphs, 43,688 bytes) | Absent | Existing Live LUT view English asset; identical `struct lv_glyph` layout to `a7r3_lut_view_font.h` | Yes (regression preservation) | **PORT** (copied byte-exact to integration branch; **not** wired into `a7r3_lut_view.c` yet to avoid compile-time macro conflict or symbol collision with `a7r3_lut_view_font.h`) |
-| `src/modules/a7r3_display_cal_font_en.h` | Unpacked alpha4 EN bitmaps (`struct dc_glyph`, 9 glyphs) | Absent | Same `struct dc_glyph` symbol names as `a7r3_display_cal_font.h`; Display Cal is an active Phase 3 target | No (superseded by planned shared Latin atlas) | **DEFER / PRESERVE AS REFERENCE** (remains preserved on `feat/english-localization` / `source-14108e6`) |
+| `src/modules/a7r3_display_cal_font_en.h` | Unpacked alpha4 EN bitmaps (`struct dc_glyph`, 9 glyphs) | Absent | Same `struct dc_glyph` symbol names as `a7r3_display_cal_font.h`; Display Cal now uses shared Latin4 renderer | No (superseded by shared Latin4 atlas) | **DEFER / PRESERVE AS REFERENCE** (remains preserved on `feat/english-localization` / `source-14108e6`) |
 | `src/modules/a7r3_display_cal.c` | Adds `#include "a7r3_ui_locale.h"` + `#if A7R3_LOCALE_EN` | Adds `a7r3_fb_panel_is_active()` guards (lines 670, 706, 1087) | Phase 3 is newer; old branch uses conflicting compile-time `#if` | No | **KEEP** |
-| `src/modules/a7r3_lut_view.c` | Adds `#include "a7r3_ui_locale.h"` + `#if A7R3_LOCALE_EN` | Adds `a7r3_fb_panel_is_active()` guards (lines 521, 826, 937) | Phase 3 is newer; zero new visible strings since `4bbe66b` | No | **KEEP** (runtime switching deferred until Phase 3 renderer/wiring decision) |
+| `src/modules/a7r3_lut_view.c` | Adds `#include "a7r3_ui_locale.h"` + `#if A7R3_LOCALE_EN` | Adds `a7r3_fb_panel_is_active()` guards (lines 521, 826, 937) | Phase 3 is newer; now uses runtime EN/ZH switching via shared Latin4 atlas | No | **KEEP** (migrated to shared Latin4 renderer) |
 | `src/modules/a7r3_lut.c` | Wraps strings in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
 | `src/modules/a7r3_native_tab7.c` | Wraps pre-v3.3 Tab 7 strings in `A7R3_UI_TEXT(...)` | v3.4 flattened pages, radial editor, `wb_ext`, `ptp_raw`, `double_exp`, runtime `a7r3_tr(...)` | Phase 3 is far newer and already localized via runtime i18n | No | **KEEP** |
 | `src/modules/a7r3_shutter_sfx.c` | Wraps 2 strings in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
 | `src/modules/a7r3_video_mod.c` | Wraps labels/descriptions in `A7R3_UI_TEXT(...)` | Migrated to runtime `a7r3_i18n.h` / `a7r3_tr(...)` | Runtime i18n supersedes compile-time macro | No | **KEEP** |
 | `tools/build_addon.py` | Adds `--locale zh\|en`, `-DA7R3_LOCALE_EN=1`, `_en.so` output | Single-binary runtime i18n + manifest-driven feature profiles | Obsolete compile-time locale flag | No | **EXCLUDE** |
-| `tools/gen_dcal_font.py` | Adds `--locale zh\|en` with hardcoded Windows `msyh.ttc` / `msyhbd.ttc` | Chinese-only Windows `msyh.ttc` generator | Non-portable; superseded by planned shared Adobe Source Sans atlas | No | **PRESERVE AS REFERENCE** |
+| `tools/gen_dcal_font.py` | Adds `--locale zh\|en` with hardcoded Windows `msyh.ttc` / `msyhbd.ttc` | Chinese-only Windows `msyh.ttc` generator | Non-portable; superseded by `tools/gen_latin4_atlas.py` | No | **PRESERVE AS REFERENCE** |
 | `tools/gen_lut_view_font.py` | Adds `--locale zh\|en` with hardcoded Windows `msyh.ttc` / `msyhbd.ttc` | Chinese-only Windows `msyh.ttc` generator | Non-portable; preserved on `source-14108e6` for reference | No | **PRESERVE AS REFERENCE** |
 | `docs/HARDWARE_VALIDATION_EN.md` | Hardware validation log for compile-time `demo_native_tab7_ram_en.so` | Absent (Phase 2 uses `docs/i18n_phase2_physical_validation_2026-12-27.md`) | Historical validation for a different build artifact | No | **PRESERVE AS REFERENCE** |
 
@@ -140,14 +140,14 @@ Verified directly against `Kevin2651486613/a7r3-ram-extension-menu` using `gh pr
 ## 7. Deliberately Not Ported and Why
 
 - `src/modules/a7r3_ui_locale.h` and `tools/build_addon.py` `--locale` flag — would introduce a conflicting second (compile-time) locale mechanism alongside `src/core/a7r3_i18n.h`.
-- `src/modules/a7r3_display_cal_font_en.h` — collides with `struct dc_glyph` / `DC_GLYPH_*` in `a7r3_display_cal_font.h`; Display Calibration is an active Phase 3 target planned to use the shared Adobe Source Sans Latin renderer.
+- `src/modules/a7r3_display_cal_font_en.h` — collides with `struct dc_glyph` / `DC_GLYPH_*` in `a7r3_display_cal_font.h`; Display Calibration has been migrated onto the shared Adobe Source Sans Pro Latin4 renderer (`a7r3_draw_latin4.{c,h}` + `a7r3_latin4_font.h`).
 - `a7r3_display_cal.c`, `a7r3_lut_view.c`, `a7r3_lut.c`, `a7r3_native_tab7.c`, `a7r3_shutter_sfx.c`, `a7r3_video_mod.c` — Phase 3 versions are strictly newer and must not be overwritten.
-- `tools/gen_dcal_font.py` and `tools/gen_lut_view_font.py` `--locale` changes — rely on Windows-only Microsoft YaHei fonts and are superseded by the planned cross-platform Adobe Source Sans atlas generator.
+- `tools/gen_dcal_font.py` and `tools/gen_lut_view_font.py` `--locale` changes — rely on Windows-only Microsoft YaHei fonts and are superseded by `tools/gen_latin4_atlas.py`.
 - `docs/HARDWARE_VALIDATION_EN.md` — historical evidence for `demo_native_tab7_ram_en.so`; kept on `source-14108e6` to avoid confusion with Phase 2/3 runtime validation logs.
 
 ## 8. Conflicts and Resolution Status (Updated `2026-12-29`)
 
-1. **Fork `origin/main` divergence (active transition target):** `origin/main` (`a155242`) sits on the pre-v3.3 line while this branch (`integration/phase3-localization-baseline`, `3d47aa7`) contains the full v3.4 base + Phase 1/2 runtime i18n + Phase 3 Latin4 localization. Do **not** blindly merge `origin/main` into this branch; transition `main` onto this v3.4-based development line deliberately so `main` is up to date without reintroducing obsolete pre-v3.3 / `A7R3_LOCALE_EN` code.
+1. **Fork `origin/main` divergence (active transition target):** `origin/main` (`a155242`) sits on the pre-v3.3 line while this branch (`integration/phase3-localization-baseline`, `b70fc9a`) contains the full v3.4 base + Phase 1/2 runtime i18n + Phase 3 Latin4 localization. Do **not** blindly merge `origin/main` into this branch; transition `main` onto this v3.4-based development line via `git merge -s ours origin/main` so `main` receives the exact `integration/phase3-localization-baseline` tree without reintroducing obsolete pre-v3.3 / `A7R3_LOCALE_EN` code.
 2. **Live LUT view runtime wiring — RESOLVED:** `src/modules/a7r3_lut_view.c` now switches dynamically at runtime via the shared Latin4 renderer/atlas (`a7r3_draw_latin4.{c,h}` + `a7r3_latin4_font.h`), preserving dynamic LUT-name sanitization. `src/modules/a7r3_lut_view_font_en.h` remains dormant/unwired in the repo for reference only.
 3. **Display calibration architecture — RESOLVED:** `src/modules/a7r3_display_cal.c` migrated directly onto the shared Adobe Source Sans Pro Latin4 renderer; `a7r3_display_cal_font_en.h` was not ported.
 4. **Shared Latin renderer font/encoding decisions — RESOLVED:** Adobe Source Sans Pro (`Regular`, `Semibold`, `Bold`, FreeType `2.13.3`, mode `ss2`) under **SIL Open Font License 1.1** (recorded in `CREDITS.md` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8). Nibble-packed 4-bit alpha (2 px/byte, high nibble first) with UTF-8 decoding covering `U+0020`–`U+007E` + `U+00B1` (`96` glyphs, `16,363 B` estimated `.rodata`).
@@ -177,7 +177,7 @@ Verified directly against `Kevin2651486613/a7r3-ram-extension-menu` using `gh pr
 ## 10. Resulting Branch State & Integration Readiness (`2026-12-29`)
 
 - Original branch `docs/i18n-phase3-roadmap-v34` remains untouched at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`.
-- `integration/phase3-localization-baseline` is committed and pushed to `origin/integration/phase3-localization-baseline` (`3d47aa7` before this doc commit).
+- `integration/phase3-localization-baseline` is committed and pushed to `origin/integration/phase3-localization-baseline` (`b70fc9a` before the `main` integration merge).
 - All stale Phase 3 planning assessments (`uncommitted`, `renderer not yet designed`, `C host tests not run`, `ARMv7 build not run`, `ELF audit pending`) are cleared.
 - Temporary `tools/i18n/SourceSansPro-*.otf` files remain **untracked** and must **not** be committed (delete after local atlas regeneration is no longer needed).
 - **Next step:** Integrate `integration/phase3-localization-baseline` onto `main` so `main` tracks the current v3.4-based runtime i18n + Phase 3 development line (do **not** merge obsolete pre-v3.3 `origin/main` code into this branch).

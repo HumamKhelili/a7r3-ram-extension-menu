@@ -3,7 +3,7 @@
 **Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
 **Branch:** integration/phase3-localization-baseline (branched from `docs/i18n-phase3-roadmap-v34`)
-**Last verified commit:** 3d47aa7 (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
+**Last verified commit:** b70fc9a (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
 
 ## Current Git State
 
@@ -18,6 +18,7 @@ Committed Phase 3 commits on this branch:
 - `05d4b01` — `feat(i18n): move language switch to Tab 7 Page 3 and polish 11 EN strings`
 - `6e8bfb0` — `chore(i18n): expand MSG_T7_288 to Double Exposure`
 - `3d47aa7` — `docs(i18n): record Phase 3 ELF regression audit and update handoff`
+- `b70fc9a` — `docs(i18n): record Phase 3 milestone dispositions, OFL-1.1 license, and reconcile docs`
 
 Tracked Phase 3 components:
 - **Shared Latin4 renderer & atlas:**
