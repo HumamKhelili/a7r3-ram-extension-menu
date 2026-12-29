@@ -176,18 +176,21 @@ export default function App() {
   const [noticeNoShow, setNoticeNoShow] = useState(false);
   const promptedUpdateSha = useRef<string | null>(null);
   const [confirmState, setConfirmState] = useState<{
-    message: string; okText: string; cancelText: string;
-    resolve: (v: boolean) => void;
+    message: string; buttons: string[];
+    resolve: (i: number) => void;
   } | null>(null);
 
-  function confirmDialog(message: string, okText = "确定", cancelText = "取消"): Promise<boolean> {
-    return new Promise((resolve) => setConfirmState({ message, okText, cancelText, resolve }));
+  function confirmChoice(message: string, buttons: string[]): Promise<number> {
+    return new Promise((resolve) => setConfirmState({ message, buttons, resolve }));
   }
-  function settleConfirm(v: boolean) {
+  function confirmDialog(message: string, okText = "确定", cancelText = "取消"): Promise<boolean> {
+    return confirmChoice(message, [cancelText, okText]).then((i) => i === 1);
+  }
+  function settleConfirm(i: number) {
     if (!confirmState) return;
     const resolve = confirmState.resolve;
     setConfirmState(null);
-    resolve(v);
+    resolve(i);
   }
 
   // Photo receive workbench (PTP watch + built-in FTP server)
@@ -652,14 +655,6 @@ export default function App() {
     if (r.kind === "run") return run(r.method, r.label, r.opts);
   }
 
-  async function askRestoreAfter(): Promise<boolean> {
-    return confirmDialog(
-      "是否在执行完成后还原为原厂 USB 驱动？\n\n点击「完成后还原」：执行完自动还原原厂驱动。\n点击「不还原」：继续执行并保持临时驱动连接（之后可手动点击「恢复驱动」）。",
-      "完成后还原",
-      "不还原",
-    );
-  }
-
   async function persistentAction(action: "check" | "install" | "restore") {
     if (persistBusy) return;
     const writeActions = action !== "check";
@@ -667,12 +662,23 @@ export default function App() {
       pushLog("固化操作需要先完成风险确认。", "err");
       return;
     }
-    if (writeActions && !(await confirmDialog(
-      action === "restore"
+    let restoreChosen = false;
+    if (writeActions) {
+      const baseMsg = action === "restore"
         ? "即将回滚固化入口：删除相机 /etc/ld.so.preload 与 /etc/A7R3PRE.SO（闪存写入操作）。请确认电量充足、数据线连接稳定。是否继续？"
-        : "即将执行固化安装：将向相机闪存写入入口库、启用开机预加载并清零 nflasha5 头部 64 字节。安装前会自动备份，前置自检失败将中止写入。固化后仍需冷重启生效。请确认电量充足（建议 50% 以上）、数据线连接稳定。是否继续？",
-    ))) return;
-    const restoreChosen = action === "install" && (persistRestore || (await askRestoreAfter()));
+        : "即将执行固化安装：将向相机闪存写入入口库、启用开机预加载并清零 nflasha5 头部 64 字节。安装前会自动备份，前置自检失败将中止写入。固化后仍需冷重启生效。请确认电量充足（建议 50% 以上）、数据线连接稳定。是否继续？";
+      if (action === "install" && !persistRestore) {
+        const c = await confirmChoice(
+          `${baseMsg}\n\n是否在固化完成后还原为原厂 USB 驱动？不还原则保持临时驱动连接（之后可手动点击「恢复驱动」）。`,
+          ["取消", "不还原，继续执行", "完成后还原并继续"],
+        );
+        if (c === 0) return;
+        restoreChosen = c === 2;
+      } else {
+        if (!(await confirmDialog(baseMsg))) return;
+        restoreChosen = action === "install" && persistRestore;
+      }
+    }
     setPersistBusy(true);
     clearFailure();
     pushLog(`—— ${action === "check" ? "检查固化状态" : action === "install" ? "执行固化安装" : "回滚固化入口"} ——`);
@@ -766,6 +772,13 @@ export default function App() {
     const t = setInterval(() => { void refreshReceiveStatus(); }, 2000);
     return () => clearInterval(t);
   }, [view]);
+
+  useEffect(() => {
+    if (view !== "inject") return;
+    void refreshCameraProbe();
+    const t = setInterval(() => { void refreshCameraProbe(); }, 5000);
+    return () => clearInterval(t);
+  }, [view, refreshCameraProbe]);
 
   async function ptpInfoAction() {
     if (ptpBusy) return;
@@ -1024,11 +1037,23 @@ export default function App() {
       ? envCriticalFound
       : (envItems ?? []).filter((i) => i.name !== "One-click script" && !i.name.includes("一键注入脚本"));
   const envCriticalOk = envCritical.length > 0 && envCritical.every((i) => i.ok);
+  const cameraConnected = !!(camProbe?.connected || cam?.connected);
 
   async function startInject() {
-    if (running || !envCriticalOk) return;
-    if (!(await confirmDialog("即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。继续前请确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线。是否继续？"))) return;
-    const restoreChosen = injectRestore || (await askRestoreAfter());
+    if (running || !envCriticalOk || !cameraConnected) return;
+    const baseMsg = "即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。\n\n请逐项确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线（不要经扩展坞），USB 连接模式为「大容量存储」；注入过程中请保持相机开机，不要断开数据线。";
+    let restoreChosen = false;
+    if (injectRestore) {
+      if (!(await confirmDialog(`${baseMsg}\n\n已勾选「完成后还原驱动」：全部步骤完成后将自动还原为原厂 USB 驱动。`))) return;
+      restoreChosen = true;
+    } else {
+      const c = await confirmChoice(
+        `${baseMsg}\n\n是否在注入完成后还原为原厂 USB 驱动？不还原则保持临时驱动连接，方便随后查询状态（之后可手动点击「恢复驱动」）。`,
+        ["取消", "不还原，继续执行", "完成后还原并继续"],
+      );
+      if (c === 0) return;
+      restoreChosen = c === 2;
+    }
     await run("one_click", "真机一键注入", {
       resetSteps: true,
       params: { keep_driver: !restoreChosen },
@@ -1180,21 +1205,23 @@ export default function App() {
               <button
                 type="button"
                 className="btn primary big"
-                disabled={running || !envCriticalOk}
+                disabled={running || !envCriticalOk || !cameraConnected}
                 onClick={() => startInject()}
               >
-                {running ? "注入进行中，请勿断开数据线…" : "执行真机注入"}
+                {running ? "注入进行中，请勿断开数据线…" : !cameraConnected ? "请先连接相机" : "执行真机注入"}
               </button>
               <label className="check-row spaced">
                 <input type="checkbox" checked={injectRestore} onChange={(e) => setInjectRestore(e.target.checked)} />
                 <span>完成后还原驱动（不勾选时，执行前弹窗询问；不还原则保持临时驱动，方便查询状态）</span>
               </label>
               <p className="block-note">
-                {!envItems
-                  ? "正在检查电脑环境，检查完成后即可执行注入。"
-                  : !envCriticalOk
-                    ? "电脑环境尚未就绪，请先点击上方「重新检查」处理标红项目，全部通过后方可注入。"
-                    : "注入前请确认：相机型号为 ILCE-7RM3、固件版本为 v3.10、电量充足、使用直连数据线（请勿使用扩展坞），USB 连接模式设为「大容量存储」。注入过程中请保持相机开机，不要断开数据线。"}
+                {!cameraConnected
+                  ? "当前未检测到相机：请确认相机已开机、用直连数据线连接，并将 USB 模式设为「大容量存储」；连接后上方状态会自动更新为已连接。"
+                  : !envItems
+                    ? "正在检查电脑环境，检查完成后即可执行注入。"
+                    : !envCriticalOk
+                      ? "电脑环境尚未就绪，请先点击上方「重新检查」处理标红项目，全部通过后方可注入。"
+                      : "点击「执行真机注入」后将弹出确认窗口，请在窗口中逐项确认相机状态、电量与连接方式，并选择是否在完成后还原驱动。"}
               </p>
               {stepsOpen ? (
                 <>
@@ -1855,12 +1882,21 @@ export default function App() {
       </main>
 
       {confirmState && (
-        <div className="notice-overlay" onClick={() => settleConfirm(false)}>
+        <div className="notice-overlay" onClick={() => settleConfirm(0)}>
           <div className="notice-card confirm-card" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <p className="confirm-msg">{confirmState.message}</p>
             <div className="confirm-actions">
-              <button type="button" className="btn" onClick={() => settleConfirm(false)}>{confirmState.cancelText}</button>
-              <button type="button" className="btn primary" autoFocus onClick={() => settleConfirm(true)}>{confirmState.okText}</button>
+              {confirmState.buttons.map((label, i) => (
+                <button
+                  key={`${label}-${i}`}
+                  type="button"
+                  className={`btn ${i === confirmState.buttons.length - 1 ? "primary" : ""}`}
+                  autoFocus={i === confirmState.buttons.length - 1}
+                  onClick={() => settleConfirm(i)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
