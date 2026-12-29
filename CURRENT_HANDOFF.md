@@ -69,13 +69,12 @@ The two older audit drafts were superseded and removed.
   - All 5 OSD module families are migrated in the working tree.
   - Open findings from the `2026-12-29` camera smoke test (see
     `docs/i18n_phase3_physical_validation_2026-12-29.md`):
-    1. Menu language switch is **not present**.
-    2. Small WB status card is **persistent** with no way to close it.
-    3. Enabling live-view waveforms + WB menu together caused UI glitches and
+    1. Small WB status card is **persistent** with no way to close it.
+    2. Enabling live-view waveforms + WB menu together caused UI glitches and
        brief stalls when pressing `MENU` to return to live view; disabling
        live-view luma + waveform improved smoothness, though still not as smooth
        as stock.
-    4. Quick pass saw no remaining Chinese strings; some English labels in Tab 7
+    3. Quick pass saw no remaining Chinese strings; some English labels in Tab 7
        are awkwardly shortened despite available room (e.g. `DISP Enh.`).
   - Not yet final Phase 3 acceptance (ELF regression diff, `zh_CN` switching
     check, LCD/EVF edge checks, and fixes above are still pending).
@@ -150,19 +149,17 @@ range (`U+0020`–`U+007E`) plus `U+00B1` (`±`).
 
 ## Immediate Next Steps
 
-1. Investigate and fix the missing menu language switch so runtime `zh_CN` /
-   `en_US` switching can be tested on-camera.
-2. Add a close/toggle path (or auto-hide option) for the persistent small WB
+1. Add a close/toggle path (or auto-hide option) for the persistent small WB
    status card.
-3. Investigate UI glitches / `MENU`-return stutter when live-view waveforms and
+2. Investigate UI glitches / `MENU`-return stutter when live-view waveforms and
    the WB menu are active together (and general overhead vs. stock).
-4. Review and expand awkwardly shortened English strings in Tab 7 (e.g.
+3. Review and expand awkwardly shortened English strings in Tab 7 (e.g.
    `DISP Enh.`) along with the rest of the maintainer UI review list.
-5. Run the ELF section/symbol regression audit comparing Phase 3 `.so` builds
+4. Run the ELF section/symbol regression audit comparing Phase 3 `.so` builds
    against the accepted Phase 2 baseline.
-6. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
+5. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
    generation and verification are finalized (do NOT commit them).
-7. Reconcile the `origin/main` divergence before any merge to `main` (see
+6. Reconcile the `origin/main` divergence before any merge to `main` (see
    `docs/PHASE3_BRANCH_RECONCILIATION.md`).
 
 ## Safety and Validation Boundaries

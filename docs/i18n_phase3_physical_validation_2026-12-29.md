@@ -50,10 +50,9 @@ python tools/deploy_ram.py deploy --so build/demo_native_tab7_full_no_ptp_raw.so
 
 ## 4. Physical-Camera Observations (Maintainer Smoke Test)
 
-1. **Missing menu language switch:** The language switch option was **not present** in the camera menu.
-2. **Persistent WB status card:** The small white-balance card (showing current WB and opening the WB side menu on tap) remains **persistent** on screen with no way to close/dismiss it.
-3. **UI glitches / stutter with live-view waveforms + WB menu:** Enabling both live-view waveforms and the WB menu together caused UI glitches and brief stalls/freezes when pressing `MENU` to return to live view. Disabling live-view luma + waveform made the camera noticeably smoother, though still not as smooth as stock firmware.
-4. **General localization check & wording polish:**
+1. **Persistent WB status card:** The small white-balance card (showing current WB and opening the WB side menu on tap) remains **persistent** on screen with no way to close/dismiss it.
+2. **UI glitches / stutter with live-view waveforms + WB menu:** Enabling both live-view waveforms and the WB menu together caused UI glitches and brief stalls/freezes when pressing `MENU` to return to live view. Disabling live-view luma + waveform made the camera noticeably smoother, though still not as smooth as stock firmware.
+3. **General localization check & wording polish:**
    - Everything else looked normal on a quick pass.
    - No remaining Chinese strings were spotted during the quick check.
    - Some English strings in the 7th menu tab are awkwardly abbreviated/shortened despite having room for fuller text (example noted: `DISP Enh.`).
@@ -62,7 +61,7 @@ python tools/deploy_ram.py deploy --so build/demo_native_tab7_full_no_ptp_raw.so
 
 ## 5. Validation Boundaries (Not Yet Tested in Phase 3)
 
-- Switching back to `zh_CN` and verifying preserved Chinese bitmap rendering (blocked on missing menu language switch).
+- Switching back to `zh_CN` and verifying preserved Chinese bitmap rendering.
 - Dedicated per-surface verification of all 5 OSD module families on both LCD and EVF, including sampling overlay states and min/max numeric ranges.
 - `A7R3EXT\CONFIG.CFG` language persistence, Reset All behavior, and full ELF section/symbol regression audit.
 - Note: `full_no_ptp_raw` and `photo_no_ptp_raw` are custom feature builds without `ptp_raw`, not official `full`/`photo` profile builds.
