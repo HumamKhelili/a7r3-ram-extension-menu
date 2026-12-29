@@ -91,7 +91,7 @@ async function browserCall(method: string, _params: any): Promise<any> {
     for (const k of ["SDK_TAB7_ALIVE", "SDK_TAB7_TEXT_HOOK", "SDK_TAB7_MGR_HOOK", "SDK_TAB7_MLT_HOOK",
       "SDK_TAB7_INSTALLED", "SDK_EV_HOOKS", "SDK_DUAL_HOOKS", "SDK_PB_HOOKS", "SDK_SFX_INSTALL_OK",
       "SDK_MTOUCH_HOOKS", "SDK_MASK_INSTALLED", "SDK_LUT_READY", "SDK_BULB14_READY",
-      "SDK_ASPECT43_READY", "SDK_WIFI5G_READY"]) hooks[k] = true;
+      "SDK_ASPECT43_READY", "SDK_WIFI5G_READY", "SDK_GYRO_LOG_READY"]) hooks[k] = true;
     return { exit_code: 0, parsed: { connected: true, plugin: "running", pid: 151, model: "ILCE-7RM3", build: "37113_08.2019110603", config_applied: 56, hooks } };
   }
   if (method === "lut_stat") {

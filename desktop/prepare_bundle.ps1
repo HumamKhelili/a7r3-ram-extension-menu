@@ -36,6 +36,7 @@ Write-Host '[*] Copying tools/ (scripts run as real files via the frozen interpr
 Copy-Tree (Join-Path $repoRoot 'tools') (Join-Path $stage 'tools')
 # Slimming: host-side plugin tests are dev-only, not runtime payload.
 Remove-Item (Join-Path $stage 'tools\test_plugin') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $stage 'tools\macos') -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host '[*] Copying prebuilt/ and src/...'
 Copy-Tree (Join-Path $repoRoot 'prebuilt') (Join-Path $stage 'prebuilt')
 Copy-Tree (Join-Path $repoRoot 'src') (Join-Path $stage 'src')

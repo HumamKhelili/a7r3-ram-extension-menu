@@ -80,12 +80,14 @@ const HOOK_INFO: Record<string, { label: string; desc: string }> = {
   SDK_BULB14_READY: { label: "B门高画质", desc: "长曝光高画质功能就绪" },
   SDK_ASPECT43_READY: { label: "4:3 画幅", desc: "4:3 拍照选项就绪" },
   SDK_WIFI5G_READY: { label: "5GHz WiFi", desc: "高速无线功能就绪" },
+  SDK_GYRO_LOG_READY: { label: "陀螺仪日志", desc: "以 60Hz 记录陀螺仪数据，可在 Gyroflow 中做防抖" },
 };
 
 const ENV_INFO: Record<string, { label: string; okDetail: string; badDetail: string }> = {
   "Prebuilt plugin .so": { label: "拓展菜单插件本体", okDetail: "已随包带好，这是菜单本体文件", badDetail: "缺失时就装不上菜单，请重新安装应用" },
   "Persistent entry loader": { label: "固化入口加载器（Beta）", okDetail: "固化安装时写入相机的入口库，已随包带好", badDetail: "缺失或版本不一致时固化（Beta）功能不可用，内存注入不受影响，请重新安装应用" },
   "LUT kernel module a7r3_fl4.ko": { label: "滤镜核心模块", okDetail: "套滤镜、B门、4:3 等功能要用它", badDetail: "缺失时滤镜等功能用不了，请重新安装应用" },
+  "DMA accel module a7r3_dma.ko": { label: "DMA 加速模块（USB3 接收）", okDetail: "USB3 直连接收 cRAW 照片时使用", badDetail: "缺失时 USB3 直连接收可能不可用，内存注入不受影响，请重新安装应用" },
   "Read-only probe a7r3_lut_probe.ko": { label: "滤镜安全检查模块", okDetail: "启动滤镜前自动做安全检查", badDetail: "缺失时滤镜会被禁用，请重新安装应用" },
   "Default 18-look pack": { label: "内置 18 种滤镜", okDetail: "开箱就能选的 18 种颜色风格", badDetail: "内置滤镜没了，请重新安装应用" },
   "Log/HLG Rec.709 pack": { label: "Log/HLG 还原滤镜包", okDetail: "拍灰片时一键还原颜色用", badDetail: "缺失时 Log 还原包不可用，请重新安装应用" },

@@ -198,6 +198,7 @@ HOOK_KEYS = [
     "SDK_DUAL_HOOKS", "SDK_PB_HOOKS", "SDK_SFX_INSTALL_OK",
     "SDK_MTOUCH_HOOKS", "SDK_MASK_INSTALLED", "SDK_LUT_READY",
     "SDK_BULB14_READY", "SDK_ASPECT43_READY", "SDK_WIFI5G_READY",
+    "SDK_GYRO_LOG_READY",
 ]
 
 
@@ -490,6 +491,7 @@ class Sidecar:
             add("Persistent entry loader", False, "missing: prebuilt/a7r3_loader_preload.so")
         for rel, label in [
             ("prebuilt/a7r3_fl4.ko", "LUT kernel module a7r3_fl4.ko"),
+            ("prebuilt/a7r3_dma.ko", "DMA accel module a7r3_dma.ko"),
             ("prebuilt/a7r3_lut_probe.ko", "Read-only probe a7r3_lut_probe.ko"),
             ("prebuilt/default-18.bin", "Default 18-look pack"),
             ("prebuilt/a7r3-log-rec709.zplook", "Log/HLG Rec.709 pack"),
