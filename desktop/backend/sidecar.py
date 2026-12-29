@@ -1066,7 +1066,36 @@ class Sidecar:
         info["running"] = proc.poll() is None
         if not info["running"]:
             info["exit_code"] = proc.returncode
+        stats = dict(st.get("stats") or {})
+        elapsed = time.time() - stats.get("started_at", time.time())
+        stats["avg_speed"] = (
+            round(stats.get("bytes", 0) / elapsed / 1_000_000, 2)
+            if elapsed > 5 and stats.get("bytes")
+            else None
+        )
+        info["stats"] = stats
         return info
+
+    @staticmethod
+    def _receiver_feed(name, stats, line):
+        """Parse shot/file counts and speeds from receiver log lines."""
+        if name == "ftp":
+            m = re.search(r"已接收文件：.*（([\d,]+) 字节）", line)
+            if m:
+                stats["count"] = stats.get("count", 0) + 1
+                stats["bytes"] = stats.get("bytes", 0) + int(m.group(1).replace(",", ""))
+            return
+        if name == "ptp":
+            m = re.search(r"-> saved BIN: .* \((\d+) B\)", line)
+            if m:
+                stats["count"] = stats.get("count", 0) + 1
+                stats["bytes"] = stats.get("bytes", 0) + int(m.group(1))
+            m2 = re.search(r"([\d.]+) MB/s", line)
+            if m2:
+                try:
+                    stats["last_speed"] = float(m2.group(1))
+                except ValueError:
+                    pass
 
     def _spawn_receiver(self, name, argv, info):
         existing = self._receiver_status(name)
@@ -1077,11 +1106,13 @@ class Sidecar:
             stderr=subprocess.STDOUT, text=True, encoding="utf-8",
             errors="replace", bufsize=1,
         )
-        self._receivers[name] = {"proc": proc, "info": dict(info)}
+        stats = {"count": 0, "bytes": 0, "last_speed": None, "started_at": time.time()}
+        self._receivers[name] = {"proc": proc, "info": dict(info), "stats": stats}
 
-        def _forward(_proc=proc):
+        def _forward(_proc=proc, _name=name, _stats=stats):
             try:
                 for line in _proc.stdout:
+                    self._receiver_feed(_name, _stats, line)
                     log(line)
             except Exception:
                 pass
@@ -1117,6 +1148,15 @@ class Sidecar:
             code, output = self.run_capture([sys.executable, script, "info"], timeout=90)
             result = {"exit_code": code,
                       "output_tail": "\n".join(output.splitlines()[-40:])}
+            if code != 0:
+                result["failure"] = explain_failure(output)
+            return result
+        if action == "bench":
+            code, output = self.run_capture([sys.executable, script, "bench"], timeout=600)
+            result = {"exit_code": code,
+                      "output_tail": "\n".join(output.splitlines()[-40:])}
+            speeds = [float(x) for x in re.findall(r"([\d.]+) MB/s", output)]
+            result["speeds"] = speeds
             if code != 0:
                 result["failure"] = explain_failure(output)
             return result
@@ -1182,8 +1222,11 @@ class Sidecar:
         if action == "gen_config":
             host = str(params.get("host") or self._lan_ip())
             subdir = str(params.get("subdir") or "/a7r3_uploads")
-            cfg = (f"host={host}\nport={port}\nuser={user or 'camera'}\n"
-                   f"pass={password or 'secret'}\ndir={subdir}\npoll_ms=2000\n")
+            ssid = str(params.get("ssid") or "")
+            psk = str(params.get("psk") or "")
+            cfg = (f"ssid={ssid}\npsk={psk}\nhost={host}\nport={port}\n"
+                   f"user={user or 'camera'}\npass={password or 'secret'}\n"
+                   f"dir={subdir}\npoll_ms=2000\n")
             target = self.root / "sd_card" / "A7R3EXT" / "FTP.CFG"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(cfg, encoding="utf-8")
@@ -1193,6 +1236,31 @@ class Sidecar:
         st = self._receiver_status("ftp")
         st.setdefault("lan_ip", self._lan_ip())
         return {"exit_code": 0, **st}
+
+    def m_open_folder(self, params):
+        """Open a folder under the app root in Explorer (receive dirs etc.)."""
+        raw = str(params.get("path") or "")
+        if not raw:
+            return {"exit_code": 2, "opened": False, "output_tail": "未指定文件夹路径"}
+        target = pathlib.Path(raw)
+        if not target.is_absolute():
+            target = self.root / target
+        target = target.resolve()
+        try:
+            target.relative_to(self.root.resolve())
+        except ValueError:
+            return {"exit_code": 2, "opened": False,
+                    "output_tail": f"只能打开应用目录内的文件夹：{target}"}
+        if not target.is_dir():
+            return {"exit_code": 2, "opened": False,
+                    "output_tail": f"文件夹不存在：{target}"}
+        try:
+            subprocess.Popen(["explorer.exe", str(target)], close_fds=True)
+        except Exception as exc:
+            return {"exit_code": 1, "opened": False,
+                    "output_tail": f"打开文件夹失败：{exc}"}
+        log(f"[文件夹] 已打开：{target}")
+        return {"exit_code": 0, "opened": True, "path": str(target)}
 
     def m_persistent(self, params):
         """Beta: wrap tools/install_persistent_entry.py (persistent entry Flash install).
@@ -1277,6 +1345,7 @@ class Sidecar:
             "camera_probe": self.m_camera_probe,
             "ptp": self.m_ptp,
             "ftp": self.m_ftp,
+            "open_folder": self.m_open_folder,
             "update_check": self.m_update_check,
             "update_apply": self.m_update_apply,
         }
@@ -1348,7 +1417,7 @@ def main():
                                 "sfx_probe", "sfx_convert", "one_click",
                                 "status", "lut_stat", "restore_driver", "quit_plugin",
                                 "persistent_entry", "sd_card", "camera_probe",
-                                "ptp", "ftp",
+                                "ptp", "ftp", "open_folder",
                                 "update_check", "update_apply"]})
     for line in sys.stdin:
         line = line.strip()

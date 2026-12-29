@@ -130,6 +130,11 @@ function fmtSize(n?: number) {
   if (n < 1024) return `${n} B`;
   return `${(n / 1024).toFixed(1)} KB`;
 }
+function fmtBytes(n?: number) {
+  if (n === undefined || n === null) return "—";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} MB`;
+  return fmtSize(n);
+}
 
 export default function App() {
   const [view, setView] = useState<View>("inject");
@@ -224,6 +229,10 @@ export default function App() {
   const [ftpBusy, setFtpBusy] = useState(false);
   const [ftpRunning, setFtpRunning] = useState(false);
   const [ftpLanIp, setFtpLanIp] = useState("");
+  const [ftpSsid, setFtpSsid] = useState("");
+  const [ftpPsk, setFtpPsk] = useState("");
+  const [ptpStatus, setPtpStatus] = useState<any>(null);
+  const [ftpStatus, setFtpStatus] = useState<any>(null);
 
   const pushLog = useCallback((text: string, kind: LogLine["kind"] = "log") => {
     setLogs((prev) => [...prev.slice(-299), { id: ++logSeq, time: now(), text, kind }]);
@@ -774,12 +783,56 @@ export default function App() {
     try {
       const a = await backendCall("ptp", { action: "status" });
       setPtpRunning(!!a?.running);
+      setPtpStatus(a);
     } catch { /* keep last state */ }
     try {
       const b = await backendCall("ftp", { action: "status" });
       setFtpRunning(!!b?.running);
+      setFtpStatus(b);
       if (b?.lan_ip) setFtpLanIp(b.lan_ip);
     } catch { /* keep last state */ }
+  }
+
+  async function ptpBench() {
+    if (ptpBusy || ptpRunning) return;
+    setPtpBusy(true);
+    clearFailure();
+    pushLog("—— PTP 测速（USB3 PC Remote）——");
+    try {
+      const r = await backendCall("ptp", { action: "bench" });
+      setPtpInfo(r);
+      if (r?.exit_code) {
+        const f: FailureInfo = r.failure ?? explainText(r.output_tail ?? "ptp bench failed");
+        applyFailure(f, { kind: "ptpInfo" });
+        pushLog(`PTP 测速：${f.title}`, "err");
+      } else {
+        const speeds = (r.speeds ?? []).join("、");
+        pushLog(speeds ? `测速完成：${speeds} MB/s（见下方结果）` : "测速完成，见下方结果。", "ok");
+      }
+      return r;
+    } catch (err) {
+      const f = explainText(String(err));
+      applyFailure(f, { kind: "ptpInfo" });
+      pushLog(`PTP 测速：${f.title}`, "err");
+      return null;
+    } finally {
+      setPtpBusy(false);
+    }
+  }
+
+  async function openReceiveFolder(path: string, label: string) {
+    try {
+      const r = await backendCall("open_folder", { path });
+      if (r?.opened) {
+        pushLog(`已打开${label}：${r.path}`, "ok");
+      } else {
+        pushLog(`打开${label}失败：${r?.output_tail ?? "未知错误"}`, "err");
+      }
+      return r;
+    } catch (err) {
+      pushLog(`打开${label}失败：${explainText(String(err)).title}`, "err");
+      return null;
+    }
   }
 
   useEffect(() => {
@@ -914,6 +967,8 @@ export default function App() {
         port: parseInt(ftpPort, 10) || 2121,
         user: ftpUser,
         pass: ftpPass,
+        ssid: ftpSsid,
+        psk: ftpPsk,
       });
       if (r?.written) {
         pushLog(`已生成相机 FTP 配置：${r.written}（host=${r.host}, port=${r.port}）。请将 sd_card 文件夹内文件复制到 SD 卡根目录。`, "ok");
@@ -1524,6 +1579,7 @@ export default function App() {
                 <h2>照片接收（USB3 PC Remote 直连）</h2>
                 <span className="row-actions">
                   <button type="button" className="btn small" disabled={ptpBusy} onClick={() => ptpInfoAction()}>检测相机</button>
+                  <button type="button" className="btn small" disabled={ptpBusy || ptpRunning} onClick={() => ptpBench()}>测速</button>
                   {!ptpRunning ? (
                     <button type="button" className="btn small primary" disabled={ptpBusy} onClick={() => ptpStart()}>开始接收</button>
                   ) : (
@@ -1552,6 +1608,17 @@ export default function App() {
               <p className="muted" style={{ marginBottom: 0 }}>
                 状态：{ptpRunning ? "接收运行中，等待相机连拍并拉取文件…" : "未运行"}
               </p>
+              {(ptpRunning || (ptpStatus?.stats?.count ?? 0) > 0) && (
+                <div className="recv-stats">
+                  <span>已接收 <b>{ptpStatus?.stats?.count ?? 0} 张</b></span>
+                  <span>总量 <b>{fmtBytes(ptpStatus?.stats?.bytes)}</b></span>
+                  {ptpStatus?.stats?.last_speed != null && <span>最近速度 <b>{ptpStatus.stats.last_speed} MB/s</b></span>}
+                  {ptpStatus?.stats?.avg_speed != null && <span>平均速度 <b>{ptpStatus.stats.avg_speed} MB/s</b></span>}
+                </div>
+              )}
+              <div className="hero-actions">
+                <button type="button" className="btn" disabled={ptpBusy} onClick={() => openReceiveFolder(ptpOutDir || "build/ptp_out", "接收文件夹")}>打开接收目录</button>
+              </div>
               {ptpInfo?.output_tail && (
                 <div className="result-box" style={{ marginTop: 12 }}>
                   <pre className="mini-log">{ptpInfo.output_tail}</pre>
@@ -1586,6 +1653,14 @@ export default function App() {
                   <span>密码</span>
                   <input className="input" value={ftpPass} onChange={(e) => setFtpPass(e.target.value)} disabled={ftpRunning} />
                 </label>
+                <label className="field">
+                  <span>Wi-Fi 名称 SSID（可选）</span>
+                  <input className="input" value={ftpSsid} onChange={(e) => setFtpSsid(e.target.value)} placeholder="留空 = 相机手动联网" />
+                </label>
+                <label className="field">
+                  <span>Wi-Fi 密码 PSK（可选）</span>
+                  <input className="input" value={ftpPsk} onChange={(e) => setFtpPsk(e.target.value)} placeholder="留空 = 相机手动联网" />
+                </label>
                 <label className="field wide">
                   <span>接收文件夹（留空 = 应用目录下的 build\ftp_uploads）</span>
                   <div className="field-row">
@@ -1600,8 +1675,16 @@ export default function App() {
                   ? `运行中 — 局域网地址 ${ftpLanIp || "本机IP"}:${ftpPort || "2121"}，上传子目录 /a7r3_uploads`
                   : "未启动"}
               </p>
+              {(ftpRunning || (ftpStatus?.stats?.count ?? 0) > 0) && (
+                <div className="recv-stats">
+                  <span>已接收 <b>{ftpStatus?.stats?.count ?? 0} 个文件</b></span>
+                  <span>总量 <b>{fmtBytes(ftpStatus?.stats?.bytes)}</b></span>
+                  {ftpStatus?.stats?.avg_speed != null && <span>平均速率 <b>{ftpStatus.stats.avg_speed} MB/s</b></span>}
+                </div>
+              )}
               <div className="hero-actions">
                 <button type="button" className="btn" disabled={ftpBusy} onClick={() => ftpGenConfig()}>生成 FTP.CFG 到 sd_card 文件夹</button>
+                <button type="button" className="btn" disabled={ftpBusy} onClick={() => openReceiveFolder(ftpDir || "build/ftp_uploads", "保存目录")}>打开保存目录</button>
                 <button type="button" className="btn ghost" disabled={sfxBusy || lutBusy} onClick={() => openSdCardFolder()}>打开 SD 卡文件夹</button>
               </div>
             </section>
@@ -1859,9 +1942,9 @@ export default function App() {
               <h2>五、照片接收（USB3 直连与 FTP 上传）</h2>
               <ol className="manual-steps">
                 <li><span><b>USB3 直连接收</b>：在相机上开启 PC Remote（PC 遥控），用 USB3 数据线直连电脑；在「照片接收」页点「检测相机」，确认识别到设备（054C:0C33）。</span></li>
-                <li><span><b>开始接收</b>：选择接收文件夹，按需勾选同时导出 ARW/DNG/预览图，点「开始接收」；用需要连拍的方式拍照，文件会实时拉取到所选文件夹，结束时点「停止接收」。此模式要求相机持续连接，请不要中途拔线。</span></li>
+                <li><span><b>开始接收</b>：选择接收文件夹，按需勾选同时导出 ARW/DNG/预览图，点「开始接收」；用需要连拍的方式拍照，文件会实时拉取到所选文件夹，页面实时显示已接收张数、数据总量与最近/平均速度（也可先点「测速」确认 USB3 链路速率），结束时点「停止接收」；点「打开接收目录」可直接查看已接收文件。此模式要求相机持续连接，请不要中途拔线。</span></li>
                 <li><span><b>启动 FTP 服务器</b>：在「照片接收」页设置端口（默认 2121）、接收文件夹与账号，点「启动服务器」；页面会显示本机局域网地址。</span></li>
-                <li><span><b>生成并部署 FTP.CFG</b>：点「生成 FTP.CFG 到 sd_card 文件夹」，再点「打开 SD 卡文件夹」，将其中所有文件复制到 SD 卡根目录（配置文件位于 A7R3EXT\FTP.CFG，host 请确认与本机局域网地址一致）。</span></li>
+                <li><span><b>生成并部署 FTP.CFG</b>：按需填写可选的 Wi-Fi 名称（SSID）与密码（PSK，留空则由相机手动联网），点「生成 FTP.CFG 到 sd_card 文件夹」，再点「打开 SD 卡文件夹」，将其中所有文件复制到 SD 卡根目录（配置文件位于 A7R3EXT\FTP.CFG，host 请确认与本机局域网地址一致）；接收中页面会显示已接收文件数与总量，点「打开保存目录」可直接查看文件。</span></li>
                 <li><span><b>相机端上传</b>：将相机连上与电脑同一局域网（Wi-Fi），在 Tab 7 开启「后台FTP上传」；新拍的 .ARW 会自动传到接收文件夹的 a7r3_uploads 子目录，原图仍保留在相机卡上、不删除。</span></li>
               </ol>
             </section>
