@@ -3,17 +3,23 @@
 **Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
 **Branch:** integration/phase3-localization-baseline (branched from `docs/i18n-phase3-roadmap-v34`)
-**Last verified commit:** a2f32b470acf3fa07e403ebf65b6feb68b39d238
+**Last verified commit:** 6e8bfb0 (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
 
 ## Current Git State
 
-Branch: `integration/phase3-localization-baseline`
+Branch: `integration/phase3-localization-baseline` (tracks `origin/integration/phase3-localization-baseline`)
 
 Base commit (`docs/i18n-phase3-roadmap-v34`, untouched):
 `a2f32b470acf3fa07e403ebf65b6feb68b39d238` (`docs: record Phase 2 acceptance and Phase 3 handoff`)
 
-Uncommitted Phase 3 working-tree updates (no commit or push performed):
-- **Shared Latin4 renderer & atlas (new, untracked):**
+Committed Phase 3 commits on this branch:
+- `14d1aa4` — `feat(i18n): implement Phase 3 Latin4 renderer, OSD migrations, and smoke-test record`
+- `b5604b9` — `docs(i18n): remove false missing language switch note from Phase 3 validation`
+- `05d4b01` — `feat(i18n): move language switch to Tab 7 Page 3 and polish 11 EN strings`
+- `6e8bfb0` — `chore(i18n): expand MSG_T7_288 to Double Exposure`
+
+Tracked Phase 3 components:
+- **Shared Latin4 renderer & atlas:**
   - `src/core/a7r3_draw_latin4.h`
   - `src/core/a7r3_draw_latin4.c`
   - `src/core/a7r3_latin4_font.h`
@@ -21,9 +27,9 @@ Uncommitted Phase 3 working-tree updates (no commit or push performed):
   - `tests/test_draw_latin4.c`
   - Registered in `tools/build_addon.py` and `tools/features_manifest.json`
 - **i18n catalogs & table:**
-  - `tools/i18n/en_US.json` and `tools/i18n/zh_CN.json` (updated with Phase 3 keys, including `MSG_WB_BX_ERR` and 11 `MSG_LV_*` keys)
+  - `tools/i18n/en_US.json` and `tools/i18n/zh_CN.json` (updated with Phase 3 keys, including `MSG_WB_BX_ERR`, 11 `MSG_LV_*` keys, and English polish)
   - `src/core/a7r3_i18n_table.h` (regenerated; `gen_i18n.py --check` passing)
-- **All 5 OSD modules migrated in working tree:**
+- **All 5 OSD modules migrated:**
   - `src/modules/a7r3_display_cal.c`
   - `src/modules/a7r3_lut_view.c` (runtime EN/ZH switching via shared Latin4 atlas, preserving dynamic LUT-name sanitization; `a7r3_lut_view_font_en.h` remains dormant/unwired)
   - `src/modules/a7r3_focus_bracket_view.c`
@@ -33,9 +39,10 @@ Uncommitted Phase 3 working-tree updates (no commit or push performed):
   - `docs/PHASE3_TRANSLATION_INVENTORY.md`
   - `docs/PHASE3_BRANCH_RECONCILIATION.md`
   - `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` (provisionally approved `2026-12-28`)
-  - `docs/i18n_phase3_physical_validation_2026-12-29.md` (Phase 3 build, deployment & smoke test observations)
+  - `docs/i18n_phase3_physical_validation_2026-12-29.md` (Phase 3 build, deployment, smoke test & ELF regression audit)
+  - `docs/i18n_implementation_journal.md` (Entry 6 records the Phase 3 ELF regression audit)
   - `CURRENT_HANDOFF.md`
-- **TEMPORARY (DO NOT COMMIT / MUST DELETE LATER):** `tools/i18n/SourceSansPro-*.otf` (12 local Adobe Source Sans Pro font files staged for atlas generation)
+- **TEMPORARY (UNTRACKED — DO NOT COMMIT / MUST DELETE LATER):** `tools/i18n/SourceSansPro-*.otf` (12 local Adobe Source Sans Pro font files staged for atlas generation)
 
 Important branch divergence note: `origin/main` (`a155242`) sits on the pre-v3.3 line
 (with `feat/english-localization` merged at `3af752f` and docs PR #4) and does **not**
@@ -63,10 +70,19 @@ The two older audit drafts were superseded and removed.
   on physical ILCE-7RM3 (`37113_08.2019110603`) on `2026-12-29`.
   - Generator checks (`gen_i18n.py --check`, `gen_latin4_atlas.py --check`) and
     host C tests (`test_i18n.c`, `test_draw_latin4.c` — 653 checks) all passed.
-  - All 4 buildable `.so` variants built cleanly:
-    `full_no_ptp_raw` (`923,624 B`), `photo_no_ptp_raw` (`862,368 B`),
-    `video` (`662,404 B`), `lite` (`570,900 B`).
-  - All 5 OSD module families are migrated in the working tree.
+  - All 4 buildable `.so` variants rebuilt cleanly (`2026-12-29 14:43–14:45`, after `05d4b01` and `6e8bfb0`):
+    `full_no_ptp_raw` (`924,024 B`), `photo_no_ptp_raw` (`862,784 B`),
+    `video` (`662,812 B`), `lite` (`571,300 B`).
+  - **ELF regression audit vs. Phase 2 baseline completed (`PASS`):**
+    - Total deltas: `+29,156 B` (`full_no_ptp_raw`), `+29,168 B` (`photo_no_ptp_raw`),
+      `+28,180 B` (`video`), `+25,184 B` (`lite`). Raw `.data` and `.bss` unchanged on all four.
+    - `DT_NEEDED` unchanged (`libc.so.6`, `libdl.so.2`, `libpthread.so.0`),
+      `DT_RELCOUNT` absent, zero new undefined symbols (all resolved in `firmware/lib`).
+    - All four fit under the upgraded 2 MiB-1 (`2,097,151 B`) loader limit
+      (`1.17–1.53 MB` headroom); all four exceed the legacy 512 KiB cutoff (same as Phase 2).
+    - Full table and SHA-256 fingerprints in
+      `docs/i18n_phase3_physical_validation_2026-12-29.md` Section 7.
+  - All 5 OSD module families are migrated in the repository.
   - Open findings from the `2026-12-29` camera smoke test (see
     `docs/i18n_phase3_physical_validation_2026-12-29.md`):
     1. Small WB status card is **persistent** with no way to close it.
@@ -75,18 +91,17 @@ The two older audit drafts were superseded and removed.
        live-view luma + waveform improved smoothness, though still not as smooth
        as stock.
     3. Quick pass saw no remaining Chinese strings; some English labels in Tab 7
-       are awkwardly shortened despite available room (e.g. `DISP Enh.`).
-  - Not yet final Phase 3 acceptance (ELF regression diff, `zh_CN` switching
-    check, LCD/EVF edge checks, and fixes above are still pending).
-  - Uncommitted follow-up (`2026-12-29`):
+       were awkwardly shortened despite available room (11 updated in `05d4b01`,
+       `MSG_T7_288` expanded in `6e8bfb0`).
+  - Not yet final Phase 3 acceptance (rebuilt `.so` on-camera re-test, `zh_CN`
+    switching check, LCD/EVF edge checks, and fixes above are still pending).
+  - Post-smoke-test updates committed on branch (`05d4b01`, `6e8bfb0`) and rebuilt,
+    not yet re-tested on camera:
     - Moved `Language / 语言` (`PROC_ID_EXT_UI_LANG`) from `Save & Reset` row 4
       (`g_grp_cfg_nodes[3]`) to **Tab 7 Page 3 row 6** (`g_p3_nodes[5]`,
       directly below `USB RAW Out`).
-    - Updated 11 English strings in `tools/i18n/en_US.json` and
-      `src/core/a7r3_i18n_table.h` (see
-      `docs/i18n_phase3_physical_validation_2026-12-29.md` Section 6); verified
-      in sync with `gen_i18n.py --check`.
-    - Not yet rebuilt or re-tested on camera.
+    - Updated 11 English strings plus `MSG_T7_288` (`Double Exposure`) in
+      `tools/i18n/en_US.json` and `src/core/a7r3_i18n_table.h`.
 - Phase 4: deferred.
 
 ## Authoritative Phase 2 Evidence
@@ -162,13 +177,12 @@ range (`U+0020`–`U+007E`) plus `U+00B1` (`±`).
    status card.
 2. Investigate UI glitches / `MENU`-return stutter when live-view waveforms and
    the WB menu are active together (and general overhead vs. stock).
-3. Review and expand awkwardly shortened English strings in Tab 7 (e.g.
-   `DISP Enh.`) along with the rest of the maintainer UI review list.
-4. Run the ELF section/symbol regression audit comparing Phase 3 `.so` builds
-   against the accepted Phase 2 baseline.
-5. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
+3. Re-test the rebuilt `full_no_ptp_raw` artifact (`6896AC60...`) on camera:
+   Tab 7 Page 3 `Language / 语言` placement, expanded English labels for LCD
+   clipping, `zh_CN` switching, and LCD/EVF edges.
+4. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once atlas
    generation and verification are finalized (do NOT commit them).
-6. Reconcile the `origin/main` divergence before any merge to `main` (see
+5. Reconcile the `origin/main` divergence before any merge to `main` (see
    `docs/PHASE3_BRANCH_RECONCILIATION.md`).
 
 ## Safety and Validation Boundaries

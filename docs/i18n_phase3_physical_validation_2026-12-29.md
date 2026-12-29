@@ -27,7 +27,7 @@
 | `build/demo_native_tab7_video.so` | `662,404` | `3eb66a6554947ca52de21ccab10410070a3e1ce4fdbaee5ea77aeb6b8f0c6763` | Built (`--profile video`) |
 | `build/demo_native_tab7_lite.so` | `570,900` | `64852b97bd11b09e07d0434f3d793fad897f4b8859d203448aaa161e86923c16` | Built (`--profile lite`) |
 
-*(An ELF section-by-section regression diff against the accepted Phase 2 baseline has not yet been recorded.)*
+*(See Section 7 below for the ELF section-by-section regression comparison against the accepted Phase 2 baseline, covering the rebuilt `14:43–14:45` `.so` artifacts after commits `05d4b01` and `6e8bfb0`.)*
 
 ---
 
@@ -63,7 +63,7 @@ python tools/deploy_ram.py deploy --so build/demo_native_tab7_full_no_ptp_raw.so
 
 - Switching back to `zh_CN` and verifying preserved Chinese bitmap rendering.
 - Dedicated per-surface verification of all 5 OSD module families on both LCD and EVF, including sampling overlay states and min/max numeric ranges.
-- `A7R3EXT\CONFIG.CFG` language persistence, Reset All behavior, and full ELF section/symbol regression audit.
+- `A7R3EXT\CONFIG.CFG` language persistence and Reset All behavior.
 - Note: `full_no_ptp_raw` and `photo_no_ptp_raw` are custom feature builds without `ptp_raw`, not official `full`/`photo` profile builds.
 
 ---
@@ -94,3 +94,73 @@ Updated and synced 11 English strings across `src/core/a7r3_i18n_table.h` and `t
 | `MSG_T7_355` | `Flash B Bias` | `Flash Blue Bias` |
 
 > **Follow-up note:** `MSG_WB_MID_GM` (WB sidebar) is still `Mid G/M`. Check `Flash Exposure Simulation`, `Display Enhancements`, and `Shooting Enhancements` for LCD clipping on-camera.
+
+---
+
+## 7. ELF Regression Comparison vs. Accepted Phase 2 Baseline (2026-12-29)
+
+Compared the rebuilt Phase 3 `.so` artifacts (`build/demo_native_tab7_*.so`, built `2026-12-29 14:43–14:45` after commits `05d4b01` and `6e8bfb0`) against the accepted Phase 2 baselines (`build/i18n_phase2/*/demo_native_tab7_ram.so`) using `llvm-readelf`, `llvm-size`, and the staged ILCE-7RM3 v3.10 libraries in `firmware/lib` (`libc-2.11.2.so`, `libdl-2.11.2.so`, `libpthread-2.11.2.so`).
+
+*(Note: These rebuilt artifacts are ~400–416 B larger with new SHA-256 hashes than the earlier smoke-tested build listed in Section 2.)*
+
+### 7.1 Section & Total Binary-Size Differences
+
+| Flavor | Metric | Phase 2 Baseline | Phase 3 Current | Delta | % |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `full_no_ptp_raw` | `.text` | 552,308 B | 559,800 B | +7,492 B | +1.36% |
+| | `.rodata` | 130,928 B | 148,696 B | +17,768 B | +13.57% |
+| | `.data` | 1,720 B | 1,720 B | 0 B | 0.00% |
+| | `.bss` | 11,284,556 B | 11,284,556 B | 0 B | 0.00% |
+| | **Total `.so`** | **894,868 B** | **924,024 B** | **+29,156 B** | **+3.26%** |
+| `photo_no_ptp_raw` | `.text` | 506,560 B | 514,052 B | +7,492 B | +1.48% |
+| | `.rodata` | 128,168 B | 145,936 B | +17,768 B | +13.86% |
+| | `.data` | 1,712 B | 1,712 B | 0 B | 0.00% |
+| | `.bss` | 11,018,572 B | 11,018,572 B | 0 B | 0.00% |
+| | **Total `.so`** | **833,616 B** | **862,784 B** | **+29,168 B** | **+3.50%** |
+| `video` | `.text` | 350,660 B | 357,156 B | +6,496 B | +1.85% |
+| | `.rodata` | 114,604 B | 132,376 B | +17,772 B | +15.51% |
+| | `.data` | 1,616 B | 1,616 B | 0 B | 0.00% |
+| | `.bss` | 8,141,820 B | 8,141,820 B | 0 B | 0.00% |
+| | **Total `.so`** | **634,632 B** | **662,812 B** | **+28,180 B** | **+4.44%** |
+| `lite` | `.text` | 333,288 B | 337,684 B | +4,396 B | +1.32% |
+| | `.rodata` | 65,064 B | 82,712 B | +17,648 B | +27.12% |
+| | `.data` | 1,552 B | 1,552 B | 0 B | 0.00% |
+| | `.bss` | 9,448,624 B | 9,448,624 B | 0 B | 0.00% |
+| | **Total `.so`** | **546,116 B** | **571,300 B** | **+25,184 B** | **+4.61%** |
+
+Other notable section changes (`full_no_ptp_raw`): `.data.rel.ro` (`+728 B`) and `.got` (`+16 B`) account for the `llvm-size` `data` column change (`13,840 -> 14,584 B`); `.rel.dyn` (`+1,424 B`, `+178` `R_ARM_RELATIVE` entries); `.symtab` (`+944 B`); `.strtab` (`+794 B`); `.relro_padding` (`-2,840 B`). Raw `.data` and `.bss` are unchanged across all four flavors.
+
+### 7.2 Dynamic Metadata, Relocations & Undefined Symbols
+
+All four Phase 3 artifacts are `ELF32`, `ET_DYN`, `ARM`, flags `0x5000200`, dynamic flags `SYMBOLIC BIND_NOW` and `FLAGS_1 NOW`, version need `GLIBC_2.4`.
+
+| Flavor | `DT_NEEDED` | `DT_RELCOUNT` / `DT_RELACOUNT` | `.rel.dyn` (P2 -> P3) | `.rel.plt` (P2 -> P3) | Undefined Dynamic Symbols | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `full_no_ptp_raw` | `libc.so.6`, `libdl.so.2`, `libpthread.so.0` | Absent / Absent | 2,186 -> 2,364 | 2 -> 2 | `memcpy@GLIBC_2.4` (GLOBAL), `pthread_create@GLIBC_2.4` (WEAK) | **Pass** |
+| `photo_no_ptp_raw` | `libc.so.6`, `libdl.so.2`, `libpthread.so.0` | Absent / Absent | 2,126 -> 2,304 | 2 -> 2 | `memcpy@GLIBC_2.4` (GLOBAL), `pthread_create@GLIBC_2.4` (WEAK) | **Pass** |
+| `video` | `libc.so.6`, `libdl.so.2`, `libpthread.so.0` | Absent / Absent | 2,155 -> 2,333 | 0 -> 0 | `pthread_create@GLIBC_2.4` (WEAK) | **Pass** |
+| `lite` | `libc.so.6`, `libdl.so.2`, `libpthread.so.0` | Absent / Absent | 1,944 -> 2,121 | 2 -> 2 | `memcpy@GLIBC_2.4` (GLOBAL), `pthread_create@GLIBC_2.4` (WEAK) | **Pass** |
+
+All undefined dynamic symbols resolve cleanly in `firmware/lib`. No new undefined symbols, no `DT_NEEDED` changes, and `DT_RELCOUNT` remains absent on all four flavors.
+
+### 7.3 Loader Limit Compatibility
+
+- **Upgraded `/etc/A7R3PRE.SO` (2 MiB loader):** strict max `2,097,151 B` (`2 MiB - 1`, per `tools/export_sd_pack.py`).
+- **Legacy 512 KiB loader:** `< 524,288 B`.
+- **RAM loader (`tools/deploy_ram.py`):** max `4,194,304 B` (`4 MiB`).
+
+| Flavor | Phase 3 Size | vs. 2 MiB-1 (`2,097,151 B`) | Headroom | vs. Legacy 512 KiB (`524,288 B`) |
+| --- | ---: | --- | ---: | --- |
+| `full_no_ptp_raw` | 924,024 B | **PASS** | 1,173,127 B | Exceeds (+399,736 B) |
+| `photo_no_ptp_raw` | 862,784 B | **PASS** | 1,234,367 B | Exceeds (+338,496 B) |
+| `video` | 662,812 B | **PASS** | 1,434,339 B | Exceeds (+138,524 B) |
+| `lite` | 571,300 B | **PASS** | 1,525,851 B | Exceeds (+47,012 B) |
+
+### 7.4 SHA-256 Fingerprints (Current Rebuilt Artifacts)
+
+| Flavor | Phase 2 SHA-256 | Phase 3 SHA-256 (current on disk) |
+| --- | --- | --- |
+| `full_no_ptp_raw` | `CBEB880FEBFBD84D33C083B9C7360FE92AE383FCD09C3173F30B81B2971EC8F8` | `6896AC6035E5B479557EFDE172DD4B8401CA570FE254CF57C0C8666F12ED6C7C` |
+| `photo_no_ptp_raw` | `0D19609B91BD458CDB70568184ABB1622CAAFC46B0250E8EEAEF6991CD57E719` | `FB5D55DF0B5DABE0576BA0D32726408AABC0E46BC7D05257B2A7E9A6A8FCD6D1` |
+| `video` | `DEE3D8409A4BDF070149F753E4CF9AEC050C21FDAA19338173DB056450BAF94C` | `FC2E591A17641DF768EDAB341047A541D910EC0A94233B05991AB95FCC0F90DD` |
+| `lite` | `3AF0D7FCB0F7D8407F0701133ACBAE6CB924AA72175CE286560462CCE10FD845` | `017C89982633A456B23710CB4B64DA7E4039B109F0CFFB2E046264954007C74E` |

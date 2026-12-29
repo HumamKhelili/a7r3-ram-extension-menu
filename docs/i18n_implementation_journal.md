@@ -252,3 +252,21 @@ This run validates the pre-camera checks that are currently self-contained in th
   written. This maintainer decision supersedes those interim status
   statements; it does not rewrite the historical test results.
 - **Production changes:** None in this documentation update.
+
+---
+
+## Entry 6 — Phase 3 ELF Regression Audit (vs. Accepted Phase 2 Baseline)
+
+- **Date:** 2026-12-29
+- **Branch / Context:** `integration/phase3-localization-baseline` (after `05d4b01` and `6e8bfb0`).
+- **Artifacts Compared:** Rebuilt `build/demo_native_tab7_*.so` (`2026-12-29 14:43–14:45`) vs. accepted Phase 2 baselines in `build/i18n_phase2/*/demo_native_tab7_ram.so`.
+- **Binary Size Deltas (Total `.so` / `.text` / `.rodata` / `.data` / `.bss`):**
+  - `full_no_ptp_raw`: `924,024 B` (`+29,156 B`, `+3.26%`) | `.text +7,492 B` | `.rodata +17,768 B` | `.data 0 B` | `.bss 0 B`
+  - `photo_no_ptp_raw`: `862,784 B` (`+29,168 B`, `+3.50%`) | `.text +7,492 B` | `.rodata +17,768 B` | `.data 0 B` | `.bss 0 B`
+  - `video`: `662,812 B` (`+28,180 B`, `+4.44%`) | `.text +6,496 B` | `.rodata +17,772 B` | `.data 0 B` | `.bss 0 B`
+  - `lite`: `571,300 B` (`+25,184 B`, `+4.61%`) | `.text +4,396 B` | `.rodata +17,648 B` | `.data 0 B` | `.bss 0 B`
+- **ELF Invariants:** All four flavors are `ELF32`/`ET_DYN`/`ARM` (`0x5000200`), `SYMBOLIC BIND_NOW` / `FLAGS_1 NOW`, `GLIBC_2.4`, `DT_NEEDED` = `{libc.so.6, libdl.so.2, libpthread.so.0}`, `DT_RELCOUNT` and `DT_RELACOUNT` absent. Undefined dynamic symbols match Phase 2 exactly (`memcpy@GLIBC_2.4` GLOBAL + `pthread_create@GLIBC_2.4` WEAK; `video` has only `pthread_create@GLIBC_2.4` WEAK), all resolved in staged `firmware/lib`.
+- **Loader Limits:** All four pass the upgraded 2 MiB-1 (`2,097,151 B`) loader limit with `1.17–1.53 MB` headroom and the 4 MiB RAM deploy limit. All four exceed the legacy 512 KiB (`524,288 B`) loader cutoff, unchanged from Phase 2.
+- **Full Tables & Hashes:** Recorded in [i18n_phase3_physical_validation_2026-12-29.md](i18n_phase3_physical_validation_2026-12-29.md) Section 7.
+- **Artifact Classification:** `full_no_ptp_raw` and `photo_no_ptp_raw` remain custom variants excluding `ptp_raw`, not official `full`/`photo` builds.
+- **Production changes:** None in this audit/documentation update.
