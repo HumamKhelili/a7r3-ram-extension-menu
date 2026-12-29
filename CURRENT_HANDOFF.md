@@ -2,23 +2,26 @@
 
 **Date:** 2026-12-29
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
-**Branch:** integration/phase3-localization-baseline (branched from `docs/i18n-phase3-roadmap-v34`)
-**Last verified commit:** b70fc9a (branched from `docs/i18n-phase3-roadmap-v34` at `a2f32b470acf3fa07e403ebf65b6feb68b39d238`)
+**Branch:** `main` (tracks `origin/main`; `integration/phase3-localization-baseline` promoted via `ee39cc1`)
+**Last verified commit:** ee39cc1 (`merge: promote v3.4 runtime i18n and Phase 3 localization baseline to main`)
 
 ## Current Git State
 
-Branch: `integration/phase3-localization-baseline` (tracks `origin/integration/phase3-localization-baseline`)
+Active branch: `main` (tracks `origin/main`).
+`integration/phase3-localization-baseline` was promoted onto `main` via `git merge -s ours origin/main` (`ee39cc1`), keeping 100% of the v3.4 runtime i18n + Phase 3 tree while preserving the old pre-v3.3 `origin/main` (`a155242`) in history as the second parent. Both `main` and `integration/phase3-localization-baseline` point to `ee39cc1`.
 
 Base commit (`docs/i18n-phase3-roadmap-v34`, untouched):
 `a2f32b470acf3fa07e403ebf65b6feb68b39d238` (`docs: record Phase 2 acceptance and Phase 3 handoff`)
 
-Committed Phase 3 commits on this branch:
+Committed Phase 3 commits promoted to `main`:
 - `14d1aa4` — `feat(i18n): implement Phase 3 Latin4 renderer, OSD migrations, and smoke-test record`
 - `b5604b9` — `docs(i18n): remove false missing language switch note from Phase 3 validation`
 - `05d4b01` — `feat(i18n): move language switch to Tab 7 Page 3 and polish 11 EN strings`
 - `6e8bfb0` — `chore(i18n): expand MSG_T7_288 to Double Exposure`
 - `3d47aa7` — `docs(i18n): record Phase 3 ELF regression audit and update handoff`
 - `b70fc9a` — `docs(i18n): record Phase 3 milestone dispositions, OFL-1.1 license, and reconcile docs`
+- `ce84c8d` — `docs(i18n): finalize handoff SHA, clear stale Section 7 wording, update rebuilt hashes`
+- `ee39cc1` — `merge: promote v3.4 runtime i18n and Phase 3 localization baseline to main`
 
 Tracked Phase 3 components:
 - **Shared Latin4 renderer & atlas:**
@@ -46,9 +49,10 @@ Tracked Phase 3 components:
   - `CURRENT_HANDOFF.md`
 - **TEMPORARY (UNTRACKED — DO NOT COMMIT / MUST DELETE LATER):** `tools/i18n/SourceSansPro-*.otf` (12 local Adobe Source Sans Pro font files staged for atlas generation)
 
-Important branch divergence note: `origin/main` (`a155242`) sits on the pre-v3.3 line
-(with `feat/english-localization` merged at `3af752f` and docs PR #4) and does **not**
-contain v3.4 or runtime i18n. See `docs/PHASE3_BRANCH_RECONCILIATION.md`.
+Historical branch divergence note: the previous pre-v3.3 `origin/main` (`a155242`,
+with `feat/english-localization` merged at `3af752f` and docs PR #4) has been
+superseded by `ee39cc1` and is preserved only as the second parent in history.
+See `docs/PHASE3_BRANCH_RECONCILIATION.md`.
 
 The authoritative Phase 2 build audit is:
 `docs/I18N_PHASE2_BUILD_AUDIT_2026-12-27.md`
@@ -92,7 +96,7 @@ The two older audit drafts were superseded and removed.
     4. **EN/ZH LCD & EVF inspection:** Maintainer physical inspection provides evidence for English rendering. This camera does **not** have Chinese fonts, so Chinese characters appear as rectangles — recorded as a **camera-firmware font limitation**, not a new renderer defect.
     5. **Font licensing & provenance:** Adobe Source Sans Pro (`Regular`, `Semibold`, `Bold`, FreeType `2.13.3`) under **SIL Open Font License 1.1 (OFL-1.1)** recorded in `CREDITS.md` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8. Source `.otf` files remain untracked and are not redistributed.
     6. **Docs reconciled:** `docs/PHASE3_BRANCH_RECONCILIATION.md` and `docs/PHASE3_TRANSLATION_INVENTORY.md` updated to clear all stale pre-implementation assessments.
-  - **Ready for `main` integration transition** (`integration/phase3-localization-baseline` supersedes pre-v3.3 `origin/main` at `a155242`).
+  - **Promoted to `main` (`ee39cc1`):** `main` now tracks the complete v3.4-based runtime i18n + Phase 3 development line.
 - Phase 4: deferred.
 
 ## Authoritative Phase 2 Evidence
@@ -164,13 +168,9 @@ range (`U+0020`–`U+007E`) plus `U+00B1` (`±`).
 
 ## Immediate Next Steps
 
-1. Integrate `integration/phase3-localization-baseline` into `main` so `main` is
-   up to date with this v3.4-based runtime i18n + Phase 3 development line (do
-   **not** merge obsolete pre-v3.3 `origin/main` code into this branch; see
-   `docs/PHASE3_BRANCH_RECONCILIATION.md`).
-2. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once local atlas
+1. **Delete temporary `tools/i18n/SourceSansPro-*.otf` files** once local atlas
    regeneration is no longer needed (do NOT commit them).
-3. Optional post-integration polish (non-blocking): close/toggle option for the
+2. Optional post-integration polish (non-blocking): close/toggle option for the
    persistent WB status card, WB + waveform resource optimization, and verifying
    `A7R3EXT\CONFIG.CFG` language persistence / Reset All on hardware.
 
