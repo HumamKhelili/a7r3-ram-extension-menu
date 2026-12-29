@@ -305,3 +305,14 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 - **零 Hook 独立只读采集线程**：不修改任何索尼代码段、GOT 或虚表，仅以 `O_RDONLY` + `PROT_READ` 映射 `PA 0x0460C780`（Bonobo 16 槽 60.00 Hz 三轴陀螺仪环）与 `PA 0x040C35F0`（`BNB1` 三轴加速度计）；开关关闭时线程经 `futex_wait` 挂起（零 CPU、零录音缓冲内存）。
 - **录像监听与防首尾裁切**：复用 `viewUnified2.so` `WrapperSettingUtil::isMovieRecording` + `m00b` 录影状态机，开启后按需映射匿名内存缓冲（最高 30 分钟），提供 **0.50 s 预录 + 0.50 s 后录** 与静止态动态零偏跟踪（Q8 定点，零浮点/零 `libgcc` 除法）。
 - **SD 卡同名落盘与零手填预设**：停录后扫描 `PRIVATE\M4ROOT\CLIP\Cxxxx.MP4` 获取最新编号，并结合只读读取的实时镜头名（`PA 0x04655C81`）、0.1 mm 焦距（`PA 0x046117AE`）及 `cam_ctx`（`PA 0x045F7FF0` 分辨率 / FF-Super35 / IBIS 状态），经严格 `/dev/mmc` 守卫的 `libInfraFsys.so` / `libInfraMediaCommon.so` 接口流式写入 `GYRO\Cxxxx.GCSV`（标准 Gyroflow IMU LOG v1.3，`orientation=yxz`）与伴生预设 `GYRO\Cxxxx.gyroflow`（含精准果冻读出时间与解析针孔内参矩阵）；接入 `A7R3EXT\CONFIG.CFG`（键 `gyro_log`）。
+
+## 22. v3.6.0 新增模块与统一 ID 分配
+
+- **`a7r3_ftp_sync.c`**：后台自动 FTP (PASV) 上传器，采用常驻读卡线程 + `2×128KB` 乒乓双缓冲，每块读完即释放 `/dev/mmc` 设备锁以避免阻塞原生 UI/快门；复用控制连接；按盘符维护 DCF 高水位线 `g_base_hwm[26]` 实现开机 `Q:0` 基线归零。
+- **`a7r3_vis_trig.c`**（PR #33）：拍照模式视觉自动抓拍（雷电/烟花 + 运动检测 beta）。
+- **`a7r3_display_cal.c` v2.1**（PR #30）：VPH `3×33` Gamma LUT + 15 轴校色，保留 `A7R3_DCAL_PRESET_RED` 天文红屏预设。
+- **`src/core/a7r3_i18n.{c,h}` + `a7r3_draw_latin4.{c,h}`**（PR #34）：单二进制运行时 EN/ZH 切换与 Source Sans Pro OFL-1.1 4-bit Latin 图集；`A7R3_TR(zh, en)` 宏已适配运行时语言查询。
+- **`v3.6.0` 统一 ID 段（`141 unique PROC_ID`、`355 unique STR_SYN`、0 冲突）**：
+  - `PROC_ID_EXT_UI_LANG = 0x7f58`、`GYRO_LOG = 0x7f7f`、`LAEA5 = 0x7f80`、`PIXEL_BIN = 0x7f81`、`VERSION.. = 0x7f82..0x7f86`、`FTP_* = 0x7f87..0x7f8f`、`VIS_TRIG_* = 0x7f90..0x7f93`、`DCAL_OPEN_TONE/BASIC = 0x7f94..0x7f95`
+  - `STR_SYN_LANG_* = 0x7f010702..`、`GYRO_LOG = 0x7f010710..`、`FTP_* = 0x7f010720..0x7f010730`、`LAEA5/PBIN/VER = 0x7f010740..0x7f010749`、`VTRIG_* = 0x7f010750..0x7f010762`、`DCAL_OPEN_* = 0x7f010770..0x7f010773`
+- **`a7r3_fb.c` 示波器层级**：`g_ov_slot` 仅在 `g_panel_on` 时退化为透明洞写路径，其余情况始终高速覆写（压在取景参考线之上），并通过 `ov_rects_overlap()` 在重叠时触发 `g_wb_slot`/`g_wb_hud_slot`/`g_ftp_hud_slot` 重绘于顶层。

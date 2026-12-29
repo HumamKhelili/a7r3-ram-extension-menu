@@ -15,6 +15,16 @@
 > - **[Beginner manual](docs/OPERATION_MANUAL_BEGINNER.md)** — only explains how to open and use each feature, in plain language with no jargon. Start here if this is your first time. (Written in Chinese.)
 
 > [!TIP]
+> ### What's new in v3.6.0 (32/32 features, pure-RAM)
+> - **Single-binary runtime EN/ZH switch** (PR #34, `@HumamKhelili`): Tab 7 Page 3 row 6 `Language / 语言`, powered by a shared **Source Sans Pro** 4-bit Latin atlas (OFL-1.1).
+> - **Background FTP auto-sync** (`a7r3_ftp_sync.c`): `2×128KB` ping-pong double-buffer (`5.7–6.1 MB/s` sustained over 5 GHz), control-connection reuse, per-drive DCF high-water mark (`Q:0` on boot, new shots only), per-chunk MMC mutex release (no UI lag), manual `Clear Queue` (6+1 pages), compact left HUD pill (`y=122`) auto-hidden in menus/popups.
+> - **Visual Auto-Trigger** (PR #33, `@xiaojian94xiaojian`): Tab 7 Page 4, lightning/fireworks (MF zero-lag) & **motion `(beta)`** (full-frame / center 50% zone).
+> - **Display Calibration v2.1 Gamma LUT + 15-axis + Astro Red** (PR #30, `@W3141592`): VPH `3×33` Gamma/Tone LUT page with Page 4 quick-open entries, preserving the **Astro Red** preset.
+> - **LA-EA5 screw-drive AF boost / 2×2 pixel-binned 10MP RAW / Gyroflow v2.0 `.AGYR` / Version Info pinned to end of Page 4**.
+> - **macOS support**: native Apple Silicon GUI App v2.5.0 (`macos/`, PR #28, `@Hxxx8873`) & USB capture bridge (`tools/macos/`, PR #19, `@cautious233`).
+> - **Key fixes**: 14-bit Bulb hang (Scheme A, verified true 14-bit at `4.000s`), Video Enhancement → S&Q system error (`cap_fps <= 60` gates), oscilloscope occluded by grid lines, and `aspect43` boot UAF.
+
+> [!TIP]
 > ### Desktop GUI (Beta Preview)
 > - **[Desktop UI Preview 0.1.1 (Beta / Pre-release)](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/desktop-preview-0.1.1)** — guided desktop wizard (now with bundled SD pack and folder shortcuts). **Still in Beta testing**; GitHub's homepage Releases card shows only `Latest`, so access it via this link or the Releases list.
 

@@ -15,6 +15,16 @@
 > - **[小白版操作手册](docs/OPERATION_MANUAL_BEGINNER.md)** — 只讲每个功能怎么打开、怎么用，不讲原理；第一次使用推荐先看这一份。
 
 > [!TIP]
+> ### v3.6.0 主要更新（32/32 全功能 · 纯内存）
+> - **单二进制运行时中英文切换**（PR #34，`@HumamKhelili`）：Tab 7 第 3 页第 6 行 `语言切换 / Language`，集成 **Source Sans Pro** 4-bit Latin 矢量图集（OFL-1.1），无需区分中/英文包。
+> - **后台 FTP 自动同步**（`a7r3_ftp_sync.c`）：`2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」（6+1 分页）、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐。
+> - **视觉自动抓拍**（PR #33，`@xiaojian94xiaojian`）：Tab 7 第 4 页，支持雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（全屏/中心 50% 检测区域）。
+> - **机背屏幕校色 v2.1 Gamma LUT + 15 轴 + 天文红屏**（PR #30，`@W3141592`）：新增 VPH `3×33` Gamma/层次 LUT 页与第 4 页快捷入口，保留**天文红屏**预设。
+> - **LA-EA5 螺丝刀 AF 增强 / 2×2 像素合并 10MP RAW / Gyroflow v2.0 `.AGYR` / 版本信息固定末尾**。
+> - **macOS 工具链**：Apple Silicon 原生图形化一键注入 App v2.5.0（`macos/`，PR #28，`@Hxxx8873`）与 USB 抓包桥接工具（`tools/macos/`，PR #19，`@cautious233`）。
+> - **关键修复**：14-bit B 门写卡卡死（方案 A，`4.000s` 实测真 14-bit）、视频增强切 S&Q 系统错误（`cap_fps <= 60` 门控）、示波器被取景参考线遮挡修复、`aspect43` 启动 UAF 修复。
+
+> [!TIP]
 > ### 桌面端图形界面（Beta 测试）
 > - **[Desktop UI Preview 0.1.1（Beta 测试版 / Pre-release）](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/desktop-preview-0.1.1)** — 图形化向导客户端（已内置 SD 卡包与目录快捷入口），**目前仍处于 Beta 测试阶段**（GitHub 首页右侧栏仅展示 `Latest` 正式版，需从此链接或 Releases 列表页进入）。
 
