@@ -2278,7 +2278,7 @@ static const char *rawov_guide(const char *text)
         return A7R3_TR("未加载 a7r3_fl4.ko 内核模块，当前不可用", "Not available: a7r3_fl4.ko is not loaded");
     if (!a7r3_raw_overrides_is_ready())
         return A7R3_TR("固件或内存校验未通过，当前不可用；可用「恢复全部默认设置」恢复原厂处理",
-                       "Not available: a safety check failed. Reset All Defaults restores stock");
+                       "Safety check failed. Reset All Defaults restores stock");
     if (a7r3_raw_overrides_was_refused())
         return A7R3_TR("上次切换未通过安全检查，请以当前显示的开关状态为准",
                        "The last change was refused. The settings shown are the real ones");
