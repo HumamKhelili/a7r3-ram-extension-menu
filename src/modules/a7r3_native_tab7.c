@@ -385,7 +385,7 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define STR_SYN_LUTVIEW_S1_G      0x7f0102bbu
 #define STR_SYN_FB_OPEN_T         0x7f0102bcu
 #define STR_SYN_FB_OPEN_G         0x7f0102bdu
-#define STR_SYN_DCAL_OPT_BASE     0x7f0102c0u /* 6 items */
+#define STR_SYN_DCAL_OPT_BASE     0x7f0102c0u /* 7 items */
 #define STR_SYN_LUTVIEW_KEY_BASE  0x7f0102d0u /* 7 items */
 #define STR_SYN_LUTVIEW_SIDE_BASE 0x7f0102d8u /* 2 items */
 #define STR_SYN_VID_PRESET_BASE   0x7f010300u /* up to 64 preset title/guide pairs */
@@ -2372,7 +2372,7 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         { NULL, (uint16_t)MSG_T7_046 },
         { NULL, (uint16_t)MSG_T7_047 },
         { NULL, (uint16_t)MSG_T7_048 },
-        { "天文红屏", 0u }
+        { "天文红屏", (uint16_t)A7R3_MSG_COUNT }
     };
     static const char *const dcal_lvl_labels[A7R3_DCAL_SLIDER_STEPS] = {
         "-30", "-27", "-24", "-21", "-18", "-15", "-12", "-9", "-6", "-3",
@@ -2538,8 +2538,11 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
         res_id < STR_SYN_VID_CODEC_BASE + (unsigned)A7R3_VID_CODEC_OPT_COUNT)
         return a7r3_i18n_text_ref_get(&vid_codec_labels[res_id - STR_SYN_VID_CODEC_BASE]);
     if (res_id >= STR_SYN_DCAL_OPT_BASE &&
-        res_id < STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_COUNT)
+        res_id < STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_COUNT) {
+        if (res_id == STR_SYN_DCAL_OPT_BASE + (unsigned)A7R3_DCAL_PRESET_RED)
+            return A7R3_TR("天文红屏", "Astro Red");
         return a7r3_i18n_text_ref_get(&dcal_opt_labels[res_id - STR_SYN_DCAL_OPT_BASE]);
+    }
     if (res_id >= STR_SYN_DCAL_LVL_BASE &&
         res_id < STR_SYN_DCAL_LVL_BASE + (unsigned)A7R3_DCAL_SLIDER_STEPS)
         return dcal_lvl_labels[res_id - STR_SYN_DCAL_LVL_BASE];

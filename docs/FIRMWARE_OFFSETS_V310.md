@@ -17,8 +17,9 @@
 | 物理内存 `/dev/mem` | 相册回放 UYVY 3 槽环 | `0x3A800000` / `0x3AC00000` / `0x3B000000` | `1920×1080 UYVY`（行距 `3840 B`，每槽 `4 MB`）；当前槽由 VPH `0xF3441000` `+0x200/+0x500` 的 `+0x00` bit1 与 `+0x20` 基址（`& ~0xFFF`）指示 |
 | 物理内存 `/dev/mem` | 实时取景 UYVY 缓冲池 (`DMM type 0x00030700`, `ext 003f..0044`) | `0x240C5200 + k*0x000CB800` (`k=0..5`) | 实机实锤：6 槽地址池中 DMM 动态激活 4 槽（例如 `003f/40/43/44` 或 `0041..0044`），每槽 `0x000CB700`（`833,280 B`），含 3 级标准 UYVY 金字塔：`+0x000000` `640×426`（3:2 有效画面，行距 `1280 B`，容器 `640×480×2 = 0x096000 B`，尾部 `426..479` 行为粉色 `U/V≈175` 填充）；`+0x096000` `320×213`（3:2 半分辨率，行距 `640 B`，容器 `320×240×2 = 0x025800 B`；16:9 为 `320×180`，4:3 为 `320×240`）；`+0x0BB800` `160×106`（1/4 分辨率，`160×120×2` 容器） |
 | 物理内存 `/dev/mem` | 视频模式实时取景 UYVY 双缓冲 (`DMM type 0x80203264`, `ext 0017` SRAM) | `0xFE060000` / `0xFE07FE00` (`0x00044000`) | 实机实锤：视频模式下 `0x00030700` 停止写入，片上 SRAM 双槽活跃（每槽 `0x0001FE00` = `17 × 240 × 16 × 2 B`，17 个 16 行纵列条带转置布局的 UYVY `240×272`，由 `a7r3_lv_wave` 解包重采样至 `320×180`） |
-| 物理内存 `/dev/mem` | `VPH_CCM_PAGE_PA + 0x300` | `0xF3445300..0xF3445314` | CXD90045 VPH 输出 3×3 CCM MMIO（LCD 与 EVF 共用，11-bit Q2.9，`M_out = (M_rel × M_stock + 256) >> 9` 保留原厂标定，离线已核验，待实机测） |
-| 物理内存 `/dev/mem` | `VPH_DEV_PAGE_PA + 0xA8C` | `0x04399A8C` | RTOS 当前活动显示设备 ID（`av-cam.bin 0x7a0982`：`0/1/2 = Rear LCD / 待机`，`3/4 = OLED EVF`；仅 `dev <= 2` 时读写 VPH CCM） |
+| 物理内存 `/dev/mem` | `VPH_CCM_PAGE_PA + 0x300` / `+ 0x400` | `0xF3445300..0xF3445314` / `0xF3445400..0xF34454EC` | CXD90045 VPH 输出 3×3 Matrix A（11-bit 有符号 Q2.9、**列主序 Column-Major**、`[R,G,B]` 通道序，实机实锤）与 3×33 11-bit 1D Gamma LUT（`[R,G,B]` 通道序，每通道 17 字步长 20 字，偶节点 `[10:0]`、奇节点 `[26:16]`）；LCD 与 EVF 共用，由 RTOS `0x63A6F978 → 0x63A54AF0 → 0x63D6687C → 0x63A6F390/64C` 原生下发锁存 |
+| 物理内存 `/dev/mem` | `PANEL_TYPE` / `APPLIED_SRC_SEL` / `ACTIVE_SLOT` | `0x04397B94` / `0x04399A74` / `0x04399A8C` | 实机实锤：`0x04397B94` 为物理面板选择器（`0 = Rear LCD`，`1 = OLED EVF`）；`0x04399A8C` 为当前面板内显示槽位（`0 = 实时取景`，`4 = MENU/回放/USB`）；`0x04399A70` 为 `DIRTY_FLAG`，`0x04399A7C` 为 `SRC_SEL (0..15)`；在 `PANEL=0 && DIRTY=0` 时向 `0x04399A74` 写入 `(SRC_SEL==0)?1:0` 即可触发 RTOS 原生提交 |
+| 物理内存 `/dev/mem` | Rear LCD (`PANEL=0`) `.data` 源模板区 | `0x04628000..0x04630FFF` (36 KB) | 36 组 Rear LCD 独立源模板（Slot 0 常规 16 对 + 备用 16 对 + 固定 Slot 1..4 4 对；MTX `+0x2A..+0x3A` 9×`u16` Matrix A，LUT `+0x00/+0x50/+0xA0` 3×33×`u16`）；与 OLED EVF (`PANEL=1`) 模板区物理隔离，天然零 EVF 串扰 |
 
 > `/dev/mem` 必须以 `O_RDWR | O_SYNC`（ARM Linux `0x101002`）打开；系统调用号 `SYS_FUTEX = 240`，`FUTEX_WAIT_PRIV = 128`，`FUTEX_WAKE_PRIV = 129`。
 
@@ -56,6 +57,7 @@
 | `WidgetCmnAnimate::startAnimate` / `initAnimate` | GOT / Real (Thumb) | `init` GOT `0x0121aff8` / Real `0x003d6081`、`0x003d63b3` | `a7r3_perf_fix.c`（动画帧数位于 `self + 0x170`） |
 | `GEN_FlexItemMove::requestAnimation` | Real (Thumb) | `0x004085f9` | `a7r3_perf_fix.c`（动画帧数位于 `self + 0x170`） |
 | `GEN_GridList::reqScrollTo(dir)` / `reqScrollTo(iib)` / `setScrollAreaPos` | GOT / Real (Thumb) | `setArea` GOT `0x0121af24` / Real `0x003d6ae7`、`0x003d8dcb`、`0x003d756d` | `a7r3_perf_fix.c`（滚动插值系数 `fitInterpRate` 位于 `self + 0x364`） |
+| `UpmWrapper::GenerateId` / `SetDisableAutoPowerOff` / `ClearDisableAutoPowerOff` / `ReleaseId` | Real (Thumb) | `0x00c234af` / `0x00c2346d` / `0x00c23441` / `0x00c23499` | `a7r3_display_cal.c`（1/4 屏浮窗调色期间持有原生防休眠锁，退出或空闲 >3 分钟自动释放） |
 
 ---
 
