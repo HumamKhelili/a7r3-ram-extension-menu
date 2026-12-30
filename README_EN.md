@@ -15,14 +15,10 @@
 > - **[Beginner manual](docs/OPERATION_MANUAL_BEGINNER.md)** — only explains how to open and use each feature, in plain language with no jargon. Start here if this is your first time. (Written in Chinese.)
 
 > [!TIP]
-> ### What's new in v3.6.0 (32/32 features, pure-RAM)
-> - **Single-binary runtime EN/ZH switch** (PR #34, `@HumamKhelili`): Tab 7 Page 3 row 6 `Language / 语言`, powered by a shared **Source Sans Pro** 4-bit Latin atlas (OFL-1.1).
-> - **Background FTP auto-sync** (`a7r3_ftp_sync.c`): `2×128KB` ping-pong double-buffer (`5.7–6.1 MB/s` sustained over 5 GHz), control-connection reuse, per-drive DCF high-water mark (`Q:0` on boot, new shots only), per-chunk MMC mutex release (no UI lag), manual `Clear Queue` (6+1 pages), compact left HUD pill (`y=122`) auto-hidden in menus/popups.
-> - **Visual Auto-Trigger** (PR #33, `@xiaojian94xiaojian`): Tab 7 Page 4, lightning/fireworks (MF zero-lag) & **motion `(beta)`** (full-frame / center 50% zone).
-> - **Display Calibration v2.1 Gamma LUT + 15-axis + Astro Red** (PR #30, `@W3141592`): VPH `3×33` Gamma/Tone LUT page with Page 4 quick-open entries, preserving the **Astro Red** preset.
-> - **LA-EA5 screw-drive AF boost / 2×2 pixel-binned 10MP RAW / Gyroflow v2.0 `.AGYR` / Version Info pinned to end of Page 4**.
-> - **macOS support**: native Apple Silicon GUI App v2.5.0 (`macos/`, PR #28, `@Hxxx8873`) & USB capture bridge (`tools/macos/`, PR #19, `@cautious233`).
-> - **Key fixes**: 14-bit Bulb hang (Scheme A, verified true 14-bit at `4.000s`), Video Enhancement → S&Q system error (`cap_fps <= 60` gates), oscilloscope occluded by grid lines, and `aspect43` boot UAF.
+> ### What's new in v3.6.1 (32/32 features, pure-RAM)
+> - **Smartphone-style proportional playback pinch-to-zoom** (`a7r3_pb_focus.c` + `a7r3_gesture.c`): hooks `libObj+0x14bfb8` (18-byte `zoom_scale` record) while preserving Sony's stock `0x102` / `reference` pixel baseline and clip bounds — **frame-0 `1.00×` start**, **1:1 proportional pinch** (`base * span / gap`, aligned to `1.1^index` wheel steps), `14px` snappy entry threshold, clean pinch-in exit at `<= 0.95×`, and **60fps native single-finger drag in all directions**. *(Clean-room architecture inspired by [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin).)*
+> - **Calibrated menu & playback touch**: live-calibrated bottom-right `MENU ↩` back hitbox (`x=[530..640], y=[430..480]`) and tap-outside-popup return (`x=[66..575], y=[25..411]`); added **single-photo delete confirmation popup** touch (`viewUnified5.so` `ViewDeleteThis4Single`: tap Cancel/outside to cancel safely, tap Delete to confirm).
+> - **Includes everything from v3.6.0**: single-binary runtime EN/ZH switch (PR #34), background FTP `2×128KB` double-buffer with boot high-water mark, Visual Auto-Trigger `(beta)` (PR #33), Display Cal v2.1 Gamma LUT + 15-axis + Astro Red (PR #30), LA-EA5 AF boost, 2×2 pixel-binned 10MP RAW, Gyroflow v2.0 `.AGYR`, macOS native App v2.5.0 (PR #28) & USB bridge (PR #19), and 14-bit Bulb / S&Q / scope z-order fixes.
 
 > [!TIP]
 > ### Desktop GUI (Beta Preview)
@@ -49,9 +45,9 @@ A Pure-RAM dynamic extension framework and automated toolchain for the **Sony α
 
 | Item | Content |
 | --- | --- |
-| Current version | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 32/32 features, including single-binary runtime EN/ZH switch with Source Sans Pro atlas, background FTP `2×128KB` double-buffer with boot high-water mark, Visual Auto-Trigger `(beta)`, Display Cal v2.1 Gamma LUT + 15-axis + Astro Red, LA-EA5 AF boost, 2×2 pixel-binned 10MP RAW, Gyroflow v2.0 `.AGYR`, macOS native App v2.5.0 & USB bridge, and 14-bit Bulb / S&Q / scope z-order fixes) |
-| `v3.6.0` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, on the [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)) |
-| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, original code with zero Sony firmware bytes) |
+| Current version | [`v3.6.1`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 32/32 features, adding smartphone-style proportional pinch-to-zoom via `libObj+0x14bfb8` with frame-0 `1.00×` & 60fps native drag, live-calibrated `MENU ↩` / tap-outside-popup back, and delete confirmation dialog touch) |
+| `v3.6.1` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,086,500 bytes`, SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`, on the [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)) |
+| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,086,500 bytes`, SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`, original code with zero Sony firmware bytes) |
 | Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`47,272 bytes`, `fe303b59...d121ee`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`6,380 bytes`, `3346b620...c4f147`) |
 | Bundled LUT style packs | [`prebuilt/default-18.bin`](prebuilt/default-18.bin) (`38,832 bytes`, 18 styles ready to use, `10324993...13484f`, MIT) and [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook) (`18,256 bytes`, 7 S-Log2/S-Log3/HLG-to-Rec.709 restoration looks, `3a812315...3b9eaa`) |
 | Standalone Release mirror | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so) (fallback download only when `prebuilt/` is emptied and no local `build/` exists) |

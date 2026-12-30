@@ -1,23 +1,23 @@
 # α7R III 纯 RAM 拓展菜单操作手册（拓展功能部分）
 
 > 适用工程：`Kevin2651486613/a7r3-ram-extension-menu`
-> 适用分支与源码版本：`main`，Release **`v3.6.0`**（2026-12-30，32/32 全功能，含运行时中英文切换、FTP 双缓冲、视觉自动抓拍 `(beta)`、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏、LA-EA5 / 像素合并 10MP / Gyroflow v2.0）
+> 适用分支与源码版本：`main`，Release **`v3.6.1`**（2026-12-30，32/32 全功能，新增手机式等比回放双指缩放、实机标定右下角 `MENU ↩` 与弹窗外点击返回、单张删除确认弹窗触摸适配）
 > 适用相机：Sony α7R III（ILCE-7RM3），**仅固件 v3.10**
 > 本手册重点说明机内「拓展菜单」中添加的拓展功能：入口、选项、操作步骤、生效条件、常见置灰原因与恢复方法。注入工具链的细节见 [`../README.md`](../README.md) 与 [`TOOLS_AND_BUILD.md`](TOOLS_AND_BUILD.md)；架构原理见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。另有面向普通用户的《小白版手册》[`OPERATION_MANUAL_BEGINNER.md`](OPERATION_MANUAL_BEGINNER.md)，只讲功能怎么用。
 
 ---
 
-## 0. 版本说明（v3.6.0 · 2026-12-30）
+## 0. 版本说明（v3.6.1 · 2026-12-30）
 
-### 0.1 预编译 `.so` 与 `.ko` 已同步至 v3.6.0（32/32 全功能）
+### 0.1 预编译 `.so` 与 `.ko` 已同步至 v3.6.1（32/32 全功能）
 
-当前 `main` 与 [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0) 已包含全部 32 项功能，主菜单为 **4 主页（每页 ≤ 6 项）**，最新变动与新增功能详见文末「v3.6.0 新增与变更说明」。
+当前 `main` 与 [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1) 已包含全部 32 项功能，主菜单为 **4 主页（每页 ≤ 6 项）**，最新变动与新增功能详见文末「v3.6.1 / v3.6.0 新增与变更说明」。
 
-### 0.2 预编译文件尺寸与校验值（v3.6.0）
+### 0.2 预编译文件尺寸与校验值（v3.6.1）
 
 | 文件 | 大小（bytes） | SHA-256 |
 | --- | ---: | --- |
-| `prebuilt/demo_native_tab7_ram.so` | 1,069,908 | `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7` |
+| `prebuilt/demo_native_tab7_ram.so` | 1,086,500 | `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4` |
 | `prebuilt/a7r3_fl4.ko` | 47,272 | `fe303b5959e16aa87ad7f5593342f5ce632f358a1834ec46a24218b59de121ee` |
 | `prebuilt/a7r3_lut_probe.ko` | 6,380 | `3346b620f554524ea9ef9adfb043af97f35864dbac1bc8c9dea3b79461c4f147` |
 | `build/a7r3_bulb14.ko`（Release 附带） | 4,356 | `4e2d4a57c69c1ce0775f69c8fdde3cc809500a7fecd7cbff0ba74c2416bac707` |
@@ -519,7 +519,21 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 
 ---
 
-*手册版本：已更新至 **`v3.6.0`**（2026-12-30，32/32 全功能），§0.2 预编译文件校验值为同日实测。*
+*手册版本：已更新至 **`v3.6.1`**（2026-12-30，32/32 全功能），§0.2 预编译文件校验值为同日实测。*
+
+---
+
+## v3.6.1 新增与变更说明（2026-12-30）
+
+- **手机式等比回放双指缩放**：
+  - 挂钩 `libObj+0x14bfb8`（18 字节 `zoom_scale` 记录），保留索尼原版 `0x102` 模式、`reference` 像素基准和裁剪边界——**第 0 帧直接落在 `1.00×` 最小倍率**，同时保持 **60fps 原生全方向丝滑单指拖动**。
+  - 放大状态下按指间距离 **1:1 等比缩放**（`base * span / gap`，自动对齐 `1.1^index` 波轮档位）；`14px` 灵敏进入门限；捏合回 `<= 0.95×` 自动干净退出放大。
+  - *架构思路致谢 [`waisiwei17/sony-a7c-open-plugin`](https://github.com/waisiwei17/sony-a7c-open-plugin)（清洁室重写实现）。*
+- **菜单与回放触控标定完善**：
+  - 主菜单 / 二级菜单右下角 `MENU ↩` 返回热区按 640×480 实机抓帧重新标定为 `x=[530..640], y=[430..480]`。
+  - 二级弹窗内容框外任意区域点击返回（内容框 `x=[66..575], y=[25..411]`）。
+  - 新增**单张删除确认弹窗**触摸适配（挂钩 `viewUnified5.so` `ViewDeleteThis4Single`）：点击「取消」或框外安全取消，点击「删除」确认删除。
+- **预编译产物（`v3.6.1`）**：`PLUGIN.SO`（`1,086,500 B`，32/32 全功能）、`FL4.KO`（`47,272 B`）、`a7r3_bulb14.ko`（`4,356 B`）。
 
 ---
 

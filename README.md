@@ -15,14 +15,10 @@
 > - **[小白版操作手册](docs/OPERATION_MANUAL_BEGINNER.md)** — 只讲每个功能怎么打开、怎么用，不讲原理；第一次使用推荐先看这一份。
 
 > [!TIP]
-> ### v3.6.0 主要更新（32/32 全功能 · 纯内存）
-> - **单二进制运行时中英文切换**（PR #34，`@HumamKhelili`）：Tab 7 第 3 页第 6 行 `语言切换 / Language`，集成 **Source Sans Pro** 4-bit Latin 矢量图集（OFL-1.1），无需区分中/英文包。
-> - **后台 FTP 自动同步**（`a7r3_ftp_sync.c`）：`2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」（6+1 分页）、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐。
-> - **视觉自动抓拍**（PR #33，`@xiaojian94xiaojian`）：Tab 7 第 4 页，支持雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（全屏/中心 50% 检测区域）。
-> - **机背屏幕校色 v2.1 Gamma LUT + 15 轴 + 天文红屏**（PR #30，`@W3141592`）：新增 VPH `3×33` Gamma/层次 LUT 页与第 4 页快捷入口，保留**天文红屏**预设。
-> - **LA-EA5 螺丝刀 AF 增强 / 2×2 像素合并 10MP RAW / Gyroflow v2.0 `.AGYR` / 版本信息固定末尾**。
-> - **macOS 工具链**：Apple Silicon 原生图形化一键注入 App v2.5.0（`macos/`，PR #28，`@Hxxx8873`）与 USB 抓包桥接工具（`tools/macos/`，PR #19，`@cautious233`）。
-> - **关键修复**：14-bit B 门写卡卡死（方案 A，`4.000s` 实测真 14-bit）、视频增强切 S&Q 系统错误（`cap_fps <= 60` 门控）、示波器被取景参考线遮挡修复、`aspect43` 启动 UAF 修复。
+> ### v3.6.1 主要更新（32/32 全功能 · 纯内存）
+> - **手机式等比回放双指缩放**（`a7r3_pb_focus.c` + `a7r3_gesture.c`）：挂钩 `libObj+0x14bfb8`（18 字节 `zoom_scale` 记录），保留索尼原版 `0x102` / `reference` 像素基准与裁剪边界——实现**第 0 帧直入 `1.00×` 最小倍率**、**1:1 等比指距缩放**（`base * span / gap`，`1.1^index` 波轮档位对齐）、`14px` 灵敏触发门限、捏合回 `<= 0.95×` 自动干净退出、以及 **60fps 原生全方向丝滑单指拖动**。*(架构思路致谢 [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin)，清洁室重写)*
+> - **菜单与回放触控标定完善**：实机抓帧重新标定主菜单/二级菜单右下角 `MENU ↩` 返回热区（`x=[530..640], y=[430..480]`）与二级弹窗内容框外任意区域点击返回（`x=[66..575], y=[25..411]`）；新增**单张删除确认弹窗**触摸适配（挂钩 `viewUnified5.so` `ViewDeleteThis4Single`：`取消`/框外安全取消、`删除`确认）。
+> - **v3.6.0 基础特性完整保留**：单二进制运行时中英文切换（PR #34）、后台 FTP `2×128KB` 双缓冲与水位线归零、视觉自动抓拍 `(beta)`（PR #33）、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏（PR #30）、LA-EA5 增强、2×2 像素合并 10MP RAW、Gyroflow v2.0 `.AGYR`、macOS 原生 App v2.5.0（PR #28）与 USB 桥接（PR #19）、14-bit B 门 / S&Q / 示波器层级修复。
 
 > [!TIP]
 > ### 桌面端图形界面（Beta 测试）
@@ -49,9 +45,9 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前版本 | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；32/32 全功能，含单二进制运行时中英文切换与 Source Sans Pro 字库、后台 FTP `2×128KB` 双缓冲与水位线归零、视觉自动抓拍 `(beta)`、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏、LA-EA5 增强、2×2 像素合并 10MP RAW、Gyroflow v2.0 `.AGYR`、macOS 原生 App v2.5.0 与 USB 桥接、14-bit B门/S&Q/示波器层级修复） |
-| `v3.6.0` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，见 [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)） |
-| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，纯原创零 Sony 固件字节，开箱即用） |
+| 当前版本 | [`v3.6.1`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；32/32 全功能，新增手机式等比双指缩放 `libObj+0x14bfb8` 第 0 帧 `1.00×` + 60fps 原生拖动、实机标定右下角 `MENU ↩` 与弹窗外点击返回、单张删除确认弹窗触摸适配） |
+| `v3.6.1` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,086,500 bytes`，SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`，见 [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)） |
+| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,086,500 bytes`，SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`，纯原创零 Sony 固件字节，开箱即用） |
 | 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`47,272 bytes`，`fe303b59...d121ee`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`6,380 bytes`，`3346b620...c4f147`） |
 | 随仓库内置 LUT 风格包 | [`prebuilt/default-18.bin`](prebuilt/default-18.bin)（`38,832 bytes`，18 组风格开箱即用，`10324993...13484f`，MIT）与 [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook)（`18,256 bytes`，7 组 S-Log2/S-Log3/HLG 直出 Rec.709 还原包，`3a812315...3b9eaa`） |
 | 独立 Release 镜像 | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so)（仅当删空 `prebuilt/` 且无本地 `build/` 时兜底拉取） |

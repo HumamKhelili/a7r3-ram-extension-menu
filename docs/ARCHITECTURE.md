@@ -316,3 +316,13 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
   - `PROC_ID_EXT_UI_LANG = 0x7f58`、`GYRO_LOG = 0x7f7f`、`LAEA5 = 0x7f80`、`PIXEL_BIN = 0x7f81`、`VERSION.. = 0x7f82..0x7f86`、`FTP_* = 0x7f87..0x7f8f`、`VIS_TRIG_* = 0x7f90..0x7f93`、`DCAL_OPEN_TONE/BASIC = 0x7f94..0x7f95`
   - `STR_SYN_LANG_* = 0x7f010702..`、`GYRO_LOG = 0x7f010710..`、`FTP_* = 0x7f010720..0x7f010730`、`LAEA5/PBIN/VER = 0x7f010740..0x7f010749`、`VTRIG_* = 0x7f010750..0x7f010762`、`DCAL_OPEN_* = 0x7f010770..0x7f010773`
 - **`a7r3_fb.c` 示波器层级**：`g_ov_slot` 仅在 `g_panel_on` 时退化为透明洞写路径，其余情况始终高速覆写（压在取景参考线之上），并通过 `ov_rects_overlap()` 在重叠时触发 `g_wb_slot`/`g_wb_hud_slot`/`g_ftp_hud_slot` 重绘于顶层。
+
+## 23. v3.6.1 回放等比双指缩放与弹窗触控标定
+
+- **`libObj+0x14bfb8` 18 字节 `zoom_scale` 钩子**（`src/modules/a7r3_pb_focus.c`，详见 `re_notes/PB-ZOOM-SCALE-V310.md`）：
+  - 以 `mmap(PROT_READ|PROT_WRITE|PROT_EXEC)` 分配 4 KB trampoline 页，复制原函数前 16 字节无 PC 相对指令，在 `libObj+0x14bfb8` 写入 8 字节 ARM Thumb-2 绝对跳转指向 ARM `naked` stub（完整拷贝栈上 64 字节参数块 + 保留 `r0..r3`）。
+  - **关键机制**：始终原样放行索尼 `0x102` 模式（实机证实强改 `0x102=0` 会使 `reference` 保持为 `0` 并禁用原生 60fps 拖动），仅在原函数返回后按需改写 `index` / `current` / `first` / `saved = 0`（按 `1.1^index` 档位对齐，零 `__aeabi_uldivmod` 依赖）。
+  - **无锁标量通信**：`g_zs_reading` 发布 `(maximum << 16) | current`，`a7r3_gesture.c` 使用二分查找实现无除法等比缩放 `goal = base * span / gap`（`32ms` 冷却、`14px` 灵敏进入门限、`<= 0.95×` 干净退出）。
+  - 架构思路致谢 [`waisiwei17/sony-a7c-open-plugin`](https://github.com/waisiwei17/sony-a7c-open-plugin)（`experimental/gallery_touch_fw200/scale.h` 与 `pinch.h`，清洁室重写实现）。
+- **`ViewDeleteThis4Single` 懒加载挂钩**（`viewUnified5.so`，详见 `re_notes/PB-DEL-PAN-V310.md`）：挂钩 `vptr[8/9/54/57/59]` 精准跟踪删除确认弹窗开闭状态，`a7r3_menu_touch.c` 仅在弹窗打开时响应 `删除`（`x=[134..505], y=[162..218]`）、`取消`（`x=[134..505], y=[229..284]`）与框外取消。
+- **640×480 实机抓帧标定**：主菜单/二级菜单 `MENU ↩` 返回热区 `x=[530..640], y=[430..480]`；二级弹窗内容框外任意区域（`x<66 || x>575 || y<25 || y>411`）点击返回。
