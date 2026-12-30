@@ -52,6 +52,7 @@ MODULE_SRCS = [
     MODULES_DIR / "a7r3_lut.c",
     MODULES_DIR / "a7r3_lut_view.c",
     MODULES_DIR / "a7r3_bulb14.c",
+    MODULES_DIR / "a7r3_raw_overrides.c",
     MODULES_DIR / "a7r3_aspect43.c",
     MODULES_DIR / "a7r3_staple_track.c",
     MODULES_DIR / "a7r3_wifi5g.c",

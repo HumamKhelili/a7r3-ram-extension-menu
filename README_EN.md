@@ -15,14 +15,18 @@
 > - **[Beginner manual](docs/OPERATION_MANUAL_BEGINNER.md)** — only explains how to open and use each feature, in plain language with no jargon. Start here if this is your first time. (Written in Chinese.)
 
 > [!TIP]
-> ### What's new in v3.6.0 (32/32 features, pure-RAM)
-> - **Single-binary runtime EN/ZH switch** (PR #34, `@HumamKhelili`): Tab 7 Page 3 row 6 `Language / 语言`, powered by a shared **Source Sans Pro** 4-bit Latin atlas (OFL-1.1).
-> - **Background FTP auto-sync** (`a7r3_ftp_sync.c`): `2×128KB` ping-pong double-buffer (`5.7–6.1 MB/s` sustained over 5 GHz), control-connection reuse, per-drive DCF high-water mark (`Q:0` on boot, new shots only), per-chunk MMC mutex release (no UI lag), manual `Clear Queue` (6+1 pages), compact left HUD pill (`y=122`) auto-hidden in menus/popups.
-> - **Visual Auto-Trigger** (PR #33, `@xiaojian94xiaojian`): Tab 7 Page 4, lightning/fireworks (MF zero-lag) & **motion `(beta)`** (full-frame / center 50% zone).
-> - **Display Calibration v2.1 Gamma LUT + 15-axis + Astro Red** (PR #30, `@W3141592`): VPH `3×33` Gamma/Tone LUT page with Page 4 quick-open entries, preserving the **Astro Red** preset.
-> - **LA-EA5 screw-drive AF boost / 2×2 pixel-binned 10MP RAW / Gyroflow v2.0 `.AGYR` / Version Info pinned to end of Page 4**.
-> - **macOS support**: native Apple Silicon GUI App v2.5.0 (`macos/`, PR #28, `@Hxxx8873`) & USB capture bridge (`tools/macos/`, PR #19, `@cautious233`).
-> - **Key fixes**: 14-bit Bulb hang (Scheme A, verified true 14-bit at `4.000s`), Video Enhancement → S&Q system error (`cap_fps <= 60` gates), oscilloscope occluded by grid lines, and `aspect43` boot UAF.
+> ### What's new in v3.6.2 (33/33 features, pure-RAM)
+> - **Merged PR #36 (`jimtjames`)**: fixes 14-bit Bulb hook entering `-marm` code in Thumb state (`| 1u`), closing #35; rebuilt `FL4.KO` and `a7r3_bulb14.ko`.
+> - **Merged PR #37 (`jimtjames`)**: adds astrophotography **RAW correction bypasses** (`PGA / Lim28 / SHD / LGA / MXCM` + Bypass All, 6-item submenu; data-only writes with symmetric restore).
+> - **Delete dialog & index grid touch**: prevents playback waveform from swallowing `UP`/`DISP` or showing over the delete dialog, hides AF focus box during delete dialog, and adds safe 9/25-up index grid touch.
+> - **Version & diagnostics**: logs `SDK_EXT_VER=v3.6.2` on startup; `tools/a7r3_addon_console.py status` now prints version, plugin MD5, `/etc` & `/tmp_bt` free space, and persistent loader state.
+> - **Persistent entry note**: `feat/persistent-entry-flash` now remounts pre-mounted `1 MiB` `/tmp_bt` tmpfs to `16M` and updates `preload_write.py`'s pinned SHA-256 (`c4f95587...`).
+
+> [!TIP]
+> ### What's new in v3.6.1 (32/32 features, pure-RAM)
+> - **Smartphone-style proportional playback pinch-to-zoom** (`a7r3_pb_focus.c` + `a7r3_gesture.c`): hooks `libObj+0x14bfb8` (18-byte `zoom_scale` record) while preserving Sony's stock `0x102` / `reference` pixel baseline and clip bounds — **frame-0 `1.00×` start**, **1:1 proportional pinch** (`base * span / gap`, aligned to `1.1^index` wheel steps), `14px` snappy entry threshold, clean pinch-in exit at `<= 0.95×`, and **60fps native single-finger drag in all directions**. *(Clean-room architecture inspired by [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin).)*
+> - **Calibrated menu & playback touch**: live-calibrated bottom-right `MENU ↩` back hitbox (`x=[530..640], y=[430..480]`) and tap-outside-popup return (`x=[66..575], y=[25..411]`); added **single-photo delete confirmation popup** touch (`viewUnified5.so` `ViewDeleteThis4Single`: tap Cancel/outside to cancel safely, tap Delete to confirm).
+> - **Includes everything from v3.6.0**: single-binary runtime EN/ZH switch (PR #34), background FTP `2×128KB` double-buffer with boot high-water mark, Visual Auto-Trigger `(beta)` (PR #33), Display Cal v2.1 Gamma LUT + 15-axis + Astro Red (PR #30), LA-EA5 AF boost, 2×2 pixel-binned 10MP RAW, Gyroflow v2.0 `.AGYR`, macOS native App v2.5.0 (PR #28) & USB bridge (PR #19), and 14-bit Bulb / S&Q / scope z-order fixes.
 
 > [!TIP]
 > ### Desktop GUI (Beta Preview)
@@ -49,10 +53,10 @@ A Pure-RAM dynamic extension framework and automated toolchain for the **Sony α
 
 | Item | Content |
 | --- | --- |
-| Current version | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 32/32 features, including single-binary runtime EN/ZH switch with Source Sans Pro atlas, background FTP `2×128KB` double-buffer with boot high-water mark, Visual Auto-Trigger `(beta)`, Display Cal v2.1 Gamma LUT + 15-axis + Astro Red, LA-EA5 AF boost, 2×2 pixel-binned 10MP RAW, Gyroflow v2.0 `.AGYR`, macOS native App v2.5.0 & USB bridge, and 14-bit Bulb / S&Q / scope z-order fixes) |
-| `v3.6.0` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, on the [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)) |
-| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,069,908 bytes`, SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`, original code with zero Sony firmware bytes) |
-| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`47,272 bytes`, `fe303b59...d121ee`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`6,380 bytes`, `3346b620...c4f147`) |
+| Current version | [`v3.6.2`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 33/33 features, merging PR #36 Bulb14 ARM hook fix & PR #37 astro RAW bypasses, delete-dialog wave guard, safe 9/25-up index touch, `SDK_EXT_VER` & `status` extras) |
+| `v3.6.2` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,102,616 bytes`, SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`, on the [`v3.6.2` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)) |
+| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,102,616 bytes`, SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`, original code with zero Sony firmware bytes) |
+| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`51,088 bytes`, `9338ea66...65513`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`7,824 bytes`, `e2942722...`) |
 | Bundled LUT style packs | [`prebuilt/default-18.bin`](prebuilt/default-18.bin) (`38,832 bytes`, 18 styles ready to use, `10324993...13484f`, MIT) and [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook) (`18,256 bytes`, 7 S-Log2/S-Log3/HLG-to-Rec.709 restoration looks, `3a812315...3b9eaa`) |
 | Standalone Release mirror | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so) (fallback download only when `prebuilt/` is emptied and no local `build/` exists) |
 
@@ -84,6 +88,7 @@ After injection, pressing `MENU` adds the stock-style **7th top-level category "
 | Page 3 | **Language / 语言** | Toggle | **Single-binary runtime EN/ZH switch** (PR #34, Adobe Source Sans Pro 4-bit Latin atlas, OFL-1.1) |
 | Page 4 | **BG FTP & Wi-Fi** (`6+1`, 2 pages) | 2-page submenu | `2×128KB` ping-pong double-buffer (`5.7–6.1 MB/s` sustained over 5 GHz), control-connection reuse, per-drive DCF high-water mark (`Q:0` on boot), per-chunk MMC unlock (no UI lag), manual `Clear Queue`, left HUD pill (`y=122`) auto-hidden in menus/popups; `RAW` / `R+J` / `JPG` |
 | Page 4 | **Visual Auto-Trigger** | Submenu | Lightning/fireworks (MF zero-lag) & **motion `(beta)`** (Low/Mid/High sensitivity, full-frame / center 50%, PR #33) |
+| Page 4 (current source) | **RAW correction bypass** | Submenu | Intended for deep-sky astrophotography. Adds overrides for five in-camera RAW corrections, one by one or all at once: `133/128 gain (PGA)`, `star eater (Lim28)`, `lens shading (SHD)`, `left/right half gain (LGA)`, `PDAF crosstalk (MXCM)`. Each override changes a data byte in RAM (needs `a7r3_fl4.ko`), is off by default, is never written to `CONFIG.CFG`, and resets to stock at power-off. Lights, flats and darks should all use the same setting for best results, see [RAW correction bypass](docs/RAW_BYPASS_EN.md) (English) or [manual §7.7](docs/OPERATION_MANUAL.md) |
 | Page 4 | **Version Info** (pinned last) | Info card | Shows **`v3.6.0`**, build time, author, and pure-RAM note |
 
 ### New modules in v3.6.0
@@ -111,6 +116,7 @@ After injection, pressing `MENU` adds the stock-style **7th top-level category "
 - SD-card kernel-module self-loading (compatible with the SD entry): [`src/modules/a7r3_kmod.c`](src/modules/a7r3_kmod.c) / [`src/modules/a7r3_kmod.h`](src/modules/a7r3_kmod.h)
 - Pure-RAM 4-pipeline LUT / Bulb-14bit / native 4:3 / video encode / STAPLE tracking / extended-long-exposure `S2` intercept kernel module and read-only probe: [`src/kmod/`](src/kmod/) (dual-bank ping-pong ABI v2, build script [`tools/build_lut_kmod.py`](tools/build_lut_kmod.py))
 - Bulb 14-bit RAW, native 4:3 aspect, pure-RAM 5GHz Wi-Fi hotspot: [`a7r3_bulb14.c`](src/modules/a7r3_bulb14.c), [`a7r3_aspect43.c`](src/modules/a7r3_aspect43.c), [`a7r3_wifi5g.c`](src/modules/a7r3_wifi5g.c)
+- RAW correction bypass (star eater, lens shading, gains and PDAF crosstalk): [`src/modules/a7r3_raw_overrides.c`](src/modules/a7r3_raw_overrides.c) / [`src/modules/a7r3_raw_overrides.h`](src/modules/a7r3_raw_overrides.h) / kernel-side address and guard tables [`src/kmod/a7r3_raw_ov_data.h`](src/kmod/a7r3_raw_ov_data.h)
 - Pure-RAM menu touch control: [`src/modules/a7r3_menu_touch.c`](src/modules/a7r3_menu_touch.c) (supports `state=1/5/6`, second-level popup dialogs, the white-balance wheel, Fn-menu grid tapping, and bottom-right touch-back)
 - Touch gestures and Fn upper-half swipe rear-dial simulation: [`src/modules/a7r3_gesture.c`](src/modules/a7r3_gesture.c)
 - Live-view frame mask (GPU compositing) and recording red-frame indicator: [`src/modules/a7r3_frame_mask.c`](src/modules/a7r3_frame_mask.c)
@@ -352,6 +358,7 @@ a7r3-ram-extension-menu/
     ├── OPERATION_MANUAL_BEGINNER.md   # Beginner manual: how to use each feature, plain language
     ├── ARCHITECTURE.md                # Overall architecture, pure-RAM injection & module design notes
     ├── FIRMWARE_OFFSETS_V310.md       # A7R3 v3.10 interoperability offsets & protocol notes
+    ├── RAW_BYPASS_EN.md               # RAW correction bypass: motivation, usage and firmware background (English)
     ├── TOOLS_AND_BUILD.md             # Toolchain setup, build constraints, console commands & audio transcoding
     ├── LESSONS_LEARNED.md             # On-device debugging lessons & root-cause notes
     ├── TODO.md                        # Roadmap & known-issue tracker

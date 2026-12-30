@@ -18,14 +18,14 @@
     "full": [
       "dual_hud", "pb_focus", "pb_wave", "lv_wave", "audio_pos", "disp_state",
       "radial_menu", "ai_bridge", "menu_touch", "gesture", "frame_mask",
-      "lut", "bulb14", "aspect43", "staple_track", "wifi5g",
+      "lut", "bulb14", "raw_overrides", "aspect43", "staple_track", "wifi5g",
       "focus_bracket", "video_mod", "display_cal", "long_exp",
       "perf_fix", "rear_lcd60", "ev_dial", "double_exp", "liro", "gyro_log", "vis_trig", "wb_ext",
       "ptp_raw", "laea5", "pixel_bin", "ftp_sync"
     ],
     "photo": [
       "dual_hud", "pb_focus", "pb_wave", "lv_wave", "disp_state",
-      "radial_menu", "menu_touch", "frame_mask", "lut", "bulb14",
+      "radial_menu", "menu_touch", "frame_mask", "lut", "bulb14", "raw_overrides",
       "aspect43", "focus_bracket", "display_cal", "long_exp",
       "ev_dial", "double_exp", "liro", "vis_trig", "wb_ext", "ptp_raw", "laea5", "pixel_bin"
     ],
@@ -195,6 +195,18 @@
       "default": true,
       "bss_est_kb": 4,
       "description_zh": "纯内存解锁 B 门 14-bit RAW 输出"
+    },
+    {
+      "id": "raw_overrides",
+      "macro": "A7R3_FEAT_RAW_OVERRIDES",
+      "name_zh": "RAW 处理旁路",
+      "category": "tab2",
+      "sources": ["src/modules/a7r3_raw_overrides.c"],
+      "requires": [],
+      "requires_kmod": true,
+      "default": true,
+      "bss_est_kb": 4,
+      "description_zh": "纯内存逐项跳过机内 RAW 处理（吃星滤镜、镜头阴影、增益与 PDAF 串扰），天文摄影用"
     },
     {
       "id": "aspect43",

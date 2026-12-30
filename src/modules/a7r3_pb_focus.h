@@ -46,4 +46,29 @@ int  a7r3_pb_focus_is_liveview(void);
 unsigned a7r3_pb_focus_main_info(unsigned *w, unsigned *h, unsigned *rot, unsigned *orient);
 int      a7r3_pb_focus_get_point(int *cx, int *cy);
 
+/* Direct playback zoom API (ModelPbZoom "@M059" + ViewZoomPb in viewUnified3.so).
+ * Avoids simulated A7R3_KEY_TELE / A7R3_KEY_WIDE clicks. */
+int a7r3_pb_zoom_is_ready(void);
+int a7r3_pb_zoom_get_ratio(void);
+int a7r3_pb_zoom_step(int dir, int steps);
+int a7r3_pb_zoom_enter_min(void);
+int a7r3_pb_zoom_exit(void);
+void a7r3_pb_zoom_arm_min_entry(void);
+int a7r3_pb_zoom_pan(int dir);
+int a7r3_pb_zoom_scale_hooked(void);
+unsigned a7r3_pb_zoom_scale_reading(void);
+int a7r3_pb_zoom_set_ratio(unsigned percent, int dir);
+
+/* 1 = playback delete confirmation dialog (ViewDeleteThis4Single) is open. */
+int a7r3_pb_del_is_open(void);
+
+/* 1 = playback 9/25-index grid view (ViewIndexPb) is open. */
+int  a7r3_pb_idx_is_open(void);
+/* 1 = 25-up mode (5x5), 0 = 9-up mode (3x3). */
+int  a7r3_pb_idx_is_25up(void);
+/* Read cached live cursor state from UI thread (step, line, 0-based visible area). Returns 1 if valid. */
+int  a7r3_pb_idx_get_cursor(int *out_step, int *out_line, int *out_area);
+/* Queue a UI-thread ViewIndexPb dispatch action (32=toggle 9/25, 18=exit, 22=open single). */
+void a7r3_pb_idx_req_action(unsigned act);
+
 #endif /* A7R3_PB_FOCUS_H */

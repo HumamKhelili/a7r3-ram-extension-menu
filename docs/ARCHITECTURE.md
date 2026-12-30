@@ -290,7 +290,7 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
 
 ## 19. 主循环与初始化顺序 (`src/entries/demo_native_tab7.c`)
 
-`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → aspect43 → staple_track → liro → gyro_log → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → dexp → wb_ext → ptp_raw → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `liro` / `ev_dial` / `dexp` / `wb_ext` / `ptp_raw`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
+`demo_native_tab7_ram.so` 构造函数拉起 `native_tab7_worker`，安装顺序：`fb ioctl + VDF 钩子 → input → pb_focus → pb_wave → lv_wave → audio_pos → disp_state → ai_bridge（实验性）→ shutter_sfx → dual_hud（独占 getResID 并转发 disp_state_on_res）→ menu_touch → gesture → frame_mask → kmod_ensure_fl4（必须在 shutter_sfx 之后、lut 之前）→ lut → bulb14 → raw_overrides → aspect43 → staple_track → liro → gyro_log → wifi5g → focus_bracket → video_mod → display_cal → perf_fix → rear_lcd60 → lut_view → focus_bracket_view → long_exp → ev_dial → dexp → wb_ext → ptp_raw → radial_menu → native_tab7`（成功后 `config_load_and_apply`）。主循环按周期调用各模块 `tick`（`display_cal` + `config` 每 150 ms、`pb_wave` 每 100 ms，其余每轮：`gesture` / `menu_touch` / `pb_focus` / `lv_wave` / `radial_menu` / `frame_mask` / `lut_view` / `display_cal_view` / `focus_bracket_view` / `long_exp` / `liro` / `ev_dial` / `dexp` / `wb_ext` / `ptp_raw`），并同步 `audio_pos_set_moved(lv_wave != OFF)`。卸载按相反顺序还原全部 GOT / `vptr` / COW 页与显存。
 
 ## 20. USB 3.0 PC Remote cRAW 直出 (`a7r3_ptp_raw.c` / `a7r3_kmod_ensure_dma`)
 
@@ -316,3 +316,29 @@ DSP / 音频服务异步播放 (< 1ms 投递返回，连拍不堵队列)
   - `PROC_ID_EXT_UI_LANG = 0x7f58`、`GYRO_LOG = 0x7f7f`、`LAEA5 = 0x7f80`、`PIXEL_BIN = 0x7f81`、`VERSION.. = 0x7f82..0x7f86`、`FTP_* = 0x7f87..0x7f8f`、`VIS_TRIG_* = 0x7f90..0x7f93`、`DCAL_OPEN_TONE/BASIC = 0x7f94..0x7f95`
   - `STR_SYN_LANG_* = 0x7f010702..`、`GYRO_LOG = 0x7f010710..`、`FTP_* = 0x7f010720..0x7f010730`、`LAEA5/PBIN/VER = 0x7f010740..0x7f010749`、`VTRIG_* = 0x7f010750..0x7f010762`、`DCAL_OPEN_* = 0x7f010770..0x7f010773`
 - **`a7r3_fb.c` 示波器层级**：`g_ov_slot` 仅在 `g_panel_on` 时退化为透明洞写路径，其余情况始终高速覆写（压在取景参考线之上），并通过 `ov_rects_overlap()` 在重叠时触发 `g_wb_slot`/`g_wb_hud_slot`/`g_ftp_hud_slot` 重绘于顶层。
+
+## 23. v3.6.1 回放等比双指缩放与弹窗触控标定
+
+- **`libObj+0x14bfb8` 18 字节 `zoom_scale` 钩子**（`src/modules/a7r3_pb_focus.c`，详见 `re_notes/PB-ZOOM-SCALE-V310.md`）：
+  - 以 `mmap(PROT_READ|PROT_WRITE|PROT_EXEC)` 分配 4 KB trampoline 页，复制原函数前 16 字节无 PC 相对指令，在 `libObj+0x14bfb8` 写入 8 字节 ARM Thumb-2 绝对跳转指向 ARM `naked` stub（完整拷贝栈上 64 字节参数块 + 保留 `r0..r3`）。
+  - **关键机制**：始终原样放行索尼 `0x102` 模式（实机证实强改 `0x102=0` 会使 `reference` 保持为 `0` 并禁用原生 60fps 拖动），仅在原函数返回后按需改写 `index` / `current` / `first` / `saved = 0`（按 `1.1^index` 档位对齐，零 `__aeabi_uldivmod` 依赖）。
+  - **无锁标量通信**：`g_zs_reading` 发布 `(maximum << 16) | current`，`a7r3_gesture.c` 使用二分查找实现无除法等比缩放 `goal = base * span / gap`（`32ms` 冷却、`14px` 灵敏进入门限、`<= 0.95×` 干净退出）。
+  - 架构思路致谢 [`waisiwei17/sony-a7c-open-plugin`](https://github.com/waisiwei17/sony-a7c-open-plugin)（`experimental/gallery_touch_fw200/scale.h` 与 `pinch.h`，清洁室重写实现）。
+- **`ViewDeleteThis4Single` 懒加载挂钩**（`viewUnified5.so`，详见 `re_notes/PB-DEL-PAN-V310.md`）：挂钩 `vptr[8/9/54/57/59]` 精准跟踪删除确认弹窗开闭状态，`a7r3_menu_touch.c` 仅在弹窗打开时响应 `删除`（`x=[134..505], y=[162..218]`）、`取消`（`x=[134..505], y=[229..284]`）与框外取消。
+- **640×480 实机抓帧标定**：主菜单/二级菜单 `MENU ↩` 返回热区 `x=[530..640], y=[430..480]`；二级弹窗内容框外任意区域（`x<66 || x>575 || y<25 || y>411`）点击返回。
+
+## 24. RAW 处理旁路 (`a7r3_raw_overrides.c` / `src/kmod/a7r3_raw_ov_data.h`)
+
+天文摄影用：让固件跳过 5 项写入 RAW 的处理。每项对应 `av-cam.bin` 的**一个数据字节**，不改任何代码。地址与取值见 [FIRMWARE_OFFSETS_V310.md](FIRMWARE_OFFSETS_V310.md) 第 19 节，使用方法见 [OPERATION_MANUAL.md](OPERATION_MANUAL.md) §7.7。
+
+- **内核接口**：`a7r3_fl4.ko` 控制字 `A7R3_LUT_FD_RAW_OV = 0x7E66`。命令是放在 `count` 中的标量，`buf` 从不读取：`QUERY 0x100`、`CHECK 0x101`、`APPLY 0x200 | 目标掩码`、`RESTORE 0x300 | 要恢复的位`。掩码位为 1 表示该项已旁路。`APPLY` / `RESTORE` 需要 `CAP_SYS_ADMIN`。
+- **写入流程**：在 `stop_machine()` 内完成检查与写入；每个字节写入前后都清理并失效缓存行，再从内存回读。开启顺序为 PGA → Lim28 → SHD → LGA → MXCM，恢复顺序相反。回读不符时回滚到切换前的状态。
+- **Fail-Closed**：
+  - 17 处固件锚点（GOT 指针、读取这些字节的代码、MXCM 描述符的构造代码）必须全部匹配，否则什么都不写。
+  - 每个字节必须正好是「原厂值」或「旁路值」；出现其他值时拒绝开启，且不改动该字节。
+  - 开启前还要检查 11 组运行期守卫（服务模式选择、相邻字节、增益记录等）。守卫不会阻止恢复原厂。
+  - MXCM 描述符在运行期才构造，因此同时比对其余 31 字节，避免把尚未构造（全 0）误认为「已旁路」。
+- **用户态**：不保存期望值，菜单显示的始终是内核读到的实际状态（同一屏内缓存 250 ms）。关机会让这 5 个字节回到原厂值，而菜单可能仍在内存中，所以不能相信旧值。设置**有意不写入** `CONFIG.CFG`，避免用户在不知情时拍下改变了处理方式的 RAW。
+- **菜单行同步**：「全部旁路」与单项会互相影响，但原厂菜单在修改后只重读被编辑的那一行。因此每次切换后，`rawov_sync_rows()` 用原厂打开页面时使用的 `CmnViewSettingNode::setItemSelectedBySRNum`（虚表 `+0xc0`）为六行选中正确的选项。
+- **还原**：「恢复全部默认设置」与 `quit` 都执行 `RESTORE | 0x1f`；卸载成功时日志为 `SDK_RAW_OV_RESTORED=0x1`。
+- **只读探针**：`a7r3_lut_probe.ko` 现在核对 28 处（原有 10 处、17 处锚点、1 项 5 字节可读性检查），并打印 `RAWOV_LIVE pga=.. lim28=.. shd=.. lga=.. mxcm=..`。

@@ -15,14 +15,18 @@
 > - **[小白版操作手册](docs/OPERATION_MANUAL_BEGINNER.md)** — 只讲每个功能怎么打开、怎么用，不讲原理；第一次使用推荐先看这一份。
 
 > [!TIP]
-> ### v3.6.0 主要更新（32/32 全功能 · 纯内存）
-> - **单二进制运行时中英文切换**（PR #34，`@HumamKhelili`）：Tab 7 第 3 页第 6 行 `语言切换 / Language`，集成 **Source Sans Pro** 4-bit Latin 矢量图集（OFL-1.1），无需区分中/英文包。
-> - **后台 FTP 自动同步**（`a7r3_ftp_sync.c`）：`2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」（6+1 分页）、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐。
-> - **视觉自动抓拍**（PR #33，`@xiaojian94xiaojian`）：Tab 7 第 4 页，支持雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（全屏/中心 50% 检测区域）。
-> - **机背屏幕校色 v2.1 Gamma LUT + 15 轴 + 天文红屏**（PR #30，`@W3141592`）：新增 VPH `3×33` Gamma/层次 LUT 页与第 4 页快捷入口，保留**天文红屏**预设。
-> - **LA-EA5 螺丝刀 AF 增强 / 2×2 像素合并 10MP RAW / Gyroflow v2.0 `.AGYR` / 版本信息固定末尾**。
-> - **macOS 工具链**：Apple Silicon 原生图形化一键注入 App v2.5.0（`macos/`，PR #28，`@Hxxx8873`）与 USB 抓包桥接工具（`tools/macos/`，PR #19，`@cautious233`）。
-> - **关键修复**：14-bit B 门写卡卡死（方案 A，`4.000s` 实测真 14-bit）、视频增强切 S&Q 系统错误（`cap_fps <= 60` 门控）、示波器被取景参考线遮挡修复、`aspect43` 启动 UAF 修复。
+> ### v3.6.2 主要更新（33/33 全功能 · 纯内存）
+> - **合并 PR #36（`jimtjames`）**：修复 B门 14-bit hook 以 Thumb 状态（`| 1u`）跳入 ARM 代码（`-marm`）的 bug（关闭 #35），已重编 `FL4.KO` 与 `a7r3_bulb14.ko`。
+> - **合并 PR #37（`jimtjames`）**：新增天文摄影 **RAW 处理旁路**（`PGA / Lim28 / SHD / LGA / MXCM` 共 5 项 + 「全部旁路」6 项子菜单，纯数据字节覆写与对称还原）。
+> - **删除弹窗与回放索引触控完善**：修复删除弹窗呼出时物理 `DISP`/上键及触摸「删除」被回放示波器吃掉的问题，弹窗期间自动隐藏波形图与 AF 对焦点框；新增 9/25 宫格索引安全版触控。
+> - **版本与诊断增强**：`addon.log` 启动写入 `SDK_EXT_VER=v3.6.2`；`tools/a7r3_addon_console.py status` 新增版本、插件 MD5、`/etc` 与 `/tmp_bt` 剩余空间及固化状态输出。
+> - **固化入口提醒**：`feat/persistent-entry-flash` 分支已同步修复 `1 MiB` `/tmp_bt` 自动 `MS_REMOUNT` 扩容至 `16M` 并更新 `preload_write.py` 钉死哈希（`c4f95587...`）。
+
+> [!TIP]
+> ### v3.6.1 主要更新（32/32 全功能 · 纯内存）
+> - **手机式等比回放双指缩放**（`a7r3_pb_focus.c` + `a7r3_gesture.c`）：挂钩 `libObj+0x14bfb8`（18 字节 `zoom_scale` 记录），保留索尼原版 `0x102` / `reference` 像素基准与裁剪边界——实现**第 0 帧直入 `1.00×` 最小倍率**、**1:1 等比指距缩放**（`base * span / gap`，`1.1^index` 波轮档位对齐）、`14px` 灵敏触发门限、捏合回 `<= 0.95×` 自动干净退出、以及 **60fps 原生全方向丝滑单指拖动**。*(架构思路致谢 [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin)，清洁室重写)*
+> - **菜单与回放触控标定完善**：实机抓帧重新标定主菜单/二级菜单右下角 `MENU ↩` 返回热区（`x=[530..640], y=[430..480]`）与二级弹窗内容框外任意区域点击返回（`x=[66..575], y=[25..411]`）；新增**单张删除确认弹窗**触摸适配（挂钩 `viewUnified5.so` `ViewDeleteThis4Single`：`取消`/框外安全取消、`删除`确认）。
+> - **v3.6.0 基础特性完整保留**：单二进制运行时中英文切换（PR #34）、后台 FTP `2×128KB` 双缓冲与水位线归零、视觉自动抓拍 `(beta)`（PR #33）、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏（PR #30）、LA-EA5 增强、2×2 像素合并 10MP RAW、Gyroflow v2.0 `.AGYR`、macOS 原生 App v2.5.0（PR #28）与 USB 桥接（PR #19）、14-bit B 门 / S&Q / 示波器层级修复。
 
 > [!TIP]
 > ### 桌面端图形界面（Beta 测试）
@@ -49,10 +53,10 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前版本 | [`v3.6.0`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；32/32 全功能，含单二进制运行时中英文切换与 Source Sans Pro 字库、后台 FTP `2×128KB` 双缓冲与水位线归零、视觉自动抓拍 `(beta)`、校色 v2.1 Gamma LUT + 15 轴 + 天文红屏、LA-EA5 增强、2×2 像素合并 10MP RAW、Gyroflow v2.0 `.AGYR`、macOS 原生 App v2.5.0 与 USB 桥接、14-bit B门/S&Q/示波器层级修复） |
-| `v3.6.0` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，见 [`v3.6.0` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.0)） |
-| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,069,908 bytes`，SHA-256 `0651e7b2c60eda8d04931f45a2523d6685078dcb480cee4f0852f691c8bb22a7`，纯原创零 Sony 固件字节，开箱即用） |
-| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`47,272 bytes`，`fe303b59...d121ee`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`6,380 bytes`，`3346b620...c4f147`） |
+| 当前版本 | [`v3.6.2`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；33/33 全功能，合入 PR #36 B门 14-bit ARM hook 修复与 PR #37 天文 RAW 处理旁路、删除弹窗防误触修复、9/25 宫格安全触控、`SDK_EXT_VER` 与 `status` 扩展） |
+| `v3.6.2` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,102,616 bytes`，SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`，见 [`v3.6.2` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)） |
+| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,102,616 bytes`，SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`，纯原创零 Sony 固件字节，开箱即用） |
+| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`51,088 bytes`，`9338ea66...65513`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`7,824 bytes`，`e2942722...`） |
 | 随仓库内置 LUT 风格包 | [`prebuilt/default-18.bin`](prebuilt/default-18.bin)（`38,832 bytes`，18 组风格开箱即用，`10324993...13484f`，MIT）与 [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook)（`18,256 bytes`，7 组 S-Log2/S-Log3/HLG 直出 Rec.709 还原包，`3a812315...3b9eaa`） |
 | 独立 Release 镜像 | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so)（仅当删空 `prebuilt/` 且无本地 `build/` 时兜底拉取） |
 
@@ -84,6 +88,7 @@
 | 第 3 页 | **语言切换 / Language** | 开关 | **单二进制运行时中英文实时切换**（PR #34，集成 Adobe Source Sans Pro 4-bit Latin 字库，OFL-1.1） |
 | 第 4 页 | **后台 FTP 与 Wi-Fi**（`6+1` 两页） | 2 页二级菜单 | `2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐；支持 `RAW` / `R+J` / `JPG` |
 | 第 4 页 | **视觉自动抓拍** | 二级菜单 | 雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（低/中/高灵敏度、全屏/中心 50% 检测区域，PR #33） |
+| 第 4 页（当前源码） | **RAW 处理旁路** | 二级菜单 | 主要用于深空摄影。可逐项或一次性旁路机内 5 项 RAW 处理：`133/128 增益 (PGA)`、`吃星滤镜 (Lim28)`、`镜头阴影 (SHD)`、`左右半幅增益 (LGA)`、`PDAF 串扰 (MXCM)`。每项旁路只改写 1 个内存数据字节（依赖 `a7r3_fl4.ko`），默认关闭，不写入 `CONFIG.CFG`，关机即恢复原厂。为获得最佳效果，亮场、平场与暗场应使用相同设置，详见[操作手册 §7.7](docs/OPERATION_MANUAL.md)或 [RAW correction bypass](docs/RAW_BYPASS_EN.md)（英文） |
 | 第 4 页 | **版本信息**（固定末尾） | 只读卡片 | 显示当前版本号 **`v3.6.0`**、编译时间、作者与纯内存说明 |
 
 ### v3.6.0 新增源码模块
@@ -112,6 +117,7 @@
 - SD 卡内核模块自加载（兼容固化入口）：[`src/modules/a7r3_kmod.c`](src/modules/a7r3_kmod.c) / [`src/modules/a7r3_kmod.h`](src/modules/a7r3_kmod.h)
 - 纯 RAM 4 管线 LUT / B门14bit / 原生4:3 / 视频编码 / STAPLE 追踪 / 拓展长曝 `S2` 拦截内核模块与只读探针：[`src/kmod/`](src/kmod/)（双 Bank Ping-Pong ABI v2，构建脚本 [`tools/build_lut_kmod.py`](tools/build_lut_kmod.py)）
 - B 门 14-bit RAW、原生 4:3 画幅、纯内存 5GHz Wi-Fi 热点：[`a7r3_bulb14.c`](src/modules/a7r3_bulb14.c)、[`a7r3_aspect43.c`](src/modules/a7r3_aspect43.c)、[`a7r3_wifi5g.c`](src/modules/a7r3_wifi5g.c)
+- RAW 处理旁路（吃星滤镜、镜头阴影、增益与 PDAF 串扰）：[`src/modules/a7r3_raw_overrides.c`](src/modules/a7r3_raw_overrides.c) / [`src/modules/a7r3_raw_overrides.h`](src/modules/a7r3_raw_overrides.h) / 内核侧地址与守卫表 [`src/kmod/a7r3_raw_ov_data.h`](src/kmod/a7r3_raw_ov_data.h)
 - 纯内存菜单触摸控制：[`src/modules/a7r3_menu_touch.c`](src/modules/a7r3_menu_touch.c)（支持 `state=1/5/6`、二级菜单弹窗、白平衡滚轮、Fn 菜单网格点选与右下角触摸返回）
 - 触控手势与 Fn 上半屏滑动后拨轮：[`src/modules/a7r3_gesture.c`](src/modules/a7r3_gesture.c)
 - 实时取景画幅遮罩（GPU 合成）与录制红框提示：[`src/modules/a7r3_frame_mask.c`](src/modules/a7r3_frame_mask.c)
@@ -355,6 +361,7 @@ a7r3-ram-extension-menu/
     ├── OPERATION_MANUAL_BEGINNER.md   # 小白版操作手册：只讲功能怎么用
     ├── ARCHITECTURE.md                # 总体架构、纯 RAM 注入与各模块实现思路
     ├── FIRMWARE_OFFSETS_V310.md       # A7R3 v3.10 互操作性地址偏移与通信协议笔记
+    ├── RAW_BYPASS_EN.md               # RAW 处理旁路：动机、用法与固件背景（英文）
     ├── TOOLS_AND_BUILD.md             # 工具链配置、编译约束、控制台命令与音频转码
     ├── LESSONS_LEARNED.md             # 实机调试踩坑记录与根因分析
     ├── TODO.md                        # 待办路线图与已知问题追踪
