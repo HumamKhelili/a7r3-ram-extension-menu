@@ -1,9 +1,9 @@
-# Phase 4 Development Journal — i18n for v3.6.0
+# Phase 4 Development Journal — i18n for v3.6.0–v3.6.2
 
 **Branch:** `i18n-phase-4`  
-**Base:** `upstream/main` at `89a99d3` (`v3.6.2` tag merged cleanly via `d564f89`)  
+**Base:** `upstream/main` at `eac81a5` (`v3.6.2` tag merged cleanly via `d564f89`, plus `eac81a5` loader version row applied source-only to `src/modules/a7r3_native_tab7.c`)  
 **Plan:** [`docs/i18n_phase4_plan.md`](i18n_phase4_plan.md)  
-**Current status:** **Waiting for physical validation** (A7R III v3.10)  
+**Current status:** **Physically validated on ILCE-7RM3 v3.10 — all OK**  
 **Date:** 2026-12-30
 
 ---
@@ -18,7 +18,7 @@
 | **4.4** | Display Calibration v2.1 OSD | **Done** |
 | **4.5** | BG FTP & Wi-Fi status strings | **Done** |
 | **4.6** | Companion apps (`desktop/`, `macos/`) | **Skipped** (out of scope per user) |
-| **4.7** | Build, test & camera validation | **Waiting for physical validation** (host + CI ARMv7 checks passed) |
+| **4.7** | Build, test & camera validation | **Done — all OK** (physical validation on ILCE-7RM3 v3.10 passed `2026-12-30`) |
 
 **Code commits on `origin/i18n-phase-4`:** `3555c7e` (plan), `162babe` (Batches 4.2–4.5: 7 files, `+217 / -48` lines), `ad90a66` (handoff status).
 
@@ -87,22 +87,33 @@ All automated host and ARMv7 compile-only checks passed with zero errors and zer
 
 ---
 
-## Handoff — Waiting for Physical Validation
+## Physical Validation Record — 2026-12-30
 
-1. **All Phase 4 code changes are committed and pushed** on `origin/i18n-phase-4` (`ad90a66` + this handoff update).
-2. **Build `PLUGIN.SO` locally** (requires extracted A7R III v3.10 `/lib` directory via `A7R3_FW_LIB_DIR` or `.env.local`; not present in this VM):
-   ```bash
-   python3 tools/build_addon.py --profile full --lang zh --fw-lib-dir <path-to-fw-lib>
-   ```
-   (Adjust `--profile` / `--features` if building without the private `ptp_raw` ABI header.)
-3. **Physical camera checklist (A7R III v3.10):**
-   - **Tab 7 (ZH ↔ EN):** `Astro Red Screen`, Visual Auto-Trigger options (Mode/Sensitivity/Zone), LAEA5 AF+, Pixel Bin 10MP, Version card, BG FTP & Wi-Fi, Display Cal v2.1.
-   - **Visual Auto-Trigger pill:** `Preparing...`, `Switch to MF`, active `Lightning`/`Motion` + `Low`/`Med`/`High` (+ tripod icon if steady), and `Captured #NN` — confirm no clipping.
-   - **Display Cal v2.1 sidebar:** header (`Display Cal`), Page 1 (7 rows) & Page 2 (8 gamma/tone rows) clear of slider values, centered footer hint (`OK Set  Fn Orig  MENU Exit`).
-   - **FTP HUD:** in error state (`Retry` / `No Wi-Fi` or ZH equivalent), toggle language and verify the red status dot stays red.
-4. **Next steps:**
-   1. Merged upstream release `v3.6.2` (`89a99d3`) into `i18n-phase-4` (`d564f89`) with 0 conflicts and 100% localization preservation.
-   2. Physical validation on A7R III v3.10 (checklist above).
-   3. Record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
+**Target hardware:** Sony ILCE-7RM3 (v3.10)  
+**Deployed payload:** `build/demo_native_tab7_full_no_ptp_raw.so`  
+**Build time:** `2026-12-30 16:08:23`  
+**Size:** `1,089,820 B`  
+**SHA-256:** `376C4560E526AE4FE474EEE7E93A8817C31B18240F78FA7C93D3D1C334EC2734`  
+**Result:** **All OK** (maintainer physical camera validation passed, including `v3.6.2` PR #37 RAW overrides and the `eac81a5` persistent loader version row alongside the Phase 4 EN/ZH localization).
+
+All 4 rebuilt `.so` flavors (`2026-12-30 16:08–16:12`, excluding `ptp_raw`):
+
+| Flavor | Size | SHA-256 |
+|---|---:|---|
+| `demo_native_tab7_full_no_ptp_raw.so` | `1,089,820 B` | `376C4560E526AE4FE474EEE7E93A8817C31B18240F78FA7C93D3D1C334EC2734` |
+| `demo_native_tab7_photo_no_ptp_raw.so` | `969,324 B` | `5AC66B79F1CD9D6E6FE01998B335C51175083A82476341BC87E4B7BC7648F1E5` |
+| `demo_native_tab7_video.so` | `755,508 B` | `7112EA1055CF49A5B7E75E6BAE1A6347FC5583EEBC7978A73406116198209F7B` |
+| `demo_native_tab7_lite.so` | `674,992 B` | `732E2E97E800453761467423BEBB5105B921B28CDD30F71D8048ED571E10380B` |
+
+---
+
+## Handoff — Ready for Upstream PR
+
+1. **Upstream sync complete:**
+   - Merged `v3.6.2` (`89a99d3`, incl. PR #37 RAW overrides & PR #36) via `d564f89` with 100% localization preserved.
+   - Trimmed RAW bypass safety error guide string to fit 64-byte OSD limit (`6012a56`).
+   - Applied `eac81a5` (`feat(version): show persistent loader version (v1.0/v1.1/v1.2+) on version page`) source-only to `src/modules/a7r3_native_tab7.c` (prebuilts untouched).
+2. **Physical validation complete:** `full_no_ptp_raw` (`1,089,820 B`, SHA-256 `376C4560E526AE4FE474EEE7E93A8817C31B18240F78FA7C93D3D1C334EC2734`) validated on ILCE-7RM3 v3.10 — **all OK**.
+3. **Next step:** Open the PR from `i18n-phase-4` to upstream `main`.
 
 > Batch 4.6 (`desktop/` Preview 0.1.8 and `macos/` Swift app) is intentionally skipped / out of scope.
