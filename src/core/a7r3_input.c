@@ -43,10 +43,13 @@ static struct tap_ev g_tap_ring[EVQ_SZ];
 static volatile unsigned g_tap_head, g_tap_tail;
 static volatile int g_tp_tap_watch;
 static int g_tap_down;
+static int g_tap_drag_canceled;
+static int g_tap_start_x, g_tap_start_y;
 static unsigned g_tap_down_ms;
 static unsigned g_tap_last_w1;
 
-#define TP_STALE_MS  2000u
+#define TP_STALE_MS        2000u
+#define TP_DRAG_CANCEL_PX  24
 #define GES_RING_SZ  64u
 #define GES_MAX_FIDS 16u
 static struct a7r3_gesture_raw g_ges_ring[GES_RING_SZ];
@@ -533,12 +536,27 @@ static int nm_osal_rcv_hook(unsigned qid, void **msg_out, int timeout)
             }
             if (g_tp_tap_watch && tp_ok) {
                 if ((w[2] == 1u || w[2] == 2u) && w[1] != 0xffffffffu) {
+                    int tx = 0, ty = 0;
+                    calibrate_touch(w[1], &tx, &ty);
                     g_tap_last_w1 = w[1];
-                    g_tap_down = 1;
-                    g_tap_down_ms = tp_now;
+                    if (w[2] == 1u || !g_tap_down) {
+                        g_tap_down = 1;
+                        g_tap_down_ms = tp_now;
+                        g_tap_start_x = tx;
+                        g_tap_start_y = ty;
+                        g_tap_drag_canceled = 0;
+                    } else {
+                        int dx = tx - g_tap_start_x;
+                        int dy = ty - g_tap_start_y;
+                        if (dx < 0) dx = -dx;
+                        if (dy < 0) dy = -dy;
+                        if (dx > TP_DRAG_CANCEL_PX || dy > TP_DRAG_CANCEL_PX)
+                            g_tap_drag_canceled = 1;
+                    }
                 } else if (w[2] == 0u || w[2] == 3u || w[1] == 0xffffffffu) {
                     if (g_tap_down) {
-                        if ((unsigned)(tp_now - g_tap_down_ms) < TP_STALE_MS) {
+                        if (!g_tap_drag_canceled &&
+                            (unsigned)(tp_now - g_tap_down_ms) < TP_STALE_MS) {
                             unsigned raw = (w[2] == 0u && w[1] != 0xffffffffu && w[1] != 0u)
                                                ? w[1]
                                                : g_tap_last_w1;
@@ -554,6 +572,7 @@ static int nm_osal_rcv_hook(unsigned qid, void **msg_out, int timeout)
                             }
                         }
                         g_tap_down = 0;
+                        g_tap_drag_canceled = 0;
                     }
                 }
             }
@@ -1389,6 +1408,7 @@ void a7r3_input_set_touch_tap_watch(int enable)
     a7r3_dsb();
     g_tap_tail = g_tap_head;
     g_tap_down = 0;
+    g_tap_drag_canceled = 0;
     g_tap_down_ms = 0u;
     g_tap_last_w1 = 0u;
     a7r3_dsb();
