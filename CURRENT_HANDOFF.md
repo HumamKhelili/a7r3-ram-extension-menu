@@ -3,7 +3,7 @@
 **Date:** 2026-12-30
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
 **Branch:** `i18n-phase-4` (synced with `upstream/main` at `eac81a5`, incl. `v3.6.2` / PR #37 RAW overrides; `main` remains at `2cb102a`)
-**Last verified commit:** `6012a56` (plus the `eac81a5` loader-version commit being recorded here)
+**Last verified commit:** `2c47a5f` (`feat(version,i18n): apply eac81a5 loader version row and record Phase 4 physical validation`)
 
 ## Current Git State
 
@@ -13,6 +13,7 @@ Recent commits on this branch:
 - `d564f89` — `Merge tag 'v3.6.2' into i18n-phase-4` (incl. PR #37 RAW overrides, PR #36, `91da6e2`)
 - `d524457` — `docs(i18n): update journal with v3.6.2 merge status`
 - `6012a56` — `style(i18n): trim RAW bypass safety error guide string to fit 64-byte OSD limit`
+- `2c47a5f` — `feat(version,i18n): apply eac81a5 loader version row and record Phase 4 physical validation`
 - `162babe` — `feat(i18n): complete Phase 4 v3.6.0 camera localization (Batches 4.2-4.5)`
 
 Latest rebuilt & physically validated Phase 4 payloads (`2026-12-30 16:08–16:12`, excluding `ptp_raw`):
