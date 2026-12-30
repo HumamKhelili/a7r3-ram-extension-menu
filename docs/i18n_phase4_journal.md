@@ -1,7 +1,7 @@
 # Phase 4 Development Journal — i18n for v3.6.0
 
-**Branch:** `i18n-phase-4`  
-**Base:** `upstream/main` at `93e65c8` (`v3.6.0` + `desktop-preview-0.1.8` sync)  
+**Branch:** `i18n-phase-4` (at `ad90a66` before this handoff update)  
+**Base:** `upstream/main` at `93e65c8` (`v3.6.0` + `desktop-preview-0.1.8` sync; upstream now has `v3.6.1` at `a4ef490`)  
 **Plan:** [`docs/i18n_phase4_plan.md`](i18n_phase4_plan.md)  
 **Current status:** **Waiting for physical validation** (A7R III v3.10)  
 **Date:** 2026-12-29
@@ -20,7 +20,7 @@
 | **4.6** | Companion apps (`desktop/`, `macos/`) | **Skipped** (out of scope per user) |
 | **4.7** | Build, test & camera validation | **Waiting for physical validation** (host + CI ARMv7 checks passed) |
 
-**Code commits on `origin/i18n-phase-4`:** `3555c7e` (plan), `162babe` (Batches 4.2–4.5: 7 files, `+217 / -48` lines).
+**Code commits on `origin/i18n-phase-4`:** `3555c7e` (plan), `162babe` (Batches 4.2–4.5: 7 files, `+217 / -48` lines), `ad90a66` (handoff status).
 
 ---
 
@@ -89,7 +89,7 @@ All automated host and ARMv7 compile-only checks passed with zero errors and zer
 
 ## Handoff — Waiting for Physical Validation
 
-1. **All Phase 4 code changes are committed and pushed** on `origin/i18n-phase-4` (`162babe`).
+1. **All Phase 4 code changes are committed and pushed** on `origin/i18n-phase-4` (`ad90a66` + this handoff update).
 2. **Build `PLUGIN.SO` locally** (requires extracted A7R III v3.10 `/lib` directory via `A7R3_FW_LIB_DIR` or `.env.local`; not present in this VM):
    ```bash
    python3 tools/build_addon.py --profile full --lang zh --fw-lib-dir <path-to-fw-lib>
@@ -100,6 +100,10 @@ All automated host and ARMv7 compile-only checks passed with zero errors and zer
    - **Visual Auto-Trigger pill:** `Preparing...`, `Switch to MF`, active `Lightning`/`Motion` + `Low`/`Med`/`High` (+ tripod icon if steady), and `Captured #NN` — confirm no clipping.
    - **Display Cal v2.1 sidebar:** header (`Display Cal`), Page 1 (7 rows) & Page 2 (8 gamma/tone rows) clear of slider values, centered footer hint (`OK Set  Fn Orig  MENU Exit`).
    - **FTP HUD:** in error state (`Retry` / `No Wi-Fi` or ZH equivalent), toggle language and verify the red status dot stays red.
-4. **Next step after on-camera validation:** record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
+4. **Next steps:**
+   1. Physical validation on A7R III v3.10 (checklist above).
+   2. Merge latest upstream release (`v3.6.1` at `a4ef490` — touch/gesture/playback changes, zero file overlap with Phase 4).
+   3. Another final physical validation on-camera after the merge.
+   4. Record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
 
 > Batch 4.6 (`desktop/` Preview 0.1.8 and `macos/` Swift app) is intentionally skipped / out of scope.
