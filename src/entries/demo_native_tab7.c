@@ -39,6 +39,7 @@
 #include "a7r3_ftp_sync.h"
 #include "a7r3_config.h"
 #include "a7r3_native_tab7.h"
+#include "a7r3_version.h"
 
 #define GATE_ARM  "/tmp_bt/addon_arm"
 #define GATE_OFF  "/tmp_bt/addon_off"
@@ -59,6 +60,7 @@ static void *native_tab7_worker(void *arg)
 
     a7r3_log_init("/tmp_bt/addon.log");
     a7r3_log_str("SDK_TAB7_ALIVE\n");
+    a7r3_log_str("SDK_EXT_VER=" A7R3_EXT_VERSION "\n");
     a7r3_maps_reload();
 
     if (a7r3_fb_open() != 0) {
