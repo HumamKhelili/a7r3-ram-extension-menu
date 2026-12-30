@@ -222,6 +222,7 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define PROC_ID_EXT_VER_DATE         0x7f84
 #define PROC_ID_EXT_VER_AUTHOR       0x7f85
 #define PROC_ID_EXT_VER_NOTE         0x7f86
+#define PROC_ID_EXT_VER_LOADER       0x7f96
 #define PROC_ID_EXT_FTP_SYNC         0x7f87
 #define PROC_ID_EXT_FTP_SCAN         0x7f88
 #define PROC_ID_EXT_FTP_SUBMENU      0x7f89
@@ -501,6 +502,7 @@ static const char *a7r3_i18n_text_ref_get(const struct a7r3_i18n_text_ref *ref)
 #define STR_SYN_VER_DATE_T        0x7f010747u
 #define STR_SYN_VER_AUTHOR_T      0x7f010748u
 #define STR_SYN_VER_NOTE_T        0x7f010749u
+#define STR_SYN_VER_LOADER_T      0x7f01074au
 #define STR_SYN_GYRO_LOG_T        0x7f010710u
 #define STR_SYN_GYRO_LOG_G        0x7f010711u
 #define STR_SYN_FTP_SYNC_T        0x7f010720u
@@ -881,6 +883,7 @@ DECL_EXEC_ITEM   (g_ver_row_ver,  STR_SYN_VER_VER_T,    STR_SYN_VER_G, PROC_ID_E
 DECL_EXEC_ITEM   (g_ver_row_date, STR_SYN_VER_DATE_T,   STR_SYN_VER_G, PROC_ID_EXT_VER_DATE)
 DECL_EXEC_ITEM   (g_ver_row_auth, STR_SYN_VER_AUTHOR_T, STR_SYN_VER_G, PROC_ID_EXT_VER_AUTHOR)
 DECL_EXEC_ITEM   (g_ver_row_note, STR_SYN_VER_NOTE_T,   STR_SYN_VER_G, PROC_ID_EXT_VER_NOTE)
+DECL_EXEC_ITEM   (g_ver_row_ldr,  STR_SYN_VER_LOADER_T, STR_SYN_VER_G, PROC_ID_EXT_VER_LOADER)
 DECL_TOGGLE_ITEM(g_p4_cfg_auto, STR_SYN_CFG_AUTO_T, STR_SYN_CFG_AUTO_G, PROC_ID_EXT_CFG_AUTOSAVE)
 DECL_EXEC_ITEM  (g_p4_cfg_save, STR_SYN_CFG_SAVE_T, STR_SYN_CFG_SAVE_G, PROC_ID_EXT_CFG_SAVE)
 DECL_TOGGLE_ITEM(g_p4_ui_lang, STR_SYN_LANG_TITLE, STR_SYN_LANG_GUIDE, PROC_ID_EXT_UI_LANG)
@@ -1389,10 +1392,11 @@ static struct cmn_setting_node g_grp_cfg_page;
 static void *g_grp_cfg_page_ptrs[1] = { &g_grp_cfg_page };
 
 /* Sub-menu: 版本信息 (native Sony style read-only info card) */
-static struct cmn_setting_node g_sub_ver_nodes[4];
-static void *g_sub_ver_ptrs[4] = {
+static struct cmn_setting_node g_sub_ver_nodes[5];
+static void *g_sub_ver_ptrs[5] = {
     &g_sub_ver_nodes[0], &g_sub_ver_nodes[1],
-    &g_sub_ver_nodes[2], &g_sub_ver_nodes[3]
+    &g_sub_ver_nodes[2], &g_sub_ver_nodes[3],
+    &g_sub_ver_nodes[4]
 };
 static struct cmn_setting_node g_sub_ver_page;
 static void *g_sub_ver_page_ptrs[1] = { &g_sub_ver_page };
@@ -2011,7 +2015,8 @@ static void build_native_tree_nodes(unsigned node_vptr)
     zero_node(&g_sub_ver_nodes[1], node_vptr, NULL, 0, &g_ver_row_date_props);
     zero_node(&g_sub_ver_nodes[2], node_vptr, NULL, 0, &g_ver_row_auth_props);
     zero_node(&g_sub_ver_nodes[3], node_vptr, NULL, 0, &g_ver_row_note_props);
-    zero_node(&g_sub_ver_page,     node_vptr, g_sub_ver_ptrs, 4, &g_subpage_props);
+    zero_node(&g_sub_ver_nodes[4], node_vptr, NULL, 0, &g_ver_row_ldr_props);
+    zero_node(&g_sub_ver_page,     node_vptr, g_sub_ver_ptrs, 5, &g_subpage_props);
 
     zero_node(&g_p3_nodes[4], node_vptr, g_ptp_raw_opt_ptrs,   2, &g_p4_ptp_raw_props);
     zero_node(&g_p3_nodes[5], node_vptr, g_lang_opt_ptrs,      2, &g_p4_ui_lang_props);
@@ -2859,6 +2864,80 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     case STR_SYN_VER_DATE_T:   return A7R3_TR("编译：" __DATE__ " " __TIME__, "Build: " __DATE__ " " __TIME__);
     case STR_SYN_VER_AUTHOR_T: return A7R3_TR("作者：" A7R3_EXT_AUTHOR, "Author: " A7R3_EXT_AUTHOR);
     case STR_SYN_VER_NOTE_T:   return A7R3_TR("说明：纯内存加载 · 断电即还原", "Pure RAM only · Lost on reboot");
+    case STR_SYN_VER_LOADER_T: {
+        static int s_state = -1; /* -1=uninit, 0=not installed, 1=tag in s_ver, 2=unknown */
+        static char s_ver[20];
+        static char s_out[64];
+        if (s_state < 0) {
+            int fd = a7r3_open("/etc/A7R3PRE.SO", A7R3_O_RDONLY, 0);
+            if (fd < 0) {
+                s_state = 0;
+            } else {
+                static const char key[] = "SDK_LDR_VER=";
+                unsigned char win[512];
+                unsigned carry = 0u;
+                unsigned long total = 0ul;
+                int found = 0;
+                for (;;) {
+                    long n = a7r3_read(fd, win + carry, sizeof(win) - carry);
+                    if (n <= 0)
+                        break;
+                    total += (unsigned long)n;
+                    unsigned len = carry + (unsigned)n;
+                    if (!found && len >= 12u) {
+                        for (unsigned i = 0u; i + 12u < len; i++) {
+                            int match = 1;
+                            for (unsigned k = 0u; k < 12u; k++) {
+                                if (win[i + k] != (unsigned char)key[k]) { match = 0; break; }
+                            }
+                            if (match) {
+                                unsigned o = 0u;
+                                unsigned j = i + 12u;
+                                while (j < len && o + 1u < sizeof(s_ver)) {
+                                    unsigned char c = win[j++];
+                                    if (c == '\n' || c == '\r' || c == '\0' || c < 0x20u || c > 0x7eu)
+                                        break;
+                                    s_ver[o++] = (char)c;
+                                }
+                                if (o > 0u) {
+                                    s_ver[o] = '\0';
+                                    found = 1;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    carry = (len > 32u) ? 32u : len;
+                    for (unsigned i = 0u; i < carry; i++)
+                        win[i] = win[len - carry + i];
+                }
+                a7r3_close(fd);
+                if (found) {
+                    s_state = 1;
+                } else if (total == 13776ul) {
+                    s_ver[0] = 'v'; s_ver[1] = '1'; s_ver[2] = '.'; s_ver[3] = '0'; s_ver[4] = '\0';
+                    s_state = 1;
+                } else if (total == 13956ul) {
+                    s_ver[0] = 'v'; s_ver[1] = '1'; s_ver[2] = '.'; s_ver[3] = '1'; s_ver[4] = '\0';
+                    s_state = 1;
+                } else {
+                    s_state = 2;
+                }
+            }
+        }
+        if (s_state == 0)
+            return A7R3_TR("固化注入器：未安装", "Loader: Not installed");
+        if (s_state == 2)
+            return A7R3_TR("固化注入器：未知版本", "Loader: Unknown");
+        {
+            const char *p = A7R3_TR("固化注入器：", "Loader: ");
+            unsigned o = 0u;
+            while (*p && o + 1u < sizeof(s_out)) s_out[o++] = *p++;
+            for (unsigned i = 0u; s_ver[i] && o + 1u < sizeof(s_out); i++) s_out[o++] = s_ver[i];
+            s_out[o] = '\0';
+            return s_out;
+        }
+    }
     case STR_SYN_FTP_MENU_T:   return A7R3_TR("后台FTP与Wi-Fi", "BG FTP & Wi-Fi");
     case STR_SYN_FTP_MENU_G:   return A7R3_TR("查看Wi-Fi/IP/FTP状态并控制上传队列", "Wi-Fi/IP/FTP status, format filter & queue");
     case STR_SYN_FTP_SYNC_T:   return A7R3_TR("后台FTP上传", "BG FTP Upload");
