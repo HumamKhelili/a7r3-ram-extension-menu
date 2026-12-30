@@ -4,9 +4,20 @@ import { backendCall, isTauri, onBackendEvent, pickFile, pickFolder } from "./ap
 type LogLine = { id: number; time: string; text: string; kind: "log" | "ok" | "err" };
 type EnvItem = { name: string; ok: boolean; detail: string };
 type StepState = "pending" | "active" | "done" | "error";
-type FailureInfo = { title: string; reason: string; suggestion: string; step?: number | null };
+type FailureInfo = { title: string; reason: string; suggestion: string; step?: number | null; detail?: string | null };
 
-function explainText(text: string): FailureInfo {
+function errorDetail(text: string): string | null {
+  const lines = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const ln = lines[i];
+    if (/^\$ |^Using drivers|^Looking for Sony|^Querying mass storage|^Sony DSC is a camera/.test(ln)) continue;
+    if (ln.startsWith("[*]") || ln.startsWith("[+]")) continue;
+    return ln.replace(/^(\w*?(Error|Exception)):\s*/, "").slice(0, 220) || null;
+  }
+  return null;
+}
+
+function explainTextInner(text: string): FailureInfo {
   if (/ffmpeg/i.test(text)) {
     return { title: "缺少音频解码组件（FFmpeg）",
       reason: "MP3 解码需要 FFmpeg 组件，当前计算机未找到该组件；WAV 文件则无需此组件。",
@@ -31,6 +42,11 @@ function explainText(text: string): FailureInfo {
     reason: "具体原因见下方运行日志。",
     suggestion: "请保持相机开机并勿断开数据线后重试；仍失败时，请将日志提供给开发者排查。" };
 }
+function explainText(text: string): FailureInfo {
+  const f = explainTextInner(text);
+  return { ...f, detail: f.detail ?? errorDetail(text) };
+}
+
 type View = "inject" | "lut" | "sfx" | "receive" | "status" | "update" | "manual";
 
 const UPDATE_LABELS: Record<string, string> = {
@@ -64,12 +80,14 @@ const HOOK_INFO: Record<string, { label: string; desc: string }> = {
   SDK_BULB14_READY: { label: "B门高画质", desc: "长曝光高画质功能就绪" },
   SDK_ASPECT43_READY: { label: "4:3 画幅", desc: "4:3 拍照选项就绪" },
   SDK_WIFI5G_READY: { label: "5GHz WiFi", desc: "高速无线功能就绪" },
+  SDK_GYRO_LOG_READY: { label: "陀螺仪日志", desc: "以 60Hz 记录陀螺仪数据，可在 Gyroflow 中做防抖" },
 };
 
 const ENV_INFO: Record<string, { label: string; okDetail: string; badDetail: string }> = {
   "Prebuilt plugin .so": { label: "拓展菜单插件本体", okDetail: "已随包带好，这是菜单本体文件", badDetail: "缺失时就装不上菜单，请重新安装应用" },
   "Persistent entry loader": { label: "固化入口加载器（Beta）", okDetail: "固化安装时写入相机的入口库，已随包带好", badDetail: "缺失或版本不一致时固化（Beta）功能不可用，内存注入不受影响，请重新安装应用" },
   "LUT kernel module a7r3_fl4.ko": { label: "滤镜核心模块", okDetail: "套滤镜、B门、4:3 等功能要用它", badDetail: "缺失时滤镜等功能用不了，请重新安装应用" },
+  "DMA accel module a7r3_dma.ko": { label: "DMA 加速模块（USB3 接收）", okDetail: "USB3 直连接收 cRAW 照片时使用", badDetail: "缺失时 USB3 直连接收可能不可用，内存注入不受影响，请重新安装应用" },
   "Read-only probe a7r3_lut_probe.ko": { label: "滤镜安全检查模块", okDetail: "启动滤镜前自动做安全检查", badDetail: "缺失时滤镜会被禁用，请重新安装应用" },
   "Default 18-look pack": { label: "内置 18 种滤镜", okDetail: "开箱就能选的 18 种颜色风格", badDetail: "内置滤镜没了，请重新安装应用" },
   "Log/HLG Rec.709 pack": { label: "Log/HLG 还原滤镜包", okDetail: "拍灰片时一键还原颜色用", badDetail: "缺失时 Log 还原包不可用，请重新安装应用" },
@@ -113,6 +131,11 @@ function fmtSize(n?: number) {
   if (n === undefined || n === null) return "—";
   if (n < 1024) return `${n} B`;
   return `${(n / 1024).toFixed(1)} KB`;
+}
+function fmtBytes(n?: number) {
+  if (n === undefined || n === null) return "—";
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} MB`;
+  return fmtSize(n);
 }
 
 export default function App() {
@@ -175,6 +198,23 @@ export default function App() {
   const [noticeAck, setNoticeAck] = useState(false);
   const [noticeNoShow, setNoticeNoShow] = useState(false);
   const promptedUpdateSha = useRef<string | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    message: string; buttons: string[];
+    resolve: (i: number) => void;
+  } | null>(null);
+
+  function confirmChoice(message: string, buttons: string[]): Promise<number> {
+    return new Promise((resolve) => setConfirmState({ message, buttons, resolve }));
+  }
+  function confirmDialog(message: string, okText = "确定", cancelText = "取消"): Promise<boolean> {
+    return confirmChoice(message, [cancelText, okText]).then((i) => i === 1);
+  }
+  function settleConfirm(i: number) {
+    if (!confirmState) return;
+    const resolve = confirmState.resolve;
+    setConfirmState(null);
+    resolve(i);
+  }
 
   // Photo receive workbench (PTP watch + built-in FTP server)
   const [ptpOutDir, setPtpOutDir] = useState("");
@@ -191,6 +231,10 @@ export default function App() {
   const [ftpBusy, setFtpBusy] = useState(false);
   const [ftpRunning, setFtpRunning] = useState(false);
   const [ftpLanIp, setFtpLanIp] = useState("");
+  const [ftpSsid, setFtpSsid] = useState("");
+  const [ftpPsk, setFtpPsk] = useState("");
+  const [ptpStatus, setPtpStatus] = useState<any>(null);
+  const [ftpStatus, setFtpStatus] = useState<any>(null);
 
   const pushLog = useCallback((text: string, kind: LogLine["kind"] = "log") => {
     setLogs((prev) => [...prev.slice(-299), { id: ++logSeq, time: now(), text, kind }]);
@@ -270,7 +314,7 @@ export default function App() {
     }
   }
 
-  function maybeOfferUpdate(r: any, forceOffer = false) {
+  async function maybeOfferUpdate(r: any, forceOffer = false) {
     if (!r?.changed?.length) return;
     const sha = String(r.latest_sha ?? "");
     if (!forceOffer && promptedUpdateSha.current === sha) return;
@@ -280,7 +324,7 @@ export default function App() {
       .map((c) => UPDATE_LABELS[c.path] ?? c.path)
       .join("、");
     const more = r.changed.length > 6 ? " 等" : "";
-    if (window.confirm(
+    if (await confirmDialog(
       `发现注入文件新版：${r.changed.length} 个文件（GitHub 提交 ${sha}）。\n\n${names}${more}。\n\n现在下载更新吗？将先全部下载并校验，再统一替换；失败自动恢复旧版本。`,
     )) {
       void applyUpdateCore();
@@ -288,7 +332,7 @@ export default function App() {
   }
 
   async function applyUpdate() {
-    if (!window.confirm("即将从 GitHub 下载最新注入文件并替换本机旧文件（替换前自动备份，失败自动恢复）。是否继续？")) return;
+    if (!(await confirmDialog("即将从 GitHub 下载最新注入文件并替换本机旧文件（替换前自动备份，失败自动恢复）。是否继续？"))) return;
     return applyUpdateCore();
   }
 
@@ -364,7 +408,7 @@ export default function App() {
   }, [checkEnv, pushLog]);
 
   async function run(method: string, label: string, opts?: { confirmText?: string; resetSteps?: boolean; params?: any }) {
-    if (opts?.confirmText && !window.confirm(opts.confirmText)) return;
+    if (opts?.confirmText && !(await confirmDialog(opts.confirmText))) return;
     clearFailure();
     if (opts?.resetSteps) setSteps(STEPS.map(() => "pending"));
     setRunning(true);
@@ -638,12 +682,6 @@ export default function App() {
     if (r.kind === "run") return run(r.method, r.label, r.opts);
   }
 
-  function askRestoreAfter(): boolean {
-    return window.confirm(
-      "是否在执行完成后还原为原厂 USB 驱动？\n\n点击「确定」：完成后自动还原原厂驱动。\n点击「取消」：不还原，继续执行并保持临时驱动连接（之后可手动点击「恢复驱动」）。",
-    );
-  }
-
   async function persistentAction(action: "check" | "install" | "restore") {
     if (persistBusy) return;
     const writeActions = action !== "check";
@@ -651,12 +689,23 @@ export default function App() {
       pushLog("固化操作需要先完成风险确认。", "err");
       return;
     }
-    if (writeActions && !window.confirm(
-      action === "restore"
+    let restoreChosen = false;
+    if (writeActions) {
+      const baseMsg = action === "restore"
         ? "即将回滚固化入口：删除相机 /etc/ld.so.preload 与 /etc/A7R3PRE.SO（闪存写入操作）。请确认电量充足、数据线连接稳定。是否继续？"
-        : "即将执行固化安装：将向相机闪存写入入口库、启用开机预加载并清零 nflasha5 头部 64 字节。安装前会自动备份，前置自检失败将中止写入。固化后仍需冷重启生效。请确认电量充足（建议 50% 以上）、数据线连接稳定。是否继续？",
-    )) return;
-    const restoreChosen = action === "install" && (persistRestore || askRestoreAfter());
+        : "即将执行固化安装：将向相机闪存写入入口库、启用开机预加载并清零 nflasha5 头部 64 字节。安装前会自动备份，前置自检失败将中止写入。固化后仍需冷重启生效。请确认电量充足（建议 50% 以上）、数据线连接稳定。是否继续？";
+      if (action === "install" && !persistRestore) {
+        const c = await confirmChoice(
+          `${baseMsg}\n\n是否在固化完成后还原为原厂 USB 驱动？不还原则保持临时驱动连接（之后可手动点击「恢复驱动」）。`,
+          ["取消", "不还原，继续执行", "完成后还原并继续"],
+        );
+        if (c === 0) return;
+        restoreChosen = c === 2;
+      } else {
+        if (!(await confirmDialog(baseMsg))) return;
+        restoreChosen = action === "install" && persistRestore;
+      }
+    }
     setPersistBusy(true);
     clearFailure();
     pushLog(`—— ${action === "check" ? "检查固化状态" : action === "install" ? "执行固化安装" : "回滚固化入口"} ——`);
@@ -708,7 +757,7 @@ export default function App() {
       if (!info?.exists) return;
       const names = (info.entries ?? []).map((e: any) => e.name).join("、") || "（空）";
       const msg = `固化安装流程已完成。\n\n接下来请将以下文件夹内的所有文件复制到 SD 卡根目录：\n${info.path}\n\n文件夹包含：${names}。\n\n是否立即打开该文件夹？`;
-      if (window.confirm(msg)) await openSdCardFolder();
+      if (await confirmDialog(msg)) await openSdCardFolder();
     } catch {
       // Non-fatal: the standalone button remains available in the Beta panel.
     }
@@ -736,12 +785,29 @@ export default function App() {
     try {
       const a = await backendCall("ptp", { action: "status" });
       setPtpRunning(!!a?.running);
+      setPtpStatus(a);
     } catch { /* keep last state */ }
     try {
       const b = await backendCall("ftp", { action: "status" });
       setFtpRunning(!!b?.running);
+      setFtpStatus(b);
       if (b?.lan_ip) setFtpLanIp(b.lan_ip);
     } catch { /* keep last state */ }
+  }
+
+  async function openReceiveFolder(path: string, label: string) {
+    try {
+      const r = await backendCall("open_folder", { path });
+      if (r?.opened) {
+        pushLog(`已打开${label}：${r.path}`, "ok");
+      } else {
+        pushLog(`打开${label}失败：${r?.output_tail ?? "未知错误"}`, "err");
+      }
+      return r;
+    } catch (err) {
+      pushLog(`打开${label}失败：${explainText(String(err)).title}`, "err");
+      return null;
+    }
   }
 
   useEffect(() => {
@@ -750,6 +816,13 @@ export default function App() {
     const t = setInterval(() => { void refreshReceiveStatus(); }, 2000);
     return () => clearInterval(t);
   }, [view]);
+
+  useEffect(() => {
+    if (view !== "inject") return;
+    void refreshCameraProbe();
+    const t = setInterval(() => { void refreshCameraProbe(); }, 5000);
+    return () => clearInterval(t);
+  }, [view, refreshCameraProbe]);
 
   async function ptpInfoAction() {
     if (ptpBusy) return;
@@ -869,6 +942,8 @@ export default function App() {
         port: parseInt(ftpPort, 10) || 2121,
         user: ftpUser,
         pass: ftpPass,
+        ssid: ftpSsid,
+        psk: ftpPsk,
       });
       if (r?.written) {
         pushLog(`已生成相机 FTP 配置：${r.written}（host=${r.host}, port=${r.port}）。请将 sd_card 文件夹内文件复制到 SD 卡根目录。`, "ok");
@@ -1008,11 +1083,23 @@ export default function App() {
       ? envCriticalFound
       : (envItems ?? []).filter((i) => i.name !== "One-click script" && !i.name.includes("一键注入脚本"));
   const envCriticalOk = envCritical.length > 0 && envCritical.every((i) => i.ok);
+  const cameraConnected = !!(camProbe?.connected || cam?.connected);
 
   async function startInject() {
-    if (running || !envCriticalOk) return;
-    if (!window.confirm("即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。继续前请确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线。是否继续？")) return;
-    const restoreChosen = injectRestore || askRestoreAfter();
+    if (running || !envCriticalOk || !cameraConnected) return;
+    const baseMsg = "即将对已连接的相机执行真机注入：此过程会临时切换 USB 驱动并进入服务模式。\n\n请逐项确认：相机型号为 ILCE-7RM3 且固件为 v3.10、电量充足、使用直连数据线（不要经扩展坞），USB 连接模式为「大容量存储」；注入过程中请保持相机开机，不要断开数据线。";
+    let restoreChosen = false;
+    if (injectRestore) {
+      if (!(await confirmDialog(`${baseMsg}\n\n已勾选「完成后还原驱动」：全部步骤完成后将自动还原为原厂 USB 驱动。`))) return;
+      restoreChosen = true;
+    } else {
+      const c = await confirmChoice(
+        `${baseMsg}\n\n是否在注入完成后还原为原厂 USB 驱动？不还原则保持临时驱动连接，方便随后查询状态（之后可手动点击「恢复驱动」）。`,
+        ["取消", "不还原，继续执行", "完成后还原并继续"],
+      );
+      if (c === 0) return;
+      restoreChosen = c === 2;
+    }
     await run("one_click", "真机一键注入", {
       resetSteps: true,
       params: { keep_driver: !restoreChosen },
@@ -1095,6 +1182,10 @@ export default function App() {
               <h3>操作未成功：{failure.title}</h3>
               <p>{failure.reason}</p>
               <p className="failure-suggestion"><b>处理建议：</b>{failure.suggestion}</p>
+              {failure.detail && <p className="failure-detail">日志关键行：{failure.detail}</p>}
+              {lastRetry?.kind === "run" && typeof failure.step === "number" && failure.step >= 0 && STEPS[failure.step] && (
+                <p className="failure-detail">出错步骤：{STEPS[failure.step]}</p>
+              )}
               <div className="hero-actions">
                 {lastRetry && (
                   <button type="button" className="btn primary" disabled={running || statusBusy || lutBusy || sfxBusy || ptpBusy || ftpBusy} onClick={retryFailure}>
@@ -1136,7 +1227,7 @@ export default function App() {
                     <div className="ov-sub">当前驱动：{camProbe.primary.driver_label}</div>
                     {camProbe.primary.driver_is_temp && (
                       <div className="ov-sub">
-                        当前插件：{!cam ? "尚未查询" : cam.plugin === "running" ? "运行中" : cam.plugin === "not_deployed" ? "未安装插件" : "状态未知"}
+                        当前插件：{!cam ? "尚未查询" : cam.plugin === "running" ? `运行中${camProbe.plugin_version ? `（${camProbe.plugin_version}）` : ""}` : cam.plugin === "not_deployed" ? "未安装插件" : "状态未知"}
                       </div>
                     )}
                   </>
@@ -1164,21 +1255,23 @@ export default function App() {
               <button
                 type="button"
                 className="btn primary big"
-                disabled={running || !envCriticalOk}
+                disabled={running || !envCriticalOk || !cameraConnected}
                 onClick={() => startInject()}
               >
-                {running ? "注入进行中，请勿断开数据线…" : "执行真机注入"}
+                {running ? "注入进行中，请勿断开数据线…" : !cameraConnected ? "请先连接相机" : "执行真机注入"}
               </button>
               <label className="check-row spaced">
                 <input type="checkbox" checked={injectRestore} onChange={(e) => setInjectRestore(e.target.checked)} />
                 <span>完成后还原驱动（不勾选时，执行前弹窗询问；不还原则保持临时驱动，方便查询状态）</span>
               </label>
               <p className="block-note">
-                {!envItems
-                  ? "正在检查电脑环境，检查完成后即可执行注入。"
-                  : !envCriticalOk
-                    ? "电脑环境尚未就绪，请先点击上方「重新检查」处理标红项目，全部通过后方可注入。"
-                    : "注入前请确认：相机型号为 ILCE-7RM3、固件版本为 v3.10、电量充足、使用直连数据线（请勿使用扩展坞），USB 连接模式设为「大容量存储」。注入过程中请保持相机开机，不要断开数据线。"}
+                {!cameraConnected
+                  ? "当前未检测到相机：请确认相机已开机、用直连数据线连接，并将 USB 模式设为「大容量存储」；连接后上方状态会自动更新为已连接。"
+                  : !envItems
+                    ? "正在检查电脑环境，检查完成后即可执行注入。"
+                    : !envCriticalOk
+                      ? "电脑环境尚未就绪，请先点击上方「重新检查」处理标红项目，全部通过后方可注入。"
+                      : "点击「执行真机注入」后将弹出确认窗口，请在窗口中逐项确认相机状态、电量与连接方式，并选择是否在完成后还原驱动。"}
               </p>
               {stepsOpen ? (
                 <>
@@ -1486,9 +1579,16 @@ export default function App() {
                 <label className="check-row"><input type="checkbox" checked={ptpDng} onChange={(e) => setPtpDng(e.target.checked)} /><span>同时导出 DNG</span></label>
                 <label className="check-row"><input type="checkbox" checked={ptpPreview} onChange={(e) => setPtpPreview(e.target.checked)} /><span>同时导出预览图</span></label>
               </div>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                状态：{ptpRunning ? "接收运行中，等待相机连拍并拉取文件…" : "未运行"}
-              </p>
+              <div className="stat-tiles">
+                <div className="stat-tile"><span>接收状态</span><b>{ptpRunning ? "运行中" : "未运行"}</b></div>
+                <div className="stat-tile"><span>已接收张数</span><b>{ptpStatus?.stats?.count ?? 0}</b></div>
+                <div className="stat-tile"><span>数据总量</span><b>{fmtBytes(ptpStatus?.stats?.bytes)}</b></div>
+                <div className="stat-tile"><span>最近速度</span><b>{ptpStatus?.stats?.last_speed != null ? `${ptpStatus.stats.last_speed} MB/s` : "—"}</b></div>
+                <div className="stat-tile"><span>平均速度</span><b>{ptpStatus?.stats?.avg_speed != null ? `${ptpStatus.stats.avg_speed} MB/s` : "—"}</b></div>
+              </div>
+              <div className="hero-actions">
+                <button type="button" className="btn" disabled={ptpBusy} onClick={() => openReceiveFolder(ptpOutDir || "build/ptp_out", "接收文件夹")}>打开接收目录</button>
+              </div>
               {ptpInfo?.output_tail && (
                 <div className="result-box" style={{ marginTop: 12 }}>
                   <pre className="mini-log">{ptpInfo.output_tail}</pre>
@@ -1523,6 +1623,14 @@ export default function App() {
                   <span>密码</span>
                   <input className="input" value={ftpPass} onChange={(e) => setFtpPass(e.target.value)} disabled={ftpRunning} />
                 </label>
+                <label className="field">
+                  <span>Wi-Fi 名称 SSID（可选）</span>
+                  <input className="input" value={ftpSsid} onChange={(e) => setFtpSsid(e.target.value)} placeholder="留空 = 相机手动联网" />
+                </label>
+                <label className="field">
+                  <span>Wi-Fi 密码 PSK（可选）</span>
+                  <input className="input" value={ftpPsk} onChange={(e) => setFtpPsk(e.target.value)} placeholder="留空 = 相机手动联网" />
+                </label>
                 <label className="field wide">
                   <span>接收文件夹（留空 = 应用目录下的 build\ftp_uploads）</span>
                   <div className="field-row">
@@ -1532,13 +1640,18 @@ export default function App() {
                   </div>
                 </label>
               </div>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                状态：{ftpRunning
-                  ? `运行中 — 局域网地址 ${ftpLanIp || "本机IP"}:${ftpPort || "2121"}，上传子目录 /a7r3_uploads`
-                  : "未启动"}
+              <div className="stat-tiles">
+                <div className="stat-tile"><span>服务器状态</span><b>{ftpRunning ? `运行中 ${ftpLanIp || "本机IP"}:${ftpPort || "2121"}` : "未启动"}</b></div>
+                <div className="stat-tile"><span>已接收文件</span><b>{ftpStatus?.stats?.count ?? 0}</b></div>
+                <div className="stat-tile"><span>数据总量</span><b>{fmtBytes(ftpStatus?.stats?.bytes)}</b></div>
+                <div className="stat-tile"><span>平均速率</span><b>{ftpStatus?.stats?.avg_speed != null ? `${ftpStatus.stats.avg_speed} MB/s` : "—"}</b></div>
+              </div>
+              <p className="muted" style={{ marginTop: 8, marginBottom: 0 }}>
+                相机上传子目录为 /a7r3_uploads（与生成的 FTP.CFG 中 dir 一致）。
               </p>
               <div className="hero-actions">
                 <button type="button" className="btn" disabled={ftpBusy} onClick={() => ftpGenConfig()}>生成 FTP.CFG 到 sd_card 文件夹</button>
+                <button type="button" className="btn" disabled={ftpBusy} onClick={() => openReceiveFolder(ftpDir || "build/ftp_uploads", "保存目录")}>打开保存目录</button>
                 <button type="button" className="btn ghost" disabled={sfxBusy || lutBusy} onClick={() => openSdCardFolder()}>打开 SD 卡文件夹</button>
               </div>
             </section>
@@ -1796,9 +1909,9 @@ export default function App() {
               <h2>五、照片接收（USB3 直连与 FTP 上传）</h2>
               <ol className="manual-steps">
                 <li><span><b>USB3 直连接收</b>：在相机上开启 PC Remote（PC 遥控），用 USB3 数据线直连电脑；在「照片接收」页点「检测相机」，确认识别到设备（054C:0C33）。</span></li>
-                <li><span><b>开始接收</b>：选择接收文件夹，按需勾选同时导出 ARW/DNG/预览图，点「开始接收」；用需要连拍的方式拍照，文件会实时拉取到所选文件夹，结束时点「停止接收」。此模式要求相机持续连接，请不要中途拔线。</span></li>
+                <li><span><b>开始接收</b>：选择接收文件夹，按需勾选同时导出 ARW/DNG/预览图，点「开始接收」；用需要连拍的方式拍照，文件会实时拉取到所选文件夹，页面顶部实时显示已接收张数、数据总量与最近/平均速度，结束时点「停止接收」；点「打开接收目录」可直接查看已接收文件。此模式要求相机持续连接，请不要中途拔线。</span></li>
                 <li><span><b>启动 FTP 服务器</b>：在「照片接收」页设置端口（默认 2121）、接收文件夹与账号，点「启动服务器」；页面会显示本机局域网地址。</span></li>
-                <li><span><b>生成并部署 FTP.CFG</b>：点「生成 FTP.CFG 到 sd_card 文件夹」，再点「打开 SD 卡文件夹」，将其中所有文件复制到 SD 卡根目录（配置文件位于 A7R3EXT\FTP.CFG，host 请确认与本机局域网地址一致）。</span></li>
+                <li><span><b>生成并部署 FTP.CFG</b>：按需填写可选的 Wi-Fi 名称（SSID）与密码（PSK，留空则由相机手动联网），点「生成 FTP.CFG 到 sd_card 文件夹」，再点「打开 SD 卡文件夹」，将其中所有文件复制到 SD 卡根目录（配置文件位于 A7R3EXT\FTP.CFG，host 请确认与本机局域网地址一致）；接收中页面会显示已接收文件数与总量，点「打开保存目录」可直接查看文件。</span></li>
                 <li><span><b>相机端上传</b>：将相机连上与电脑同一局域网（Wi-Fi），在 Tab 7 开启「后台FTP上传」；新拍的 .ARW 会自动传到接收文件夹的 a7r3_uploads 子目录，原图仍保留在相机卡上、不删除。</span></li>
               </ol>
             </section>
@@ -1837,6 +1950,27 @@ export default function App() {
         )}
         {logDrawer}
       </main>
+
+      {confirmState && (
+        <div className="notice-overlay" onClick={() => settleConfirm(0)}>
+          <div className="notice-card confirm-card" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <p className="confirm-msg">{confirmState.message}</p>
+            <div className="confirm-actions">
+              {confirmState.buttons.map((label, i) => (
+                <button
+                  key={`${label}-${i}`}
+                  type="button"
+                  className={`btn ${i === confirmState.buttons.length - 1 ? "primary" : ""}`}
+                  autoFocus={i === confirmState.buttons.length - 1}
+                  onClick={() => settleConfirm(i)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {noticeOpen && (
         <div className="notice-overlay">
