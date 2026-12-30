@@ -519,6 +519,14 @@ enum a7r3_msg_id {
     MSG_LV_HINT = 505,
     MSG_GYRO_LOG_T = 506,
     MSG_GYRO_LOG_G = 507,
+    MSG_DCAL_GAMMA = 508,
+    MSG_DCAL_CONTRAST = 509,
+    MSG_DCAL_BRIGHT = 510,
+    MSG_DCAL_BLACK = 511,
+    MSG_DCAL_WHITE = 512,
+    MSG_DCAL_RGAMMA = 513,
+    MSG_DCAL_GGAMMA = 514,
+    MSG_DCAL_BGAMMA = 515,
     A7R3_MSG_COUNT
 };
 
@@ -1033,6 +1041,14 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_HINT] = "OK确认  MENU取消",
         [MSG_GYRO_LOG_T] = "Gyroflow 陀螺仪日志",
         [MSG_GYRO_LOG_G] = "开:录影时以60Hz自动保存 GYRO\\Cxxxx.AGYR(含变焦/防抖霍尔)+.GCSV+.gyroflow 供Gyroflow增稳",
+        [MSG_DCAL_GAMMA] = "伽马",
+        [MSG_DCAL_CONTRAST] = "对比度",
+        [MSG_DCAL_BRIGHT] = "亮度",
+        [MSG_DCAL_BLACK] = "黑位",
+        [MSG_DCAL_WHITE] = "白位",
+        [MSG_DCAL_RGAMMA] = "红伽马",
+        [MSG_DCAL_GGAMMA] = "绿伽马",
+        [MSG_DCAL_BGAMMA] = "蓝伽马",
     },
     [A7R3_LANG_EN] = {
         [MSG_LANG_TITLE] = "Language / 语言",
@@ -1543,6 +1559,14 @@ static const char *const g_a7r3_i18n_tbl[A7R3_LANG_COUNT][A7R3_MSG_COUNT] = {
         [MSG_LV_HINT] = "OK Save  MENU Exit",
         [MSG_GYRO_LOG_T] = "Gyroflow Gyro Log",
         [MSG_GYRO_LOG_G] = "On: auto-save 60 Hz GYRO\\Cxxxx.AGYR (zoom/IBIS hall) + .GCSV + .gyroflow for Gyroflow",
+        [MSG_DCAL_GAMMA] = "Gamma",
+        [MSG_DCAL_CONTRAST] = "Contrast",
+        [MSG_DCAL_BRIGHT] = "Brightness",
+        [MSG_DCAL_BLACK] = "Black",
+        [MSG_DCAL_WHITE] = "White",
+        [MSG_DCAL_RGAMMA] = "R Gamma",
+        [MSG_DCAL_GGAMMA] = "G Gamma",
+        [MSG_DCAL_BGAMMA] = "B Gamma",
     },
 };
 #endif /* A7R3_I18N_DEFINE_TABLES */

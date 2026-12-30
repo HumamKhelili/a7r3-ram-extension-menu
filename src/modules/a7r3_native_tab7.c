@@ -2283,7 +2283,7 @@ static const char *rawov_guide(const char *text)
         return A7R3_TR("未加载 a7r3_fl4.ko 内核模块，当前不可用", "Not available: a7r3_fl4.ko is not loaded");
     if (!a7r3_raw_overrides_is_ready())
         return A7R3_TR("固件或内存校验未通过，当前不可用；可用「恢复全部默认设置」恢复原厂处理",
-                       "Not available: a safety check failed. Reset All Defaults restores stock");
+                       "Safety check failed. Reset All Defaults restores stock");
     if (a7r3_raw_overrides_was_refused())
         return A7R3_TR("上次切换未通过安全检查，请以当前显示的开关状态为准",
                        "The last change was refused. The settings shown are the real ones");
@@ -2486,11 +2486,20 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     static const char *const vtrig_mode_labels[A7R3_VTRIG_MODE_COUNT] = {
         "关", "雷电 / 烟花", "运动物体 (beta)"
     };
+    static const char *const vtrig_mode_labels_en[A7R3_VTRIG_MODE_COUNT] = {
+        "Off", "Lightning / Fireworks", "Motion (beta)"
+    };
     static const char *const vtrig_sens_labels[A7R3_VTRIG_SENS_COUNT] = {
         "低敏 (抗误触)", "中敏 (推荐)", "高敏 (微弱变化)"
     };
+    static const char *const vtrig_sens_labels_en[A7R3_VTRIG_SENS_COUNT] = {
+        "Low (Anti-false)", "Medium (Rec.)", "High (Subtle)"
+    };
     static const char *const vtrig_zone_labels[A7R3_VTRIG_ZONE_COUNT] = {
         "全屏检测", "中心 50% (抗边缘误触)"
+    };
+    static const char *const vtrig_zone_labels_en[A7R3_VTRIG_ZONE_COUNT] = {
+        "Full Frame", "Center 50% (Edge-safe)"
     };
 
     if (res_id >= STR_SYN_SFX_ITEM_BASE &&
@@ -2657,14 +2666,23 @@ static const char *lookup_synthetic_utf8(unsigned res_id)
     if (res_id >= STR_SYN_LANG_OPT_BASE && res_id < STR_SYN_LANG_OPT_BASE + 2u)
         return a7r3_tr((res_id == STR_SYN_LANG_OPT_BASE) ? MSG_LANG_OPT_ZH : MSG_LANG_OPT_EN);
     if (res_id >= STR_SYN_VTRIG_MODE_BASE &&
-        res_id < STR_SYN_VTRIG_MODE_BASE + (unsigned)A7R3_VTRIG_MODE_COUNT)
-        return vtrig_mode_labels[res_id - STR_SYN_VTRIG_MODE_BASE];
+        res_id < STR_SYN_VTRIG_MODE_BASE + (unsigned)A7R3_VTRIG_MODE_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_MODE_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_mode_labels_en[idx] : vtrig_mode_labels[idx];
+    }
     if (res_id >= STR_SYN_VTRIG_SENS_BASE &&
-        res_id < STR_SYN_VTRIG_SENS_BASE + (unsigned)A7R3_VTRIG_SENS_COUNT)
-        return vtrig_sens_labels[res_id - STR_SYN_VTRIG_SENS_BASE];
+        res_id < STR_SYN_VTRIG_SENS_BASE + (unsigned)A7R3_VTRIG_SENS_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_SENS_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_sens_labels_en[idx] : vtrig_sens_labels[idx];
+    }
     if (res_id >= STR_SYN_VTRIG_ZONE_BASE &&
-        res_id < STR_SYN_VTRIG_ZONE_BASE + (unsigned)A7R3_VTRIG_ZONE_COUNT)
-        return vtrig_zone_labels[res_id - STR_SYN_VTRIG_ZONE_BASE];
+        res_id < STR_SYN_VTRIG_ZONE_BASE + (unsigned)A7R3_VTRIG_ZONE_COUNT) {
+        unsigned idx = res_id - STR_SYN_VTRIG_ZONE_BASE;
+        return (a7r3_i18n_get_lang() == A7R3_LANG_EN)
+            ? vtrig_zone_labels_en[idx] : vtrig_zone_labels[idx];
+    }
 
     switch (res_id) {
     case STR_SYN_LANG_TITLE: return a7r3_tr(MSG_LANG_TITLE);

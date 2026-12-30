@@ -1,21 +1,28 @@
 # Current Project Handoff
 
-**Date:** 2026-12-29
+**Date:** 2026-12-30
 **Repository:** HumamKhelili/a7r3-ram-extension-menu
-**Branch:** `pr/i18n-runtime-phase3-upstream-sync` (synced with `upstream/main` at `0586279`; `main` remains at `2cb102a`)
-**Last verified commit:** 3255de2 (plus the `0586279` Gyroflow v2.0 merge commit below)
+**Branch:** `i18n-phase-4` (synced with `upstream/main` at `eac81a5`, incl. `v3.6.2` / PR #37 RAW overrides; `main` remains at `2cb102a`)
+**Last verified commit:** `2c47a5f` (`feat(version,i18n): apply eac81a5 loader version row and record Phase 4 physical validation`)
 
 ## Current Git State
 
-Active branch: `pr/i18n-runtime-phase3-upstream-sync` (upstream-synced PR branch against `Kevin2651486613/a7r3-ram-extension-menu:main`; `main` at `2cb102a` tracks `origin/main` with the completed `ee39cc1` promotion).
+Active branch: `i18n-phase-4` (Phase 4 v3.6.0–v3.6.2 localization + upstream sync branch, physically validated on ILCE-7RM3 v3.10).
 
 Recent commits on this branch:
-- `ee39cc1` — `merge: promote v3.4 runtime i18n and Phase 3 localization baseline to main`
-- `2cb102a` — `docs: update handoff to reflect ee39cc1 promotion to main`
-- `29543fd` — `merge: sync upstream/main (a990445, gyro-log) and localize new UI strings`
-- `3255de2` — `docs(i18n): record gyro_log sync builds, hashes, and camera validation`
+- `d564f89` — `Merge tag 'v3.6.2' into i18n-phase-4` (incl. PR #37 RAW overrides, PR #36, `91da6e2`)
+- `d524457` — `docs(i18n): update journal with v3.6.2 merge status`
+- `6012a56` — `style(i18n): trim RAW bypass safety error guide string to fit 64-byte OSD limit`
+- `2c47a5f` — `feat(version,i18n): apply eac81a5 loader version row and record Phase 4 physical validation`
+- `162babe` — `feat(i18n): complete Phase 4 v3.6.0 camera localization (Batches 4.2-4.5)`
 
-Latest post-Gyroflow v2.0 (`0586279`) builds (`2026-12-29 17:24–17:28`, excluding `ptp_raw`):
+Latest rebuilt & physically validated Phase 4 payloads (`2026-12-30 16:08–16:12`, excluding `ptp_raw`):
+- `full_no_ptp_raw`: `1,089,820 B` (`376C4560E526AE4FE474EEE7E93A8817C31B18240F78FA7C93D3D1C334EC2734`) — **physically validated on ILCE-7RM3 v3.10: all OK**
+- `photo_no_ptp_raw`: `969,324 B` (`5AC66B79F1CD9D6E6FE01998B335C51175083A82476341BC87E4B7BC7648F1E5`)
+- `video`: `755,508 B` (`7112EA1055CF49A5B7E75E6BAE1A6347FC5583EEBC7978A73406116198209F7B`)
+- `lite`: `674,992 B` (`732E2E97E800453761467423BEBB5105B921B28CDD30F71D8048ED571E10380B`)
+
+Historical post-Gyroflow v2.0 (`0586279`) builds (`2026-12-29 17:24–17:28`, excluding `ptp_raw`):
 - `full_no_ptp_raw`: `950,848 B` (`C9AF667635D1A85C4559665A5B1F09E73B78A37C9CEA1ACD8FBCBAA4D05AA3E9`)
 - `photo_no_ptp_raw`: `864,212 B` (`04CAF059341E9CF84C5306ECBDE4256C193800D2409EF77275A4B7DFC6999064`)
 - `video`: `689,612 B` (`A32A459E277CD82F54AAE1C8F97131F4F75F468C8FBBF0CB71FA0EF13F8BAD18`)
@@ -108,7 +115,7 @@ The two older audit drafts were superseded and removed.
     5. **Font licensing & provenance:** Adobe Source Sans Pro (`Regular`, `Semibold`, `Bold`, FreeType `2.13.3`) under **SIL Open Font License 1.1 (OFL-1.1)** recorded in `CREDITS.md` and `docs/PHASE3_ENGLISH_TERMINOLOGY_AND_LAYOUT_SPEC.md` Section 8. Source `.otf` files remain untracked and are not redistributed.
     6. **Docs reconciled:** `docs/PHASE3_BRANCH_RECONCILIATION.md` and `docs/PHASE3_TRANSLATION_INVENTORY.md` updated to clear all stale pre-implementation assessments.
   - **Promoted to `main` (`ee39cc1`):** `main` now tracks the complete v3.4-based runtime i18n + Phase 3 development line.
-- Phase 4: deferred.
+- Phase 4: **COMPLETE — physically validated on ILCE-7RM3 v3.10 (all OK, `2026-12-30`).** Includes v3.6.0 camera localization (Batches 4.2–4.5), `v3.6.2` merge (`d564f89`, PR #37 RAW overrides & PR #36), 64-byte OSD trim (`6012a56`), and `eac81a5` persistent loader version row. See `docs/i18n_phase4_journal.md`.
 
 ## Authoritative Phase 2 Evidence
 
