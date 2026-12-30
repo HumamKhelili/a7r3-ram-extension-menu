@@ -1,10 +1,10 @@
 # Phase 4 Development Journal — i18n for v3.6.0
 
-**Branch:** `i18n-phase-4` (at `ad90a66` before this handoff update)  
-**Base:** `upstream/main` at `93e65c8` (`v3.6.0` + `desktop-preview-0.1.8` sync; upstream now has `v3.6.1` at `a4ef490`)  
+**Branch:** `i18n-phase-4`  
+**Base:** `upstream/main` at `89a99d3` (`v3.6.2` tag merged cleanly via `d564f89`)  
 **Plan:** [`docs/i18n_phase4_plan.md`](i18n_phase4_plan.md)  
 **Current status:** **Waiting for physical validation** (A7R III v3.10)  
-**Date:** 2026-12-29
+**Date:** 2026-12-30
 
 ---
 
@@ -101,9 +101,8 @@ All automated host and ARMv7 compile-only checks passed with zero errors and zer
    - **Display Cal v2.1 sidebar:** header (`Display Cal`), Page 1 (7 rows) & Page 2 (8 gamma/tone rows) clear of slider values, centered footer hint (`OK Set  Fn Orig  MENU Exit`).
    - **FTP HUD:** in error state (`Retry` / `No Wi-Fi` or ZH equivalent), toggle language and verify the red status dot stays red.
 4. **Next steps:**
-   1. Physical validation on A7R III v3.10 (checklist above).
-   2. Merge latest upstream release (`v3.6.1` at `a4ef490` — touch/gesture/playback changes, zero file overlap with Phase 4).
-   3. Another final physical validation on-camera after the merge.
-   4. Record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
+   1. Merged upstream release `v3.6.2` (`89a99d3`) into `i18n-phase-4` (`d564f89`) with 0 conflicts and 100% localization preservation.
+   2. Physical validation on A7R III v3.10 (checklist above).
+   3. Record results in a validation note under `docs/` and open the PR from `i18n-phase-4` to upstream `main`.
 
 > Batch 4.6 (`desktop/` Preview 0.1.8 and `macos/` Swift app) is intentionally skipped / out of scope.
