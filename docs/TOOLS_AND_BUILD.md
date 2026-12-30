@@ -140,7 +140,7 @@ python tools/a7r3_addon_console.py init-camera                # 一次性从相�
 
 此外还有 `lut-stat`（查询机内 LUT 内核态命中与校准状态）与 `one-click --no-lut` / `--lut-bundle <path>` 等子选项，详见 README 与 `--help`。
 
-部署成功时，日志与自检输出应全部显示 `[OK]`（另可见 `SDK_LUT_READY`、`SDK_BULB14_READY`、`SDK_ASPECT43_READY`、`SDK_WIFI5G_READY`、`SDK_MASK_INSTALLED` 等模块就绪标记，对应各自 `*_RESTORED` 为卸载还原标记）：
+部署成功时，日志与自检输出应全部显示 `[OK]`（另可见 `SDK_LUT_READY`、`SDK_BULB14_READY`、`SDK_RAW_OV_READY`、`SDK_ASPECT43_READY`、`SDK_WIFI5G_READY`、`SDK_MASK_INSTALLED` 等模块就绪标记，对应各自 `*_RESTORED` 为卸载还原标记）：
 - `SDK_TAB7_ALIVE`（后台工作线程存活）
 - `SDK_TAB7_TEXT_HOOK=0x1`（原生 `TextSprite` UTF-8 渲染钩子）
 - `SDK_TAB7_MGR_HOOK=0x1`（`CmnViewProcessDataMgr` 纯内存虚表钩子）

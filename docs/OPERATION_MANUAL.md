@@ -343,6 +343,36 @@ SD 卡文件准备：在卡根目录建 `/SHUTTER_SFX/`，放入未压缩 PCM `.
 
 ---
 
+### 7.7 RAW 处理旁路（原生二级菜单，1 页 6 项；当前源码中位于第 4 页「版本信息」之前）
+
+天文摄影用。机身会在写入 RAW 之前做几项处理，它们会抹掉小星点，或让平场无法完全校准。本页可以逐项跳过。**「开」表示跳过该项处理，「关」表示原厂处理。** 依赖 `a7r3_fl4.ko`，不可用时置灰，说明行会显示原因。
+
+| 功能 | 开启后的效果 |
+| --- | --- |
+| 全部 RAW 旁路 (天文) | 一次开启或恢复下列五项 |
+| 133/128 增益旁路 (PGA) | 跳过 133/128 数字增益；原厂 RAW 因该增益会缺少部分数值 |
+| 吃星滤镜旁路 (Lim28) | 跳过空间钳位滤镜，保留小星点，**热像素同样会保留**。该滤镜在约 4 秒及以上的曝光中作用明显，较短曝光只削去 1～2 个数值 |
+| 镜头阴影旁路 (SHD) | 跳过写入 RAW 的镜头阴影校正。部分镜头（实测 Samyang AF 14mm F2.8）会因该校正出现彩色的多边形环纹，平场也去不掉 |
+| 左右半幅增益旁路 (LGA) | 跳过左右半幅的逐行增益校正 |
+| PDAF 串扰旁路 (MXCM) | 跳过相位对焦点旁绿色像素的校正 |
+
+使用方法：
+
+1. 选择需要的项目，确认六行显示的状态，退出菜单。
+2. **先让实时取景运行约 5 秒，再拍摄。**
+3. **亮场、平场、暗场和偏置场使用完全相同的设置。** 用旁路后的亮场配原厂平场（或相反）会留下误差。
+4. 热像素不再被机身抹除，建议拍摄暗场并在各张之间抖动（dithering）。
+5. **关机后全部恢复为「关」**，即使拓展菜单仍在。每次开机后请重新打开本页检查。
+
+说明：
+
+- 设置不会保存到 `CONFIG.CFG`，每次都从原厂状态开始。「恢复全部默认设置」会把本页全部关闭。
+- 请关闭长曝光降噪和像素转换多重拍摄，这两项没有测试过。
+- 只检查过 RAW。对 JPEG 与视频的影响没有测试。
+- 提示「上次切换未通过安全检查」时，以当前显示的开关状态为准；该次切换没有生效。
+
+---
+
 ## 8. 第 4 页：实时取景示波器与配置管理
 
 第 4 页顺序（源码 `g_p4_nodes[0..3]`）：实时取景示波器 → 自动保存设置到卡 → 立即保存全部设置 → 恢复全部默认设置。回放示波器不在本页，在第 1 页「相册显示增强」二级菜单内（§5.4.2）。
@@ -364,7 +394,7 @@ SD 卡文件准备：在卡根目录建 `/SHUTTER_SFX/`，放入未压缩 PCM `.
 
 ### 8.4 恢复全部默认设置（执行）
 
-一键复位：EV 屏蔽与长按调 EV、双显、回放焦点/回放示波器、实时取景示波器、菜单触摸、画幅遮罩与样式、录制红框、5GHz WiFi、原生 4:3、B门 14-bit、LUT 与 LUT 浮窗、快门音效、包围对焦、视频增强与降噪/DCV/色度、屏幕校色（含浮窗快捷键/位置）、UI 60fps、机背屏 60fps、STAPLE 追踪、扩展长曝，均恢复默认（多数为关闭/原厂）。
+一键复位：EV 屏蔽与长按调 EV、双显、回放焦点/回放示波器、实时取景示波器、菜单触摸、画幅遮罩与样式、录制红框、5GHz WiFi、原生 4:3、B门 14-bit、LUT 与 LUT 浮窗、快门音效、包围对焦、视频增强与降噪/DCV/色度、屏幕校色（含浮窗快捷键/位置）、UI 60fps、机背屏 60fps、STAPLE 追踪、扩展长曝、RAW 处理旁路，均恢复默认（多数为关闭/原厂）。
 注意：本执行项通过「标记待保存」落盘，**若已关闭 §8.2 自动保存且不手动保存，重新注入时仍会读回卡上旧配置**；需要彻底重置时，执行后保持自动保存开启等待约 2 秒，或直接删除卡上 `A7R3EXT\CONFIG.CFG`（并按需删除旧版 `A7R3EXT\DCAL.CFG`）。
 
 ---
@@ -400,6 +430,7 @@ SD 卡文件准备：在卡根目录建 `/SHUTTER_SFX/`，放入未压缩 PCM `.
 | 色度与位深 | 切一次模式或分辨率后 |
 | 5GHz WiFi 信道修改 | 重开无线传输后 |
 | 扩展长曝档位 | M 档拨到 `30"` 与 `BULB` 之间的虚拟档位后短按快门 |
+| RAW 处理旁路 | 退出菜单并让实时取景运行约 5 秒后，从下一张开始；关机后恢复原厂 |
 | LUT / 屏幕校色 / STAPLE 等运行期开关 | 菜单内选择后即时生效（部分项需重进相应模式，见各节说明） |
 
 ### 10.3 快捷键互斥规则
@@ -416,7 +447,7 @@ SD 卡文件准备：在卡根目录建 `/SHUTTER_SFX/`，放入未压缩 PCM `.
 - 旧版校色文件 `A7R3EXT\DCAL.CFG` 会自动迁移到新键名（`dcal.*`），迁移后以 `CONFIG.CFG` 为准。
 - 自动保存间隔约 1.5 秒防抖；删除 `CONFIG.CFG`（及旧 `DCAL.CFG`）可恢复到全默认状态。
 
-主要键名（`src/modules/a7r3_config.c`）：`cfg.autosave`、`ev_shield`、`ev_hold_key`、`dual_hud`、`pb_focus`、`pb_wave`、`lv_wave`、`menu_touch`、`frame_mask(.style)`、`rec_frame`、`perf_fix`、`sfx.vol/file/mode`、`lut.pack/strength/contrast/sat/highlights/shadows/fade/mode/item/shortcut/side/s1_exit`、`dcal.temp/tint/sat/hue/r_gain/g_gain/b_gain/gamma/contrast/bright/black/white/gamma_r/gamma_g/gamma_b/r_hue/r_sat/o_hue/o_sat/y_hue/y_sat/g_hue/g_sat/c_hue/c_sat/b_hue/b_sat/p_hue/p_sat/m_hue/m_sat/side/s1_exit/shortcut/preset`、`fb.shots/step/dir/return/group`、`vid.os/gop/tier/codec/chroma/enable/nr/dcv`、`bulb14`、`aspect43`、`wifi5g`、`staple`、`rear_lcd60`、`long_exp.preset`。一般用户无需手改此文件；如需排查，先备份再改，改完保证文件以 `end=1` 结尾。
+主要键名（`src/modules/a7r3_config.c`）：`cfg.autosave`、`ev_shield`、`ev_hold_key`、`dual_hud`、`pb_focus`、`pb_wave`、`lv_wave`、`menu_touch`、`frame_mask(.style)`、`rec_frame`、`perf_fix`、`sfx.vol/file/mode`、`lut.pack/strength/contrast/sat/highlights/shadows/fade/mode/item/shortcut/side/s1_exit`、`dcal.temp/tint/sat/hue/r_gain/g_gain/b_gain/gamma/contrast/bright/black/white/gamma_r/gamma_g/gamma_b/r_hue/r_sat/o_hue/o_sat/y_hue/y_sat/g_hue/g_sat/c_hue/c_sat/b_hue/b_sat/p_hue/p_sat/m_hue/m_sat/side/s1_exit/shortcut/preset`、`fb.shots/step/dir/return/group`、`vid.os/gop/tier/codec/chroma/enable/nr/dcv`、`bulb14`、`aspect43`、`wifi5g`、`staple`、`rear_lcd60`、`long_exp.preset`。RAW 处理旁路（§7.7）有意不保存，没有对应键名。一般用户无需手改此文件；如需排查，先备份再改，改完保证文件以 `end=1` 结尾。
 
 ### 11.2 SD 卡目录一览
 
@@ -468,6 +499,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 | 按 MENU 无「拓展菜单」 | 未注入成功 / 固件非 v3.10 / USB 模式不是 Mass Storage | 核对 §2；重跑一键注入看 `[OK]` 输出；需要开发者信息时用 `check` / `status` 离线自检 |
 | 第 4 页没有「实时取景示波器」 | 本地仍是旧版预编译 `.so`，或误用了旧 `build/` 产物 | 拉取最新 `main` 并按 §0.2 核对 `.so` 校验值（`0651e7b2…b22a7`）；或删掉旧 `build/` 后用 `一键注入拓展菜单.bat --rebuild` 重新编译注入 |
 | LUT 组、视频、B门、4:3、STAPLE 置灰 | `a7r3_fl4.ko` 未加载或探针校验未过 | 确认一键注入默认包含 `.ko`（未加 `--no-lut`）；SD 方式确认 `A7R3EXT/FL4.KO` 与 `LUT_PRB.KO` 在卡上；用 `lut-stat` / `probe-lut` 看状态；完全断电冷重启后再注入一次 |
+| 「RAW 处理旁路」置灰 | `a7r3_fl4.ko` 未加载或版本旧，或固件/内存校验未通过 | 查看该行说明文字；更新 `a7r3_fl4.ko`，拔电池冷重启后重新注入。提示校验未通过时，先执行「恢复全部默认设置」 |
 | 「水平仪与直方图同显」置灰 | 双显载荷缺失或校验失败 | 重跑一键注入，或 `python tools/a7r3_addon_console.py gen-payload --from-camera` |
 | 视频子项提示需新版内核模块 / DCV 未就绪 | `a7r3_fl4.ko` 版本旧 | 更新为仓库最新 `prebuilt/a7r3_fl4.ko`（§0.2 校验）后重新注入；DCV 还需重进摄像模式 |
 | 色度改了没变化 | 编码通道未重建 | 切一次模式或分辨率；并确认视频增强总开关已开 |
@@ -490,6 +522,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 3. **`a7r3_fl4.ko` 为 `[permanent]` 模块**：菜单关闭即直通原厂，但要完全清除需关机拔电池冷重启。
 4. **前缀/能力边界**：「4:2:2 10-bit(伪)」为编码容器档位，前端仍是 8-bit 基带；B门 14-bit 在长曝降噪开启时回落 12-bit；原生 4:3 不含 1:1。
 5. **每次开机都要重新注入**（纯 RAM 设计目标）：配置保存在 SD 卡，下次注入自动恢复；USB 注入与手机注入同理。
+6. **RAW 处理旁路**：关机即恢复原厂，需每次开机后重新开启；只在 USB 注入方式下实机测试，最长 120 秒，未与 LUT、长曝光降噪或像素转换多重拍摄一起测试。
 
 ---
 
@@ -506,6 +539,7 @@ ffmpeg -i input.mp3 -c:a pcm_s16le -ar 24000 -ac 1 shutter_custom.wav
 | EV 波轮屏蔽与长按调 EV | `src/modules/a7r3_ev_dial.c`（屏蔽钩子在 `src/core/a7r3_input.c`） |
 | 画幅遮罩 / 录制红框 | `src/modules/a7r3_frame_mask.c` |
 | 4:3 / B门 14-bit / 5GHz WiFi | `src/modules/a7r3_aspect43.c` / `a7r3_bulb14.c` / `a7r3_wifi5g.c` |
+| RAW 处理旁路 | `src/modules/a7r3_raw_overrides.c`（内核侧：`src/kmod/a7r3_raw_ov_data.h`、`a7r3_fl4.c`） |
 | 扩展长曝 / STAPLE | `src/modules/a7r3_long_exp.c` / `a7r3_staple_track.c` |
 | LUT 与浮窗 / 内核模块加载 | `src/modules/a7r3_lut.c`·`a7r3_lut_view.c`·`a7r3_kmod.c`；`src/kmod/`（`.cube` 转换：`tools/cube_to_zplook.py`） |
 | 快门音效及 SD 文件读写 | `src/modules/a7r3_shutter_sfx.c` |

@@ -80,6 +80,7 @@
 | 第 3 页 | **语言切换 / Language** | 开关 | **单二进制运行时中英文实时切换**（PR #34，集成 Adobe Source Sans Pro 4-bit Latin 字库，OFL-1.1） |
 | 第 4 页 | **后台 FTP 与 Wi-Fi**（`6+1` 两页） | 2 页二级菜单 | `2×128KB` 乒乓双缓冲（5GHz 实测稳态 `5.7–6.1 MB/s`）、复用控制连接、按卡 DCF 水位线开机归零（仅传新拍）、每块释放 MMC 锁防卡 UI、「清空待传队列」、左侧精简浮窗（`y=122`）菜单/弹窗自动消隐；支持 `RAW` / `R+J` / `JPG` |
 | 第 4 页 | **视觉自动抓拍** | 二级菜单 | 雷电/烟花（MF 零延迟）与**运动抓拍 `(beta)`**（低/中/高灵敏度、全屏/中心 50% 检测区域，PR #33） |
+| 第 4 页（当前源码） | **RAW 处理旁路** | 二级菜单 | 主要用于深空摄影。可逐项或一次性旁路机内 5 项 RAW 处理：`133/128 增益 (PGA)`、`吃星滤镜 (Lim28)`、`镜头阴影 (SHD)`、`左右半幅增益 (LGA)`、`PDAF 串扰 (MXCM)`。每项旁路只改写 1 个内存数据字节（依赖 `a7r3_fl4.ko`），默认关闭，不写入 `CONFIG.CFG`，关机即恢复原厂。为获得最佳效果，亮场、平场与暗场应使用相同设置，详见[操作手册 §7.7](docs/OPERATION_MANUAL.md)或 [RAW correction bypass](docs/RAW_BYPASS_EN.md)（英文） |
 | 第 4 页 | **版本信息**（固定末尾） | 只读卡片 | 显示当前版本号 **`v3.6.0`**、编译时间、作者与纯内存说明 |
 
 ### v3.6.0 新增源码模块
@@ -108,6 +109,7 @@
 - SD 卡内核模块自加载（兼容固化入口）：[`src/modules/a7r3_kmod.c`](src/modules/a7r3_kmod.c) / [`src/modules/a7r3_kmod.h`](src/modules/a7r3_kmod.h)
 - 纯 RAM 4 管线 LUT / B门14bit / 原生4:3 / 视频编码 / STAPLE 追踪 / 拓展长曝 `S2` 拦截内核模块与只读探针：[`src/kmod/`](src/kmod/)（双 Bank Ping-Pong ABI v2，构建脚本 [`tools/build_lut_kmod.py`](tools/build_lut_kmod.py)）
 - B 门 14-bit RAW、原生 4:3 画幅、纯内存 5GHz Wi-Fi 热点：[`a7r3_bulb14.c`](src/modules/a7r3_bulb14.c)、[`a7r3_aspect43.c`](src/modules/a7r3_aspect43.c)、[`a7r3_wifi5g.c`](src/modules/a7r3_wifi5g.c)
+- RAW 处理旁路（吃星滤镜、镜头阴影、增益与 PDAF 串扰）：[`src/modules/a7r3_raw_overrides.c`](src/modules/a7r3_raw_overrides.c) / [`src/modules/a7r3_raw_overrides.h`](src/modules/a7r3_raw_overrides.h) / 内核侧地址与守卫表 [`src/kmod/a7r3_raw_ov_data.h`](src/kmod/a7r3_raw_ov_data.h)
 - 纯内存菜单触摸控制：[`src/modules/a7r3_menu_touch.c`](src/modules/a7r3_menu_touch.c)（支持 `state=1/5/6`、二级菜单弹窗、白平衡滚轮、Fn 菜单网格点选与右下角触摸返回）
 - 触控手势与 Fn 上半屏滑动后拨轮：[`src/modules/a7r3_gesture.c`](src/modules/a7r3_gesture.c)
 - 实时取景画幅遮罩（GPU 合成）与录制红框提示：[`src/modules/a7r3_frame_mask.c`](src/modules/a7r3_frame_mask.c)
@@ -351,6 +353,7 @@ a7r3-ram-extension-menu/
     ├── OPERATION_MANUAL_BEGINNER.md   # 小白版操作手册：只讲功能怎么用
     ├── ARCHITECTURE.md                # 总体架构、纯 RAM 注入与各模块实现思路
     ├── FIRMWARE_OFFSETS_V310.md       # A7R3 v3.10 互操作性地址偏移与通信协议笔记
+    ├── RAW_BYPASS_EN.md               # RAW 处理旁路：动机、用法与固件背景（英文）
     ├── TOOLS_AND_BUILD.md             # 工具链配置、编译约束、控制台命令与音频转码
     ├── LESSONS_LEARNED.md             # 实机调试踩坑记录与根因分析
     ├── TODO.md                        # 待办路线图与已知问题追踪

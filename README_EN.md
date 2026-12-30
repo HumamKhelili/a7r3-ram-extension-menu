@@ -80,6 +80,7 @@ After injection, pressing `MENU` adds the stock-style **7th top-level category "
 | Page 3 | **Language / 语言** | Toggle | **Single-binary runtime EN/ZH switch** (PR #34, Adobe Source Sans Pro 4-bit Latin atlas, OFL-1.1) |
 | Page 4 | **BG FTP & Wi-Fi** (`6+1`, 2 pages) | 2-page submenu | `2×128KB` ping-pong double-buffer (`5.7–6.1 MB/s` sustained over 5 GHz), control-connection reuse, per-drive DCF high-water mark (`Q:0` on boot), per-chunk MMC unlock (no UI lag), manual `Clear Queue`, left HUD pill (`y=122`) auto-hidden in menus/popups; `RAW` / `R+J` / `JPG` |
 | Page 4 | **Visual Auto-Trigger** | Submenu | Lightning/fireworks (MF zero-lag) & **motion `(beta)`** (Low/Mid/High sensitivity, full-frame / center 50%, PR #33) |
+| Page 4 (current source) | **RAW correction bypass** | Submenu | Intended for deep-sky astrophotography. Adds overrides for five in-camera RAW corrections, one by one or all at once: `133/128 gain (PGA)`, `star eater (Lim28)`, `lens shading (SHD)`, `left/right half gain (LGA)`, `PDAF crosstalk (MXCM)`. Each override changes a data byte in RAM (needs `a7r3_fl4.ko`), is off by default, is never written to `CONFIG.CFG`, and resets to stock at power-off. Lights, flats and darks should all use the same setting for best results, see [RAW correction bypass](docs/RAW_BYPASS_EN.md) (English) or [manual §7.7](docs/OPERATION_MANUAL.md) |
 | Page 4 | **Version Info** (pinned last) | Info card | Shows **`v3.6.0`**, build time, author, and pure-RAM note |
 
 ### New modules in v3.6.0
@@ -107,6 +108,7 @@ After injection, pressing `MENU` adds the stock-style **7th top-level category "
 - SD-card kernel-module self-loading (compatible with the SD entry): [`src/modules/a7r3_kmod.c`](src/modules/a7r3_kmod.c) / [`src/modules/a7r3_kmod.h`](src/modules/a7r3_kmod.h)
 - Pure-RAM 4-pipeline LUT / Bulb-14bit / native 4:3 / video encode / STAPLE tracking / extended-long-exposure `S2` intercept kernel module and read-only probe: [`src/kmod/`](src/kmod/) (dual-bank ping-pong ABI v2, build script [`tools/build_lut_kmod.py`](tools/build_lut_kmod.py))
 - Bulb 14-bit RAW, native 4:3 aspect, pure-RAM 5GHz Wi-Fi hotspot: [`a7r3_bulb14.c`](src/modules/a7r3_bulb14.c), [`a7r3_aspect43.c`](src/modules/a7r3_aspect43.c), [`a7r3_wifi5g.c`](src/modules/a7r3_wifi5g.c)
+- RAW correction bypass (star eater, lens shading, gains and PDAF crosstalk): [`src/modules/a7r3_raw_overrides.c`](src/modules/a7r3_raw_overrides.c) / [`src/modules/a7r3_raw_overrides.h`](src/modules/a7r3_raw_overrides.h) / kernel-side address and guard tables [`src/kmod/a7r3_raw_ov_data.h`](src/kmod/a7r3_raw_ov_data.h)
 - Pure-RAM menu touch control: [`src/modules/a7r3_menu_touch.c`](src/modules/a7r3_menu_touch.c) (supports `state=1/5/6`, second-level popup dialogs, the white-balance wheel, Fn-menu grid tapping, and bottom-right touch-back)
 - Touch gestures and Fn upper-half swipe rear-dial simulation: [`src/modules/a7r3_gesture.c`](src/modules/a7r3_gesture.c)
 - Live-view frame mask (GPU compositing) and recording red-frame indicator: [`src/modules/a7r3_frame_mask.c`](src/modules/a7r3_frame_mask.c)
@@ -348,6 +350,7 @@ a7r3-ram-extension-menu/
     ├── OPERATION_MANUAL_BEGINNER.md   # Beginner manual: how to use each feature, plain language
     ├── ARCHITECTURE.md                # Overall architecture, pure-RAM injection & module design notes
     ├── FIRMWARE_OFFSETS_V310.md       # A7R3 v3.10 interoperability offsets & protocol notes
+    ├── RAW_BYPASS_EN.md               # RAW correction bypass: motivation, usage and firmware background (English)
     ├── TOOLS_AND_BUILD.md             # Toolchain setup, build constraints, console commands & audio transcoding
     ├── LESSONS_LEARNED.md             # On-device debugging lessons & root-cause notes
     ├── TODO.md                        # Roadmap & known-issue tracker
