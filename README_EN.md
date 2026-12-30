@@ -15,6 +15,14 @@
 > - **[Beginner manual](docs/OPERATION_MANUAL_BEGINNER.md)** — only explains how to open and use each feature, in plain language with no jargon. Start here if this is your first time. (Written in Chinese.)
 
 > [!TIP]
+> ### What's new in v3.6.2 (33/33 features, pure-RAM)
+> - **Merged PR #36 (`jimtjames`)**: fixes 14-bit Bulb hook entering `-marm` code in Thumb state (`| 1u`), closing #35; rebuilt `FL4.KO` and `a7r3_bulb14.ko`.
+> - **Merged PR #37 (`jimtjames`)**: adds astrophotography **RAW correction bypasses** (`PGA / Lim28 / SHD / LGA / MXCM` + Bypass All, 6-item submenu; data-only writes with symmetric restore).
+> - **Delete dialog & index grid touch**: prevents playback waveform from swallowing `UP`/`DISP` or showing over the delete dialog, hides AF focus box during delete dialog, and adds safe 9/25-up index grid touch.
+> - **Version & diagnostics**: logs `SDK_EXT_VER=v3.6.2` on startup; `tools/a7r3_addon_console.py status` now prints version, plugin MD5, `/etc` & `/tmp_bt` free space, and persistent loader state.
+> - **Persistent entry note**: `feat/persistent-entry-flash` now remounts pre-mounted `1 MiB` `/tmp_bt` tmpfs to `16M` and updates `preload_write.py`'s pinned SHA-256 (`c4f95587...`).
+
+> [!TIP]
 > ### What's new in v3.6.1 (32/32 features, pure-RAM)
 > - **Smartphone-style proportional playback pinch-to-zoom** (`a7r3_pb_focus.c` + `a7r3_gesture.c`): hooks `libObj+0x14bfb8` (18-byte `zoom_scale` record) while preserving Sony's stock `0x102` / `reference` pixel baseline and clip bounds — **frame-0 `1.00×` start**, **1:1 proportional pinch** (`base * span / gap`, aligned to `1.1^index` wheel steps), `14px` snappy entry threshold, clean pinch-in exit at `<= 0.95×`, and **60fps native single-finger drag in all directions**. *(Clean-room architecture inspired by [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin).)*
 > - **Calibrated menu & playback touch**: live-calibrated bottom-right `MENU ↩` back hitbox (`x=[530..640], y=[430..480]`) and tap-outside-popup return (`x=[66..575], y=[25..411]`); added **single-photo delete confirmation popup** touch (`viewUnified5.so` `ViewDeleteThis4Single`: tap Cancel/outside to cancel safely, tap Delete to confirm).
@@ -45,10 +53,10 @@ A Pure-RAM dynamic extension framework and automated toolchain for the **Sony α
 
 | Item | Content |
 | --- | --- |
-| Current version | [`v3.6.1`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 32/32 features, adding smartphone-style proportional pinch-to-zoom via `libObj+0x14bfb8` with frame-0 `1.00×` & 60fps native drag, live-calibrated `MENU ↩` / tap-outside-popup back, and delete confirmation dialog touch) |
-| `v3.6.1` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,086,500 bytes`, SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`, on the [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)) |
-| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,086,500 bytes`, SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`, original code with zero Sony firmware bytes) |
-| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`47,272 bytes`, `fe303b59...d121ee`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`6,380 bytes`, `3346b620...c4f147`) |
+| Current version | [`v3.6.2`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2) ([all Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest); 33/33 features, merging PR #36 Bulb14 ARM hook fix & PR #37 astro RAW bypasses, delete-dialog wave guard, safe 9/25-up index touch, `SDK_EXT_VER` & `status` extras) |
+| `v3.6.2` Release plugin | `PLUGIN.SO` / `demo_native_tab7_ram.so` (`1,102,616 bytes`, SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`, on the [`v3.6.2` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)) |
+| Bundled `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so) (`1,102,616 bytes`, SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`, original code with zero Sony firmware bytes) |
+| Bundled LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko) (`51,088 bytes`, `9338ea66...65513`) and [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko) (`7,824 bytes`, `e2942722...`) |
 | Bundled LUT style packs | [`prebuilt/default-18.bin`](prebuilt/default-18.bin) (`38,832 bytes`, 18 styles ready to use, `10324993...13484f`, MIT) and [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook) (`18,256 bytes`, 7 S-Log2/S-Log3/HLG-to-Rec.709 restoration looks, `3a812315...3b9eaa`) |
 | Standalone Release mirror | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so) (fallback download only when `prebuilt/` is emptied and no local `build/` exists) |
 

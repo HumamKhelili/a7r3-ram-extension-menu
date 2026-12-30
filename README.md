@@ -15,6 +15,14 @@
 > - **[小白版操作手册](docs/OPERATION_MANUAL_BEGINNER.md)** — 只讲每个功能怎么打开、怎么用，不讲原理；第一次使用推荐先看这一份。
 
 > [!TIP]
+> ### v3.6.2 主要更新（33/33 全功能 · 纯内存）
+> - **合并 PR #36（`jimtjames`）**：修复 B门 14-bit hook 以 Thumb 状态（`| 1u`）跳入 ARM 代码（`-marm`）的 bug（关闭 #35），已重编 `FL4.KO` 与 `a7r3_bulb14.ko`。
+> - **合并 PR #37（`jimtjames`）**：新增天文摄影 **RAW 处理旁路**（`PGA / Lim28 / SHD / LGA / MXCM` 共 5 项 + 「全部旁路」6 项子菜单，纯数据字节覆写与对称还原）。
+> - **删除弹窗与回放索引触控完善**：修复删除弹窗呼出时物理 `DISP`/上键及触摸「删除」被回放示波器吃掉的问题，弹窗期间自动隐藏波形图与 AF 对焦点框；新增 9/25 宫格索引安全版触控。
+> - **版本与诊断增强**：`addon.log` 启动写入 `SDK_EXT_VER=v3.6.2`；`tools/a7r3_addon_console.py status` 新增版本、插件 MD5、`/etc` 与 `/tmp_bt` 剩余空间及固化状态输出。
+> - **固化入口提醒**：`feat/persistent-entry-flash` 分支已同步修复 `1 MiB` `/tmp_bt` 自动 `MS_REMOUNT` 扩容至 `16M` 并更新 `preload_write.py` 钉死哈希（`c4f95587...`）。
+
+> [!TIP]
 > ### v3.6.1 主要更新（32/32 全功能 · 纯内存）
 > - **手机式等比回放双指缩放**（`a7r3_pb_focus.c` + `a7r3_gesture.c`）：挂钩 `libObj+0x14bfb8`（18 字节 `zoom_scale` 记录），保留索尼原版 `0x102` / `reference` 像素基准与裁剪边界——实现**第 0 帧直入 `1.00×` 最小倍率**、**1:1 等比指距缩放**（`base * span / gap`，`1.1^index` 波轮档位对齐）、`14px` 灵敏触发门限、捏合回 `<= 0.95×` 自动干净退出、以及 **60fps 原生全方向丝滑单指拖动**。*(架构思路致谢 [waisiwei17/sony-a7c-open-plugin](https://github.com/waisiwei17/sony-a7c-open-plugin)，清洁室重写)*
 > - **菜单与回放触控标定完善**：实机抓帧重新标定主菜单/二级菜单右下角 `MENU ↩` 返回热区（`x=[530..640], y=[430..480]`）与二级弹窗内容框外任意区域点击返回（`x=[66..575], y=[25..411]`）；新增**单张删除确认弹窗**触摸适配（挂钩 `viewUnified5.so` `ViewDeleteThis4Single`：`取消`/框外安全取消、`删除`确认）。
@@ -45,10 +53,10 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 当前版本 | [`v3.6.1`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；32/32 全功能，新增手机式等比双指缩放 `libObj+0x14bfb8` 第 0 帧 `1.00×` + 60fps 原生拖动、实机标定右下角 `MENU ↩` 与弹窗外点击返回、单张删除确认弹窗触摸适配） |
-| `v3.6.1` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,086,500 bytes`，SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`，见 [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1)） |
-| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,086,500 bytes`，SHA-256 `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4`，纯原创零 Sony 固件字节，开箱即用） |
-| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`47,272 bytes`，`fe303b59...d121ee`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`6,380 bytes`，`3346b620...c4f147`） |
+| 当前版本 | [`v3.6.2`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)（[全部 Releases](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest)；33/33 全功能，合入 PR #36 B门 14-bit ARM hook 修复与 PR #37 天文 RAW 处理旁路、删除弹窗防误触修复、9/25 宫格安全触控、`SDK_EXT_VER` 与 `status` 扩展） |
+| `v3.6.2` Release 主插件 | `PLUGIN.SO` / `demo_native_tab7_ram.so`（`1,102,616 bytes`，SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`，见 [`v3.6.2` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2)） |
+| 随仓库内置 `.so` | [`prebuilt/demo_native_tab7_ram.so`](prebuilt/demo_native_tab7_ram.so)（`1,102,616 bytes`，SHA-256 `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa`，纯原创零 Sony 固件字节，开箱即用） |
+| 随仓库内置 LUT `.ko` | [`prebuilt/a7r3_fl4.ko`](prebuilt/a7r3_fl4.ko)（`51,088 bytes`，`9338ea66...65513`）与 [`prebuilt/a7r3_lut_probe.ko`](prebuilt/a7r3_lut_probe.ko)（`7,824 bytes`，`e2942722...`） |
 | 随仓库内置 LUT 风格包 | [`prebuilt/default-18.bin`](prebuilt/default-18.bin)（`38,832 bytes`，18 组风格开箱即用，`10324993...13484f`，MIT）与 [`prebuilt/a7r3-log-rec709.zplook`](prebuilt/a7r3-log-rec709.zplook)（`18,256 bytes`，7 组 S-Log2/S-Log3/HLG 直出 Rec.709 还原包，`3a812315...3b9eaa`） |
 | 独立 Release 镜像 | [`demo_native_tab7_ram.so`](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/latest/download/demo_native_tab7_ram.so)（仅当删空 `prebuilt/` 且无本地 `build/` 时兜底拉取） |
 

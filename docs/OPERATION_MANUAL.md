@@ -1,26 +1,26 @@
 # α7R III 纯 RAM 拓展菜单操作手册（拓展功能部分）
 
 > 适用工程：`Kevin2651486613/a7r3-ram-extension-menu`
-> 适用分支与源码版本：`main`，Release **`v3.6.1`**（2026-12-30，32/32 全功能，新增手机式等比回放双指缩放、实机标定右下角 `MENU ↩` 与弹窗外点击返回、单张删除确认弹窗触摸适配）
+> 适用分支与源码版本：`main`，Release **`v3.6.2`**（2026-12-30，33/33 全功能，合入 PR #36 B门 14-bit ARM hook 修复、PR #37 天文 RAW 处理旁路、删除弹窗防误触修复、9/25 宫格安全触控、`SDK_EXT_VER` 与 `status` 扩展）
 > 适用相机：Sony α7R III（ILCE-7RM3），**仅固件 v3.10**
 > 本手册重点说明机内「拓展菜单」中添加的拓展功能：入口、选项、操作步骤、生效条件、常见置灰原因与恢复方法。注入工具链的细节见 [`../README.md`](../README.md) 与 [`TOOLS_AND_BUILD.md`](TOOLS_AND_BUILD.md)；架构原理见 [`ARCHITECTURE.md`](ARCHITECTURE.md)。另有面向普通用户的《小白版手册》[`OPERATION_MANUAL_BEGINNER.md`](OPERATION_MANUAL_BEGINNER.md)，只讲功能怎么用。
 
 ---
 
-## 0. 版本说明（v3.6.1 · 2026-12-30）
+## 0. 版本说明（v3.6.2 · 2026-12-30）
 
-### 0.1 预编译 `.so` 与 `.ko` 已同步至 v3.6.1（32/32 全功能）
+### 0.1 预编译 `.so` 与 `.ko` 已同步至 v3.6.2（33/33 全功能）
 
-当前 `main` 与 [`v3.6.1` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.1) 已包含全部 32 项功能，主菜单为 **4 主页（每页 ≤ 6 项）**，最新变动与新增功能详见文末「v3.6.1 / v3.6.0 新增与变更说明」。
+当前 `main` 与 [`v3.6.2` Release](https://github.com/Kevin2651486613/a7r3-ram-extension-menu/releases/tag/v3.6.2) 已包含全部 33 项功能，主菜单为 **4 主页（每页 ≤ 6 项）**，最新变动与新增功能详见文末「v3.6.1 / v3.6.0 新增与变更说明」。
 
-### 0.2 预编译文件尺寸与校验值（v3.6.1）
+### 0.2 预编译文件尺寸与校验值（v3.6.2）
 
 | 文件 | 大小（bytes） | SHA-256 |
 | --- | ---: | --- |
-| `prebuilt/demo_native_tab7_ram.so` | 1,086,500 | `6461ed675ae99a7e9aabed65de52269bd4cc0a9e146a7d7f5da0fb7a154c37e4` |
-| `prebuilt/a7r3_fl4.ko` | 47,272 | `fe303b5959e16aa87ad7f5593342f5ce632f358a1834ec46a24218b59de121ee` |
-| `prebuilt/a7r3_lut_probe.ko` | 6,380 | `3346b620f554524ea9ef9adfb043af97f35864dbac1bc8c9dea3b79461c4f147` |
-| `build/a7r3_bulb14.ko`（Release 附带） | 4,356 | `4e2d4a57c69c1ce0775f69c8fdde3cc809500a7fecd7cbff0ba74c2416bac707` |
+| `prebuilt/demo_native_tab7_ram.so` | 1,102,616 | `e8b78be82b335ada4b6a96521f25b451329e57322f59bc3361045e5d3ab5f2fa` |
+| `prebuilt/a7r3_fl4.ko` | 51,088 | `9338ea669d66ce34132180009c6f2b6cc752115624c1bb97aebc70bc01565513` |
+| `prebuilt/a7r3_lut_probe.ko` | 7,824 | `e294272203c48df4db0fd8b8636350725b2db7f27209726fccb37a8169ddcd79` |
+| `build/a7r3_bulb14.ko`（Release 附带） | 4,340 | `237413bc05c853707a411e529a2e58e1354325222ac1a98bf3ba6e65373a93be` |
 | `prebuilt/default-18.bin` | 38,832 | `10324993f97fbacf9772739eb8afb8ac84bbd7f244bb5510ac8b588d3d13484f` |
 | `prebuilt/a7r3-log-rec709.zplook` | 18,256 | `3a8123155be4db52a06dea03e0f625c84a107ab94feac59ca5c4038ecc3b9eaa` |
 
